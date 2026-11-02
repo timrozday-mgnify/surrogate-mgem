@@ -8742,3 +8742,65 @@ into `src/` (§17.16 step 3), and cache set options per state when that happens.
 open item. Multi-edit *completions* from the draft (growth k = 2) still take ~300 LPs at
 n = 100. Their dual is minimal completion sets, which is §17.12's R2, and the same
 fixed-family construction applies once those sets can be enumerated cheaply.
+
+### 17.18 The completion-set move: exact and cheap to enumerate, no sampling gain (2026-11-02)
+
+The dual of §17.17, for growth evidence approached from below. **Enumeration** by dual
+branching: at a non-growing optimum the reduced costs d give the certificate
+-mu >= sum_j min(d_j lb_j, d_j ub_j) = 0. Opening a closed pool column j adds
+min(d_j on_lb_j, d_j on_ub_j), which is negative only for d_j < 0 with on_ub_j > 0 or
+d_j > 0 with on_lb_j < 0. A set adding none of these *violators* keeps mu = 0, so every
+completion contains one. Branching on the violators, level by level, with supersets of
+found completions pruned, reaches every minimal completion of size <= K and nothing else.
+Infeasible LPs would fall back to all absent reactions, but none occurred. No shrinking
+LP was needed.
+
+- **Exact:** identical to brute force on all 8 n = 24 tasks at K = 3 and all 8 n = 100
+  tasks at K = 2. Bases were the draft and empty-pool states.
+- **Cheap where it matters:** growth tasks need 10-129 LPs at n <= 100, against
+  3 300-9 800 by brute force. At n = 400 they need 19-4 800. The median number of
+  violators per node is 1-5.
+- **Costly where it doesn't matter:** for no-growth tasks the empty-pool base has 15-109
+  violators per node, so those families cost 500-4 300 LPs.
+
+**Sampling: no gain** (`v13f`, 5 seeds, all arms in one run). `r1comp` proposes the cut
+family plus the completion family as one MH move.
+
+| | r1 | r1cut | r1comp |
+| --- | --- | --- | --- |
+| LPs to first match, growth k=2 from draft, n = 100, family charged (net of it) | 290 | 217 (144) | 277 (131) |
+| marginal error at 5k / 20k LPs, same cell | 0.0180 / 0.0094 | 0.0178 / 0.0097 | 0.0166 / 0.0080 |
+
+On every other cell, `r1comp` matches `r1cut` within noise. Where the completion family's
+cost is charged on no-growth tasks, it is worse.
+
+**Why.** The violators are the reactions r1's guide already marks "hot" (|d| > RC_TOL).
+The property that makes the family cheap, a handful of violators, is the same property
+that makes r1's single flips nearly as good as proposing the whole set. Cut sets were
+different: inside a cut set of size >= 2, each deletion is a zero-flux no-op that the
+guide cannot rank (§17.17). The ~300 LPs for growth k = 2 also look set by the target
+rather than by search. Every addition costs the same prior factor
+(0.05 / 0.95 = 0.053) whichever path it takes, and growing states hold only about 0.2 of
+the posterior mass (task 6: core marginals 0.22). That is an explanation, not a
+measurement. It fits two observations: two different families give the same time, and
+the cut family's earlier 194 vs 290 (§17.17) shrank to 217 vs 290 in this run.
+
+**Correctness.** Under extreme set-move weights (0.9 / 0.01, 0.01 / 0.9, 0.9 / 0.9),
+`r1comp` matched the exact posterior on 15 of 16 n = 24 chains (error 0.002-0.005). The
+outlier (task 6, 0.9 / 0.01, full start, error 0.12, unchanged after 2M steps) is a mixing
+trap, not bias: on 9-reaction versions of tasks 6 and 21, enumerated exactly (512
+states), all arms at the same weights are within 0.004. Extreme weights can trap a chain,
+and the benchmark's 0.1 / 0.03 did not.
+
+**Keep / drop.** Drop the completion move from the sampler; the cut-set move (§17.17)
+stays the only set move. Keep the dual-branching enumerator. It is the cheap, exact
+version of §17.12's R2: minimal gap-fill sets for a growth observation, without Meneco
+and without topology approximations. That is directly the "which additions would explain
+growth" list that experiment design needs. The cut and completion enumerators together
+give the exact minimal explanations on both sides of an observation.
+
+**Next.** No further sampler move is indicated by these benchmarks. The remaining gaps
+are evidence (one organism, n = 400 uncertified) and productisation. That means §17.16
+step 3: move the sampler, cut-set move and both enumerators into `src/`, caching set
+options per state. Then step 2: the reconstruction sampler with calibrated priors on real
+20HM data.
