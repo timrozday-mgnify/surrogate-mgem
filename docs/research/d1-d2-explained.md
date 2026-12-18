@@ -296,7 +296,10 @@ the gene-evidence prior is the next step (§6, item 1).
   model, so the flat 0.99 prior was too confident.
 - At those values only one tracked interaction (AAXE02 + ABCC02 phosphate) survives.
 - Rejection sampling stops working, which makes D1's MCMC the next requirement rather
-  than an engineering nicety.
+  than an engineering nicety. **Done the same day:** `cfs.sampling.network_posterior` (a
+Gibbs sampler where removing a reaction that carries no flux and re-adding any reaction
+both cost no LP) gives full posteriors at the measured priors in about 5 minutes per
+community.
 
 ---
 
@@ -396,6 +399,7 @@ not yet in `src/cfs/`.
 | D1 sampler, cut-set / completion enumerators, V13 benchmark | `v13b_sampler.py`, `v13c_cutset.py`, `v13g_converge.py` |
 | Cut-set enumerator, standalone (pairs, triples, validation) | `mcs_check.py`, `mcs3.py`, `mcs3_val.py` |
 | Reachability gate, cut-set enumerator, gene prior (package) | `src/cfs/sampling/structure.py` |
+| Network posterior sampler (package) | `src/cfs/sampling/network_posterior.py` |
 | Reachability gate (original) | `run_option_c.py` (`_reachable`) |
 | D2 cut model, tangents, clip | `d2_relaxation.py`, `d2_addon.py`, `d2_clip.py` |
 | D2 across media / regimes / organisms | `edit_medium.py`, `edit_ood.py`, `d2_regime.py`, `org_env.py` (`ORG=` switch) |

@@ -79,6 +79,7 @@ Update an entry when a result moves it; never delete one, retract it.
 | **Calibrated gene-less prior** (`calib_prior.py`: class x cross-species support, from 108 conspecific strains) | prior | A | **promising** | P(sibling gene evidence) 0.05-0.28 for gap-filled enzymes, monotone in support, same in both species; one unmeasured parameter Q (P an unsupported gap-fill is real) |
 | **FDR-controlled annotation-test ranking** (`rank_tests.py`) | by-product | A, B | **promising** | 6-15 reactions per community pass BH 0.1; 1-4 robust to Q (e.g. 3CMPt6/3UMPt6, FALDM, TARTRt7); interaction calls graded robust / evidence-dependent / single-annotation |
 | **Draft reliability vs a curated model** (`calib_q.py`, MG1655 CarveMe draft vs iML1515) | measurement | A | **usable** | gene-supported 0.905, gene-less 0.49 (Q ≈ 0.25), both lower bounds; P_GENE 0.99 was too high. At measured priors rejection fails (acceptance 0.001); D1 MCMC needed |
+| **Gibbs network sampler** (`cfs.sampling.network_posterior.gibbs_networks`, `join_axb.py SAMPLER=gibbs`) | engineering | A | **usable** | exact vs toy enumeration; matches rejection where it works; full 120-network posteriors at measured priors in ~5 min where rejection got 22-39 |
 | **Genome support flag: gene-less share and essential gene-less reactions** | by-product | A | promising | 13-39% of draft reactions gene-less; GCA_000151225.1 has 42 essential gene-less reactions |
 | **Exact structure tools in `src/cfs/sampling/structure.py`** | engineering | A, C | **usable** | gate, cut-set enumerator, gene prior; tested against brute force |
 
@@ -1305,6 +1306,67 @@ link active on any medium), Q = 0.3 at P_GENE 0.99 → 0.92:
    would concentrate uncertainty on weak hits instead of spreading 8% over everything.
 2. D1's MCMC for the join, so posteriors at realistic priors have enough samples to rank
    tests.
+
+### 2026-12-18 — D1 sampler for the joins: Gibbs over networks, in `src/cfs/`
+
+**Asked:** do step 2, replacing rejection sampling in the joins with D1's MCMC.
+(Step 1, per-reaction scores, waits on the user's Pfam idea.)
+
+**Built:** `cfs.sampling.network_posterior.gibbs_networks`, a random-scan heat-bath Gibbs
+sampler over the uncertain reactions under growth evidence, using `r1`'s exact structure:
+- **Re-adding a reaction never breaks growth evidence** (monotonicity), so no LP.
+- **Removing a reaction that carries no flux** in the stored growing vector on every
+  observed medium keeps that vector feasible, so no LP.
+- **Only removing a flux-carrying reaction costs LPs** (one per medium). If it passes,
+  the new vectors are stored.
+
+The feasible set is up-closed, so the chain is irreducible through the full network.
+D1's cut-set move is not needed: it was for no-growth evidence.
+- *Test:* `tests/test_cfs_structure.py::test_gibbs_matches_exact_posterior_on_toy`,
+  marginals within 0.03 of exact enumeration.
+- *Integration:* `join_axb.py SAMPLER=gibbs`, two chains per organism (start at the draft,
+  or with every candidate addition present). Pinned essentials are unnecessary: the
+  sampler handles them exactly, including rescue by an addition.
+
+**Validation against rejection where rejection works** (gene prior, screened pool,
+about 3 changes per network, 400 samples each):
+- reaction marginals: max difference 0.032 / 0.038, mean 0.008;
+- 0-0.9% of reactions differ by more than 3 standard errors;
+- link probabilities equal within error (ammonium 0.72 vs 0.74, acetaldehyde 0.91 vs
+  0.85).
+
+**At measured priors** (calibrated, Q = 0.3, P_GENE = 0.92, POOL = all, 120 samples per
+chain):
+
+| community | rejection, networks accepted / 20k tries | Gibbs: wall time, LPs per chain, free removals |
+| --- | --- | --- |
+| CP009913.1 + AAXE02 | 39 (CP009913.1) | 3.7 min, 12-13k, 6.7-13k |
+| CR626927.1 + GCA_000151225.1 | 22 (GCA) | 4.1 min, 14-19k, 12-14k |
+| AAXE02 + ABCC02 | 120 | 5.7 min, 13-14k, 13-17k |
+
+- **The full 120 networks every time,** where rejection gave 22-39.
+- **Link probabilities agree with rejection where rejection had samples:** phosphate 0.87
+  vs 0.90, nitrite 0.52 vs 0.55, ammonium 0.31 vs 0.35.
+- **Annotations passing FDR rise from 0 / 3 to 5-16 per community.** These recur under
+  every prior including the measured one: CP009913.1 **3CMPt6, 3UMPt6**,
+  GCA_000151225.1 **FALDM**, AAXE02 KARA1.
+- **Chain agreement:** max marginal difference 0.18-0.23, mean 0.03. That is consistent
+  with sampling noise at 120 samples (expected max ≈ 0.2 over about 2000 reactions).
+  Per the v13g entry, agreement is not a certificate; here the starts differ structurally
+  and irreducibility is proven, which v13g's setting lacked.
+- **About half of all removal proposals are free:** no LP, because the reaction carries
+  no flux in the stored vector.
+
+**Usefulness:**
+- **A:** network posteriors at realistic priors (about 200 changes per network) in about
+  5 minutes per community on a laptop. This makes the join usable at the priors that
+  measurement says are right.
+- **A/B:** the reactions-to-test ranking now works at those priors and keeps returning
+  the same handful (3CMPt6/3UMPt6, FALDM).
+- **Engineering:** the sampler is in the package, tested against exact enumeration.
+
+**Next:** per-reaction evidence scores. The user has a Pfam-based idea to detect
+divergent sequences; scores would replace the flat P_GENE = 0.92.
 
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry

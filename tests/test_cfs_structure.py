@@ -64,3 +64,30 @@ def test_gate_and_prior():
     assert precursors_reachable(m, skip={"R1", "R2"})  # R4 -> R5 still makes b
     p = gene_prior(m, ["R1", "R2", "NOT_IN_MODEL"])
     assert p.tolist() == [0.99, 0.85, 0.03]
+
+
+def test_gibbs_matches_exact_posterior_on_toy():
+    """Exact posterior by enumeration over the 6 uncertain reactions vs the Gibbs sampler."""
+    import numpy as np
+
+    from cfs.sampling.network_posterior import gibbs_networks
+
+    m = _toy()
+    R = ["R1", "R2", "R4", "R5", "R6", "Ta"]
+    p = np.array([0.5, 0.3, 0.6, 0.7, 0.2, 0.9])
+    thr = 0.5 * m.slim_optimize()
+    states, w = [], []
+    for bits in itertools.product([0, 1], repeat=len(R)):
+        with m:
+            for r, b in zip(R, bits):
+                if not b:
+                    m.reactions.get_by_id(r).bounds = (0, 0)
+            ok = m.slim_optimize(error_value=0) >= thr
+        if ok:
+            states.append(bits)
+            w.append(np.prod([pj if b else 1 - pj for pj, b in zip(p, bits)]))
+    exact = np.average(np.array(states), axis=0, weights=w)
+    S, stats = gibbs_networks([m], [thr], R, p, n_samples=4000, rng=np.random.default_rng(0))
+    assert np.abs(S.mean(0) - exact).max() < 0.03, (S.mean(0), exact)
+    assert stats["free_removals"] > 0
+    assert all(m.reactions.get_by_id(r).bounds == (0.0, 1000.0) for r in R)  # restored
