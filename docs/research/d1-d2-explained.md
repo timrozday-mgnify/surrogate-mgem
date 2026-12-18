@@ -259,6 +259,19 @@ Caveats: constant priors, a removal pool biased toward reactions with growth eff
 per-member FBA, one community. It is the first result that serves the end goal directly
 rather than as a by-product.
 
+### The A x C result in one paragraph
+
+Same posterior networks, now grown in a shared batch culture from 10 media with the exact
+solve at every step:
+- **Total yield is robust** (spread ≤ 0.05 log units).
+- **Who dominates the culture flips in 17-30% of networks.** The switch is all-or-nothing,
+  driven mainly by AAXE02 lacking glycolytic GAPD.
+- **Which nutrient runs out first agrees only 57-87% of the time.**
+
+GAPD has two supporting genes, so those flips are likely an artefact of the constant
+prior. TMDS3 (the thymidine driver above) has no gene, so that fragility is real. Hence
+the gene-evidence prior is the next step (§6, item 1).
+
 ---
 
 ## 6. Anticipated value of future developments

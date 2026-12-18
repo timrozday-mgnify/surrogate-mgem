@@ -74,8 +74,9 @@ Update an entry when a result moves it; never delete one, retract it.
 | Interaction tools outside this thread (§13.5, M16) | interaction design | B | usable (spec) | `cfs interactions`, spent-medium assay, inhibition. Not yet combined with network uncertainty (A x B) |
 | Surrogate composition / simulation (Head A/B, `cfs simulate`, steady state) | M3-M12 | C | usable (spec) | M5/M12 numbers in CLAUDE.md. Not yet driven by sampled networks (A x C) |
 | **A x B join: P(interaction) over a network posterior, plus driver reactions** (`join_axb.py`) | this ledger's "joins" | A, B | **promising** | 2026-12-18, one community: draft-network links are fragile (none at P ≥ 0.9 even with ~5 flips), drivers are interpretable (TMDS3 → thymidine cross-feeding). Gaps: real annotation-score priors, removal pool biased to impactful reactions, per-member FBA, one community |
+| **A x C join: batch simulation over a network posterior** (`join_axc.py`) | joins | A, C | **promising** | 2026-12-18, one community: yield robust (IQR ≤ 0.05 log units); composition flips bimodally in 17-30% of networks (driver: AAXE02 GAPD, which has 2 genes, so likely a prior artefact); first-exhausted nutrient agreement 0.57-0.87. Gap: gene-evidence prior |
 
-**Joins that would matter most** (A x B first tried 2026-12-18, see log): network posterior samples (A)
+**Joins that would matter most** (A x B and A x C first tried 2026-12-18, see log): network posterior samples (A)
 pushed through interaction detection over many media (B) and through community
 simulation (C), i.e. interaction predictions *with error bars from annotation
 uncertainty*. The edit amortiser and the singles+enumeration decomposition are the
@@ -981,6 +982,72 @@ in a regime the training states don't cover. The answer is ≤ 1 LP per candidat
 removals and discards additions that cannot matter, and the LP answers the rest. Nothing
 more to chase here unless the number of candidate additions grows large (e.g. the whole
 universe), where the screen's saving would scale.
+
+### 2026-12-18 — A x C join on one community: batch growth under annotation uncertainty
+
+**Asked:** suggest next steps, and do A x C. **Yardstick, set before running:** if the
+draft's simulated outcomes (yield, composition, which nutrient runs out first) sit inside
+the posterior's central 80% and keep the same dominant member in ≥ 90% of plausible
+networks, annotation uncertainty does not matter much for simulation here.
+
+**Done** (`20hm_masks/join_axc.py`): same community, prior arms and posterior
+construction as the A x B join (30 networks per organism, growth evidence on 3 media).
+- *Simulation:* each network pair is grown as a true-LP batch culture, both members on
+  one pool, from 10 start media (half deficient).
+- *Unique fluxes:* the elastic-net QP every step, so runs are reproducible; the draft run
+  twice agrees to 2e-12 in log X.
+- *Event-style steps:* run until the first nutrient is exhausted or a member doubles.
+- *Inoculum:* 1e-6.
+
+Two traps cost a run each:
+- A step rule letting the scarcest nutrient lose only 30% per step never exhausts a trace
+  ion, so 40 steps covered less than one doubling.
+- An inoculum of 0.01 exhausts the design media's near-limiting ions almost at once. This
+  is the inflated Vmax again (1000 mmol/gDW/h, M15): a batch inoculum must be scaled to
+  the medium's capacity.
+
+| prior | draft outcome in posterior 80% | same dominant member as draft (median over media) | CP share IQR (median) | log-yield IQR (median) | same first-exhausted nutrient (median) |
+| --- | --- | --- | --- | --- | --- |
+| tight (0.95, 0.03), ~5 flips | 10 / 10 media | 0.83 | 0.013 | 0.015 | 0.87 |
+| base (0.8, 0.15), ~21 flips | 10 / 10 | 0.75 | 0.44 | 0.048 | 0.57 |
+
+1. **Total community yield is robust.** IQR 0.015-0.05 in log units against yields of
+   2-10. Annotation uncertainty barely moves how much biomass the medium supports.
+2. **Composition is mostly robust but flips bimodally in a minority of networks.** The
+   draft has AAXE02 dominating on 6 of 10 media (CP009913.1 share ~0.5%). In 17% (tight)
+   to 25-30% (base) of networks CP009913.1 wins instead (q90 share 0.66-0.97). This is a
+   switch, not a drift.
+3. **The flips have one main driver: AAXE02 lacking glycolytic GAPD (or PGK).**
+   Correlation -0.68 on every medium, and its loss slows AAXE02 enough to hand
+   CP009913.1 the culture.
+4. **Which nutrient runs out first is fragile:** 0.87 (tight) and 0.57 (base) agreement,
+   down to 0.2 on some media. That matters because a batch endpoint turns on it.
+5. **Robust where one member cannot compete:** e.g. medium 4, where AAXE02 starts at
+   mu 0.5.
+
+**The driver check that changes the reading (no solves):**
+- GAPD has **two supporting genes** in AAXE02, and PGK one, so a gene-evidence prior would
+  make their absence implausible and remove most of the composition flips.
+- TMDS3, the driver of the A x B join's thymidine cross-feeding, has **no gene** in
+  CP009913.1: a genuinely uncertain (gap-filled) annotation, so that interaction's
+  fragility is real.
+- Of the removal candidates, 54/60 (AAXE02) and 49/60 (CP009913.1) carry a gene rule.
+
+So the constant prior over-states uncertainty for well-supported reactions. The joins
+cannot be read quantitatively until the prior reflects gene evidence.
+
+**Usefulness:**
+- The first network-uncertain community simulation. Its message sorts outcomes:
+  - **yield is a robust prediction;**
+  - **composition and depletion order are not, and the method names the reactions that
+    decide them.**
+- The GAPD/TMDS3 contrast is the strongest argument yet for the gene-evidence prior (next
+  step): it separates "fragile because the annotation is weak" from "fragile because the
+  prior is careless".
+- Cost: 620 trajectories, ~25k QPs, about 20 minutes.
+
+**Next:** a gene-evidence prior (GPR present vs absent, gap-fill provenance), then rerun
+both joins. Expect the GAPD-type flips to vanish and the TMDS3-type links to survive.
 
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
