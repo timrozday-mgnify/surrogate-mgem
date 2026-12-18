@@ -20,7 +20,10 @@
 > with internal reactions as inputs.** It is run from a research plan, not
 > milestones: [`docs/research/reaction-parameterised-model.md`](docs/research/reaction-parameterised-model.md)
 > (motivations, directions, a dated log of results and decisions). Gates and M-numbers
-> are not used for this thread. **2026-12-18 retraction:** M19 attempt 3's "all lethal rows are
+> are not used for this thread. **Start from the plan's *End goal* and *Usefulness ledger*:** the aim is more robust
+> and useful GCMM construction and analysis (annotation uncertainty, interaction potential across media,
+> simulation across conditions); `mu(u, z)` is a means, and by-products that serve the aim are kept even
+> when a direction fails. End every log entry with a **Usefulness** line. **2026-12-18 retraction:** M19 attempt 3's "all lethal rows are
 > synthetic lethality" is wrong: 2479 of 2487 lethal mask rows contain an individually
 > essential reaction (see the plan's log). Read that file before working on it, append to its log
 > rather than to the design spec, and treat spec §14–§17 as the archive.

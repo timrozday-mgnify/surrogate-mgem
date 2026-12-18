@@ -19,8 +19,62 @@ is the archive for this thread up to 2026-11-02. Don't extend it; new work goes 
 - *Log* is append-only and dated. One entry per experiment or decision: what was asked,
   what was done (script/run path), what came out, what follows. Retractions are new
   entries that point back.
+- *End goal and usefulness ledger* (below) is the compass. **This is research: what turns
+  out to be useful may not be what an experiment set out to find.** Every log entry ends
+  with a **Usefulness** line: what the result gives the end goal, *whatever its original
+  aim was* — including by-products, and including "nothing yet". Anything usable or
+  promising goes into the ledger. When a direction is parked or dropped, check the ledger
+  first: a failed aim can still leave a useful tool, and that tool is kept and logged
+  even though the direction it came from is abandoned.
 
 ---
+
+## End goal (read before choosing what to do next)
+
+The point of this thread is **more robust and useful genome-scale community metabolic
+model (GCMM) construction and analysis**. The reaction-parameterised model `mu(u, z)` is
+a means, not the goal: it is worth pursuing only so far as it serves one of these.
+
+| Pillar | What "useful" means |
+| --- | --- |
+| **A. Construction under annotation uncertainty** | Treat uncertain functional annotations as uncertain reactions: a posterior over each organism's network given the genome evidence and any phenotype data, rather than one gap-filled draft. Find which reactions the predictions actually depend on, and which experiment would settle them |
+| **B. Interaction potential across media** | Detect which metabolic interactions (cross-feeding, competition, inhibition) a community *could* show, over a variety of culture media rather than one, and how robust that is to annotation uncertainty (A) |
+| **C. Simulation across conditions** | Simulate growth and interaction (batch, chemostat, steady state) over many media and conditions, cheaply enough to sweep them, and with the network uncertainty from A propagated into the predictions |
+
+Two checks for any piece of work:
+
+1. **Which pillar does it serve, and how directly?** "It improves a held-out R²" is not
+   an answer on its own; "it makes a network posterior affordable across 40 media" is.
+2. **What else did it produce?** A by-product (an exact enumerator, a certified bound, a
+   cheap screen, a measured rarity) can be more useful than the result that was sought.
+   Record it in the ledger whether or not the aim succeeded.
+
+### Usefulness ledger
+
+Things this thread has produced that serve the end goal, whatever they were built for.
+Status: **usable** (validated, could be used now), **promising** (works on what was
+tested; named gap before relying on it), **speculative** (an idea the results suggest).
+Update an entry when a result moves it; never delete one, retract it.
+
+| Item | Built for | Serves | Status | Evidence / gap |
+| --- | --- | --- | --- | --- |
+| Exact-structure sampler `r1` + cut-set move (D1) | network posterior | A | usable (1 organism) | §17.13-17.17: 3x faster than uniform to marginal error 0.03; certified reference. Gap: real annotation priors, second organism |
+| Support-branching cut-set enumerator (size ≤ 2-3) | an MCMC move | A, C | **usable** | 2026-12-18: recovers every synthetic-lethal pair exactly at ~14-35x fewer LPs than brute force, 2 organisms. Also an essentiality / synthetic-lethality tool in its own right. Gap: triples cost |
+| Completion-set enumerator (dual branching) | an MCMC move (no gain) | A | usable | §17.18: every minimal gap-fill set ≤ 3, 10-129 LPs. Exact gap-fill alternatives for experiment design |
+| Reachability (network expansion) gate | option C | A, C | usable | Precision 0.9995; catches 8/11 (CP009913.1) of synthetic-lethal pairs with no LP. A free pre-filter for any edit screen |
+| D2 certified upper bound on `mu` per edit | a concave `mu(u, z)` | A, B, C | promising | Valid to solver dust on every row, 2 organisms, 3 media regimes. Tight on removals, loose on helpful additions |
+| Edit-screen amortiser `min(ratio, D2 + tangents + 1 LP)` | D2 transfer test | A x C (edits across media), B | promising | R² ≥ 0.992 at 40 training media, 2 organisms, in-distribution / deficient / drawdown media, 1 LP per new medium instead of 83. Gaps: community media; ratio half uncertified; how many media an organism needs varies (5 on AAXE02, ~20 on CP009913.1) |
+| Option C (subgraph capacities, paired) | `mu` surrogate | A (between-network ranking) | promising | First positive transfer to unseen edits (0.61); near chance *within* a state (§17.10-17.12) |
+| Measured structure of edit effects | many tests | A, C (sets priorities) | usable as knowledge | Single edits: ~5-10% essential, ~80% no-op; synthetic-lethal pairs 0-0.07%, mostly topological; min of singles R² ≥ 0.999. So multi-edit uncertainty ≈ independent single edits + a sparse enumerable set |
+| "Multi-edit = singles + reachability + enumeration" decomposition | M19-M21 | A, C | promising | Makes a network posterior over many uncertain reactions tractable without a learned `mu(u, z)`. Gap: not yet used inside the sampler or a community simulation |
+| Interaction tools outside this thread (§13.5, M16) | interaction design | B | usable (spec) | `cfs interactions`, spent-medium assay, inhibition. Not yet combined with network uncertainty (A x B) |
+| Surrogate composition / simulation (Head A/B, `cfs simulate`, steady state) | M3-M12 | C | usable (spec) | M5/M12 numbers in CLAUDE.md. Not yet driven by sampled networks (A x C) |
+
+**Joins that would matter most** (not yet attempted): network posterior samples (A)
+pushed through interaction detection over many media (B) and through community
+simulation (C), i.e. interaction predictions *with error bars from annotation
+uncertainty*. The edit amortiser and the singles+enumeration decomposition are the
+pieces that could make that affordable.
 
 ## Question
 
@@ -105,10 +159,12 @@ What the model is for, and where an exact LP already answers the question:
    lethal, 8/11 topological, and min of singles gives R² 0.9993. k > 1 is a sparse
    enumeration problem (MCS, D1), not a regression.
 12. **D2 amortises edit screens across media** (2026-12-18). With the unedited LP at a
-   new medium plus tangents from about 5 solved media, it predicts all 83 single edits
-   there to R² 0.999 (valid 100%). Clipped with ratio transfer it reaches 0.9999 at 40
-   media. Measured within the label design's media only, where edit effects barely
-   depend on the medium.
+   new medium plus tangents from solved media, it predicts all 83 single edits there,
+   valid as an upper bound on every row. Clipped with ratio transfer: R² ≥ 0.992 at 40
+   media on 2 organisms and on in-distribution, deficient and drawdown media. The media
+   needed vary by organism (median 0.997 at 5 on AAXE02, 0.87 on CP009913.1; the first
+   "5 media suffice" was a lucky draw, retracted). Weak spot: helpful additions on
+   drawn-down media, where only the uncertified ratio is tight.
 10. **Limits that apply everywhere above:** mostly one organism (`CP009913.1`); planted
    gaps are easier than real annotation gaps; priors are benchmark constants, not
    calibrated.
@@ -700,6 +756,22 @@ R² values are medians over 5 training-pool permutations.
 - Drawdown and community-regime helpful rows, where only the unvalidated ratio is tight.
 - Community media proper; the community trajectories are no longer on disk.
 - Triples (size-3 cut sets), where enumeration cost grows.
+
+### 2026-12-18 — End goal and usefulness ledger added
+
+**Asked:** keep the end goal in view, because this is research and what proves useful
+may differ from what is being pursued now. **Done:** added *End goal* (pillars A
+construction under annotation uncertainty, B interaction potential across media, C
+simulation across conditions), a *Usefulness ledger* back-filled from §14-§17 and this
+log, and a rule that every log entry ends with a **Usefulness** line and that the ledger
+is checked before any direction is dropped. Item 12 updated for the AAXE02 result and the
+n = 5 retraction.
+
+**Usefulness:** the ledger shows that the thread's most usable outputs so far are
+by-products, not the `mu(u, z)` surrogate it set out to build: the exact enumerators,
+the reachability gate, the certified edit-screen amortiser and the measured structure of
+edit effects. The highest-value next step by the end goal is a join (A x B or A x C),
+not a better surrogate.
 
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
