@@ -1368,6 +1368,18 @@ chain):
 **Next:** per-reaction evidence scores. The user has a Pfam-based idea to detect
 divergent sequences; scores would replace the flat P_GENE = 0.92.
 
+**Pinned (2026-12-18): Pfam-based evidence scores.** The user's idea: use Pfam domains
+as a surrogate functional annotation, so divergent sequences that diamond misses still
+count as evidence. Two open questions before building it:
+1. *Per gene-supported reaction:* P from the best Pfam match among the genes in its
+   GPR, replacing the flat P_GENE = 0.92.
+2. *Per gene-less reaction:* a Pfam hit lifting a reaction that currently has no gene.
+   This is where divergent-sequence detection would matter most.
+
+*Inputs needed:* the 20HM proteomes, or existing Pfam annotations. *Calibration:* the
+MG1655 draft against iML1515 (`calib_q.py`), with MG1655's proteome on disk. The sampler
+takes any per-reaction prior, so nothing else changes.
+
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
 `reduced_cost` for the candidate set, plus exchange duals), give a useful cut model in

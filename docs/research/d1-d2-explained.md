@@ -378,6 +378,11 @@ was not the one being pursued. Re-rank when results move.
     simulation (item 6) becomes routine, a learned `mu(u, z)` per member may earn its
     keep after all, but only then.
 
+**Pinned:** Pfam domains as a surrogate functional annotation, giving per-reaction
+evidence scores that also catch divergent sequences. Waiting on a choice: score
+gene-supported reactions only, or gene-less ones too. It also needs the 20HM proteomes or
+Pfam annotations. See the plan's 2026-12-18 sampler entry.
+
 ### What would change this ranking
 
 - **Real priors leave interaction calls robust:** then item 2's value drops, and
