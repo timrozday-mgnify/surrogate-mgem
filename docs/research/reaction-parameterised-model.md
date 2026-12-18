@@ -63,7 +63,7 @@ Update an entry when a result moves it; never delete one, retract it.
 | Completion-set enumerator (dual branching) | an MCMC move (no gain) | A | usable | §17.18: every minimal gap-fill set ≤ 3, 10-129 LPs. Exact gap-fill alternatives for experiment design |
 | Reachability (network expansion) gate | option C | A, C | usable | Precision 0.9995; catches 8/11 (CP009913.1) of synthetic-lethal pairs with no LP. A free pre-filter for any edit screen |
 | D2 certified upper bound on `mu` per edit | a concave `mu(u, z)` | A, B, C | promising | Valid to solver dust on every row, 2 organisms, 3 media regimes. Tight on removals, loose on helpful additions |
-| Edit-screen amortiser `min(ratio, D2 + tangents + 1 LP)` | D2 transfer test | A x C (edits across media), B | promising (removals: usable incl. community media) | R² ≥ 0.992 at 40 training media, 2 organisms, in-distribution / deficient / drawdown media, 1 LP per new medium instead of 83. Gaps: community media; ratio half uncertified; how many media an organism needs varies (5 on AAXE02, ~20 on CP009913.1) |
+| Edit-screen amortiser `min(ratio, D2 + tangents + 1 LP)` | D2 transfer test | A x C (edits across media), B | promising (removals: usable incl. community media; additions: certified screen in front of ≤ 1 LP each) | R² ≥ 0.992 at 40 training media, 2 organisms, in-distribution / deficient / drawdown media, 1 LP per new medium instead of 83. Gaps: community media; ratio half uncertified; how many media an organism needs varies (5 on AAXE02, ~20 on CP009913.1) |
 | Option C (subgraph capacities, paired) | `mu` surrogate | A (between-network ranking) | promising | First positive transfer to unseen edits (0.61); near chance *within* a state (§17.10-17.12) |
 | Measured structure of edit effects | many tests | A, C (sets priorities) | usable as knowledge | Single edits: ~5-10% essential, ~80% no-op; synthetic-lethal pairs 0-0.07%, mostly topological; min of singles R² ≥ 0.999. So multi-edit uncertainty ≈ independent single edits + a sparse enumerable set |
 | "Multi-edit = singles + reachability + enumeration" decomposition | M19-M21 | A, C | promising | Makes a network posterior over many uncertain reactions tractable without a learned `mu(u, z)`. Gap: not yet used inside the sampler or a community simulation |
@@ -926,6 +926,57 @@ answer itself. Two untried options:
 - Helpful-addition magnitudes in a novel regime stay a solve-it case.
 - The two community trajectories files are the new "real community media" this thread
   had lost; `d2_regime.py` regenerates them in ~2 min.
+
+### 2026-12-18 — Helpful additions in a new regime: the three remaining options
+
+**Asked:** explore the options left by the previous entry. Same script (`d2_regime.py` →
+`d2_regime4.json`), so all options are scored on the same states as each other.
+
+1. **A closed-form substrate cap** (no LP). If an addition's extracellular substrate has no
+   other active producer than its exchange, steady state forces the addition's flux
+   ≤ |lb(EX)| / coefficient = Vmax·u at the query. Pricing the D2 cut there instead of at
+   1000 stays valid, because the cap is implied at every feasible point. Every candidate
+   addition has such a rule (23/23, 34/34).
+2. **Substrate groups:** one LP per set of additions sharing an extracellular substrate,
+   at the query. Valid, since mu only rises when reactions are added.
+3. **Screen then solve:** use the LP-free certified bound (rich + matched + cap) to skip
+   additions that provably cannot gain more than τ, solve the rest. Also branch and bound
+   to certify the best addition per state.
+
+| test | helpful R²: D2 / + cap / + group | rows to solve at τ = 1% (truly above) | at τ = 0.1% | LPs to certify the best addition (median) |
+| --- | --- | --- | --- | --- |
+| CP009913.1 community | -1.14 / -1.14 / 1.00 | 0 / 460 (0) | 315 / 460 (315) | 1 of 23 |
+| AAXE02 community | -2.17 / -1.95 / 1.00 | 423 / 680 (81) | 504 / 680 (480) | 34 of 34 |
+| AAXE02 monoculture drawdown | -11.9 / -10.8 / 1.00 | 186 / 680 (78) | 458 / 680 (425) | 3.5 of 34 |
+
+The D2 and + cap columns use design-media tangents; the matched-state arm reaches 1.00
+on CP009913.1 community. Validity is 1.0 everywhere; no truly-above row was skipped.
+
+- **Substrate groups give no saving, as the structure shows.** The candidate additions
+  form 23 groups out of 23 (CP009913.1) and 33 out of 34 (AAXE02), because each
+  transporter carries a different amino acid. "One LP per group" is just solving each
+  addition: exact, at full cost. Refuted as an amortisation.
+- **The cap is valid and nearly useless, and that corrects the diagnosis.** The previous
+  entry blamed the substrate's scarce uptake. In fact the gain saturates on *value*:
+  importing an amino acid only saves the cost of making it, and that saving runs out once
+  the biomass demand for it is met. D2 extrapolates the marginal value at zero flux
+  linearly, so it overshoots whatever the supply cap. A demand-side cap is not closed-form
+  (the import can also feed carbon or nitrogen catabolism), so a tight certificate needs
+  an LP at the query.
+- **Screen then solve works, with regime-dependent savings.** At τ = 1% the certified
+  bound removes every addition (CP009913.1 community), 73% (AAXE02 drawdown) or 38%
+  (AAXE02 community) of the solves. Certifying the best addition takes 1, 3.5 and 34 LPs
+  respectively. At τ = 0.1% it saves little: most additions really do gain more than 0.1%.
+
+**Conclusion:** there is no cheap *tight* certified bound for helpful-addition magnitudes
+in a regime the training states don't cover. The answer is ≤ 1 LP per candidate addition
+(23-34 here, milliseconds each). D2's role is the certified screen in front of it, saving
+0-100% of those solves depending on how much the additions matter in that regime.
+
+**Usefulness:** settles how to use D2 for gap-filling-style questions (A): D2 certifies
+removals and discards additions that cannot matter, and the LP answers the rest. Nothing
+more to chase here unless the number of candidate additions grows large (e.g. the whole
+universe), where the screen's saving would scale.
 
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
