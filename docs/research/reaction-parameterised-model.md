@@ -85,6 +85,7 @@ Update an entry when a result moves it; never delete one, retract it.
 | **Pfam / KOfam as a stand-in for CarveMe's homology call** (`pfam_evidence/granularity.py`, `ladder.py`) | per-reaction evidence | A | promising | 2026-12-18, 21 genomes, leave-one-genome-out: KO → architecture → Pfam ladder calls 49% of labelled proteins at precision 0.95, including 0.94 below 30% identity. Pfam alone ~26%. Gaps: reference-side labels have no negatives; genome-level LR not yet calibrated (needs Pfam HMMs) |
 | **Pfam evidence class as a gene-less prior** (`pfam_evidence/ref_side.py`, `auroc.py`) | per-reaction evidence | A | **speculative** (downgraded same day) | 2026-12-18, 8 curated genomes, own genus held out. The class rates (0.76 vs 0.16) are a reaction-population effect: Pfam alone has AUROC 0.569, and adds +0.001 over gene+prevalence, +0.006 on gene-less rows once a per-reaction effect is pooled in. **But within-reaction it is strong** (371:62 discordant pairs, AUROC 0.857, p=1e-54) on the 196 of 5,908 reactions that vary. Probabilities are not calibrated (slope 0.71, lowest decile 0.016 predicted vs 0.102 observed). Needs a hierarchical fit with bitscore before use |
 | **Calibrated hierarchical per-reaction prior** (`pfam_evidence/hier.py`, numpyro) | fixing the above | A | **usable** | 2026-12-18, 8 curated genomes, leave-one-genome-out: AUROC 0.877, calibration slope 0.953, ECE 0.022, monotone; gene-less Brier 0.123 against the flat Q = 0.25's 0.153, spanning 0.02-0.52 per reaction. Per-reaction + per-genome random intercepts, bitscore continuous, posterior intervals. Gaps: 8 genomes, CarveMe-GutMicrobes namespace, absence side unresolved |
+| **Gene-less prior calibrated by reaction provenance** (`pfam_evidence/provenance.py`) | the flat Q, and the archaeal gap | A | **usable** | 2026-12-18, 8 curated genomes: AUROC 0.644 on gene-less rows from reference-database features alone (sequence evidence 0.449), +0.011 on top of the fitted reaction effect — ~15x Pfam's +0.0007. On reactions no calibration genome contains it recovers 74% of the reaction-identity term, which is what makes an archaeal draft scorable. Measured spontaneous P = 0.52, not the hand-set 0.97. Gap: counts partly proxy prevalence, so the value is transfer |
 | **Pfam as a divergent-variant detector** (`pfam_evidence/distant.py`) | the idea's motivation | A | **refuted** | 2026-12-18: helps most where homology already works (+0.031 AUROC above 70% identity), nothing where there is none (+0.0007), harmful below 30% (-0.056). Interaction terms straddle zero (`call_far` -0.35 [-2.54, +1.72]). Closes 5.2% of the no-homology recall gap, at 0.76 precision — a ~43-reaction-per-genome gap-fill shortlist, not a prior |
 | **No-homology Pfam shortlist (gap-fill candidates)** (`pfam_evidence/unlabelled.py`) | by-product of the refutation | A, B | **promising** | 2026-12-18: ~43 reactions per genome with no homology support, scored precision 0.76 against curated models; the disputed calls are 82% enzyme, half present in >=4 of 7 other curated models, and fit the target network better than random, so true precision is plausibly 0.85-0.9. Recall of the gap stays 5-7%. Gap: needs non-curated evidence (TnSeq, Biolog) to settle |
 
@@ -2037,3 +2038,121 @@ Scripts: `pfam_evidence/unlabelled.py`, `unlabelled.json`, `dupes.json`.
   from a precision figure.
 - **Method (standing flaw):** this comparison matches reactions by id. Here that costs only
   1.3 points of precision, but it is a real bias and the fix is one stoichiometry pass.
+
+### 2026-12-18 — Calibrating the gene-less prior by provenance, and it fixes the archaeal blind spot
+
+A gene-less draft reaction is not one thing. It can be spontaneous (needs no gene by
+definition), a transport reaction (BiGG GPRs are sparse there for curation reasons, not
+biology), a reaction no reference model anywhere associates a gene with (so the absence of a
+gene here is no information at all), or an enzymatic reaction with plenty of reference GPRs,
+where absence *is* informative. **Provenance** is that distinction, computed from the reference
+database and the universe only — never from the genome being modelled (`provenance.py`).
+
+Two properties make it worth more than the Pfam features: it is free for any new genome, and
+**unlike the per-reaction random effect it is defined for reactions the calibration set has
+never seen**. That is the gap measured the same day — 0 of 353 archaea-only reactions have a
+fitted reaction effect, and the effect is the largest single term in the model.
+
+**1. The classes, on the 36,157 gene-less rows of the 8 curated genomes** (base rate 0.181):
+
+| provenance | n | share | P(real) |
+| --- | --- | --- | --- |
+| transport, has GPRs | 6,740 | 0.186 | 0.168 |
+| no GPR anywhere in the reference | 9,464 | 0.262 | 0.174 |
+| enzymatic, has GPRs | 19,423 | 0.537 | 0.180 |
+| **spontaneous** | 530 | 0.015 | **0.519** |
+
+**The top-level classes barely separate, and one hypothesis dies here**: "no GPR anywhere"
+should have been the pure no-information class and is **0.174, indistinguishable from the
+0.181 base rate** — so it is neither evidence for nor against. Only spontaneous stands out, at
+2.9x the base rate, which is what CarveMe's own `spontaneous_score` already encodes and what
+the thread's `calib` prior set to 0.97 by hand (measured here: 0.52 — the hand-set value was
+far too high).
+
+**The graded version is where the signal is.** Within "enzymatic, has GPRs", by how many of the
+650 reference models carry a GPR for that reaction:
+
+| reference models with a GPR | n | P(real) |
+| --- | --- | --- |
+| 1-5 | 12,864 | **0.118** |
+| 5-25 | 3,254 | 0.222 |
+| 25-100 | 991 | 0.211 |
+| **> 100** | 2,314 | **0.453** |
+
+**2. Against the alternatives, on the gene-less rows, held out by genome:**
+
+| features | AUROC | AP | Brier |
+| --- | --- | --- | --- |
+| evidence only (Pfam + DIAMOND) | 0.4495 | 0.215 | 0.1456 |
+| **evidence + provenance** | **0.6437** | 0.337 | 0.1394 |
+| evidence + fitted reaction effect | 0.6987 | 0.375 | 0.1346 |
+| **evidence + reaction effect + provenance** | **0.7101** | **0.402** | **0.1327** |
+| provenance alone | 0.6431 | 0.294 | 0.1418 |
+
+**Provenance alone nearly matches the fitted reaction effect** (0.643 against 0.699) and still
+adds **+0.011 AUROC / +0.027 AP** on top of it. Set against the Pfam features' **+0.0007
+AUROC** on the same rows, provenance is worth roughly **15x more**, and it costs one pass over
+the reference GPR table.
+
+**3. Held out by REACTION, which is the archaeal case measured on bacteria.** A reaction the
+calibration set has never seen has no fitted effect, so it falls back to the population mean —
+exactly the position every archaea-only reaction is in:
+
+| features | AUROC | AP |
+| --- | --- | --- |
+| evidence only | 0.5440 | 0.247 |
+| **evidence + provenance** | **0.6786** | **0.375** |
+| evidence + reaction effect *(leaks — an upper bound)* | 0.7264 | 0.422 |
+| provenance alone | 0.6756 | 0.344 |
+
+**Provenance recovers 74% of the gap** between evidence-only and the (leaking) reaction effect,
+0.544 -> 0.679 against a ceiling of 0.726. So for the 353 archaea-only reactions, and for any
+reaction a bacterial calibration set has never seen, provenance supplies most of what the
+reaction-identity term would have given. **This is the fix for the M. smithii blind spot**, and
+it needs no archaeal curated model.
+
+**4. Which features carry it**, added cumulatively on unseen reactions:
+
+| | AUROC |
+| --- | --- |
+| evidence only | 0.5440 |
+| + log reference-model count | 0.5851 |
+| + log reference-gene count | 0.5849 |
+| + spontaneous flag | 0.5901 |
+| + transport flag | 0.5952 |
+| + no-GPR flag | 0.6474 |
+| + reversibility | 0.6510 |
+| **+ number of metabolites** | **0.6784** |
+
+**The reaction's own structure is half the signal, and that was not the hypothesis.** The
+GPR-count features — the ones provenance was designed around — give +0.05; the structural
+features (no-GPR flag, reversibility, **size**) give +0.08 more, with the metabolite count
+alone worth +0.027. Coefficients: spontaneous **+1.61**, log models +0.31, no-GPR +0.28,
+reversible +0.21, **n_mets -0.19**, transport -0.44. A big reaction is less likely to be real;
+a reversible one more so.
+
+**Caveat on what the counts mean.** The reference-model count is partly a proxy for how common
+a reaction is, which is what the reaction random effect captures directly — hence provenance
+adding only +0.011 when the effect is already present, and +0.135 when it is not. **The value
+of provenance is transfer, not extra information in-distribution.**
+
+**What to change in the joins.** The gene-less prior stops being a flat Q and stops needing a
+curated model per organism:
+- spontaneous -> ~0.52, **not the hand-set 0.97**;
+- enzymatic, graded by reference-model count -> 0.12 to 0.45;
+- transport -> 0.17;
+- no GPR anywhere -> the base rate, i.e. genuinely no information, as the design hoped, though
+  not for the reason it gave.
+
+Scripts: `pfam_evidence/provenance.py`, `provenance.json`.
+
+**Usefulness:**
+- **A (usable):** a gene-less prior calibrated by reaction provenance, 0.644 AUROC from
+  reference-database features alone, against 0.449 for sequence evidence. It replaces the flat
+  Q and the hand-set spontaneous value, whose measured figure is 0.52 rather than 0.97.
+- **A (fixes a named gap):** on reactions no calibration genome contains, provenance recovers
+  74% of the reaction-identity term. That is what makes an archaeal draft scorable without an
+  archaeal curated model.
+- **Method:** the hypothesis that drove the feature set ("no GPR anywhere means no
+  information") is right in its conclusion and wrong in its mechanism, and the structural
+  features nobody proposed carry more than the designed ones.
