@@ -1,0 +1,66 @@
+"""Exact structure tools: support-branching cut sets match brute force on a toy network."""
+import itertools
+
+import pytest
+
+cobra = pytest.importorskip("cobra")
+
+from cfs.sampling.structure import gene_prior, minimal_cut_sets, precursors_reachable  # noqa: E402
+
+
+def _toy():
+    """a_e -> a; two parallel routes a -> b (R1, R2); a third a -> b route through c (R4, R5);
+    b -> e via R3 (essential), e -> biomass; a dead-end side reaction R6."""
+    m = cobra.Model("toy")
+    mets = {k: cobra.Metabolite(k, compartment="c") for k in ("a_c", "b_c", "c_c", "d_c", "e_c")}
+    a_e = cobra.Metabolite("a_e", compartment="e")
+    m.add_metabolites([*mets.values(), a_e])
+
+    def rx(rid, stoich, lb=0.0, ub=1000.0, gpr=""):
+        r = cobra.Reaction(rid, lower_bound=lb, upper_bound=ub)
+        m.add_reactions([r])
+        r.add_metabolites(stoich)
+        r.gene_reaction_rule = gpr
+        return r
+
+    rx("EX_a_e", {a_e: -1}, lb=-10)
+    rx("Ta", {a_e: -1, mets["a_c"]: 1})
+    rx("R1", {mets["a_c"]: -1, mets["b_c"]: 1}, gpr="g1")
+    rx("R2", {mets["a_c"]: -1, mets["b_c"]: 1})
+    rx("R4", {mets["a_c"]: -1, mets["c_c"]: 1})
+    rx("R5", {mets["c_c"]: -1, mets["b_c"]: 1})
+    rx("R6", {mets["a_c"]: -1, mets["d_c"]: 1})
+    rx("DM_d", {mets["d_c"]: -1})
+    rx("R3", {mets["b_c"]: -1, mets["e_c"]: 1})
+    rx("BIO", {mets["e_c"]: -1})
+    m.objective = "BIO"
+    return m
+
+
+def test_cut_sets_match_brute_force():
+    m = _toy()
+    pool = ["Ta", "R1", "R2", "R3", "R4", "R5", "R6"]
+    found, _, _ = minimal_cut_sets(m, pool, k=3)
+
+    def dead(cut):
+        with m:
+            for r in cut:
+                m.reactions.get_by_id(r).bounds = (0, 0)
+            return not m.slim_optimize(error_value=0) > 1e-9
+
+    truth = set()
+    for size in (1, 2, 3):
+        for c in itertools.combinations(pool, size):
+            if dead(c) and not any(t <= set(c) for t in truth):
+                truth.add(frozenset(c))
+    assert set(found) == truth
+    assert frozenset({"R3"}) in truth and frozenset({"R1", "R2", "R4"}) in truth
+
+
+def test_gate_and_prior():
+    m = _toy()
+    assert precursors_reachable(m)
+    assert not precursors_reachable(m, skip={"Ta"})
+    assert precursors_reachable(m, skip={"R1", "R2"})  # R4 -> R5 still makes b
+    p = gene_prior(m, ["R1", "R2", "NOT_IN_MODEL"])
+    assert p.tolist() == [0.99, 0.85, 0.03]

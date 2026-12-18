@@ -272,6 +272,14 @@ GAPD has two supporting genes, so those flips are likely an artefact of the cons
 prior. TMDS3 (the thymidine driver above) has no gene, so that fragility is real. Hence
 the gene-evidence prior is the next step (§6, item 1).
 
+**With a gene-evidence prior (run 2026-12-18):**
+- The GAPD flips vanish (same dominant member in 100% of networks).
+- 16 of 20 draft links hold in at least half the networks (was 2).
+- At scale, robustness is community-dependent: AAXE02 + ABCC02's handovers hold in ≥ 90%
+  of networks, CP009913.1 + AAXE02's do not.
+- The parameter results now turn on is how uncertain reactions without a gene are. That
+  calibration is the next step.
+
 ---
 
 ## 6. Anticipated value of future developments
@@ -369,7 +377,8 @@ not yet in `src/cfs/`.
 | --- | --- |
 | D1 sampler, cut-set / completion enumerators, V13 benchmark | `v13b_sampler.py`, `v13c_cutset.py`, `v13g_converge.py` |
 | Cut-set enumerator, standalone (pairs, triples, validation) | `mcs_check.py`, `mcs3.py`, `mcs3_val.py` |
-| Reachability gate | `run_option_c.py` (`_reachable`) |
+| Reachability gate, cut-set enumerator, gene prior (package) | `src/cfs/sampling/structure.py` |
+| Reachability gate (original) | `run_option_c.py` (`_reachable`) |
 | D2 cut model, tangents, clip | `d2_relaxation.py`, `d2_addon.py`, `d2_clip.py` |
 | D2 across media / regimes / organisms | `edit_medium.py`, `edit_ood.py`, `d2_regime.py`, `org_env.py` (`ORG=` switch) |
 | Synthetic-lethality screens | `syn_pairs.py`, `syn_random.py` |

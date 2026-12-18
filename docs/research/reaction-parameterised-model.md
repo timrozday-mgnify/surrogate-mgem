@@ -75,6 +75,9 @@ Update an entry when a result moves it; never delete one, retract it.
 | Surrogate composition / simulation (Head A/B, `cfs simulate`, steady state) | M3-M12 | C | usable (spec) | M5/M12 numbers in CLAUDE.md. Not yet driven by sampled networks (A x C) |
 | **A x B join: P(interaction) over a network posterior, plus driver reactions** (`join_axb.py`) | this ledger's "joins" | A, B | **promising** | 2026-12-18, one community: draft-network links are fragile (none at P ≥ 0.9 even with ~5 flips), drivers are interpretable (TMDS3 → thymidine cross-feeding). Gaps: real annotation-score priors, removal pool biased to impactful reactions, per-member FBA, one community |
 | **A x C join: batch simulation over a network posterior** (`join_axc.py`) | joins | A, C | **promising** | 2026-12-18, one community: yield robust (IQR ≤ 0.05 log units); composition flips bimodally in 17-30% of networks (driver: AAXE02 GAPD, which has 2 genes, so likely a prior artefact); first-exhausted nutrient agreement 0.57-0.87. Gap: gene-evidence prior |
+| **Gene-evidence prior + pinned essentials** (`join_axb.py PRIOR=gene`, `cfs.sampling.structure.gene_prior`) | prior | A | **usable** | 2026-12-18: removes the GAPD artefact; robust calls 2/20 → 16/20; pinning makes rejection work on a 39%-gene-less genome. Gap: P for gene-less reactions uncalibrated (results turn on it) |
+| **Genome support flag: gene-less share and essential gene-less reactions** | by-product | A | promising | 13-39% of draft reactions gene-less; GCA_000151225.1 has 42 essential gene-less reactions |
+| **Exact structure tools in `src/cfs/sampling/structure.py`** | engineering | A, C | **usable** | gate, cut-set enumerator, gene prior; tested against brute force |
 
 **Joins that would matter most** (A x B and A x C first tried 2026-12-18, see log): network posterior samples (A)
 pushed through interaction detection over many media (B) and through community
@@ -1048,6 +1051,88 @@ cannot be read quantitatively until the prior reflects gene evidence.
 
 **Next:** a gene-evidence prior (GPR present vs absent, gap-fill provenance), then rerun
 both joins. Expect the GAPD-type flips to vanish and the TMDS3-type links to survive.
+
+### 2026-12-18 — Gene-evidence prior, A x B at scale, structure tools into `src/cfs/`
+
+**Asked:** do the three next steps. **Predicted before running:** with a gene-evidence
+prior the GAPD-driven composition flips vanish and the TMDS3 thymidine link stays
+fragile.
+
+**Prior** (`join_axb.py`/`join_axc.py`, `PRIOR=gene`):
+- P(present) is 0.99 for a draft reaction with a GPR rule, 0.85 without, and 0.03 for a
+  universe addition.
+- `POOL=cand` keeps the screened candidates (60-124 per organism) uncertain.
+- `POOL=all` makes every maskable reaction uncertain. Gene-less reactions are 13-39% of
+  the draft (CP009913.1 124/853, AAXE02 230/1453, ABCC02 227/1781, CR626927.1 254/1481,
+  **GCA_000151225.1 386/988**).
+
+**1. The prediction holds** (CP009913.1 + AAXE02, `POOL=cand`, ~3-4 flips per network):
+- *A x C:* same dominant member as the draft in **1.00** of networks on every medium
+  (was 0.83 tight / 0.75 base); composition IQR 0.000; same first-exhausted nutrient
+  1.00. The GAPD flips are gone.
+- *A x B:* draft links with P ≥ 0.5 go **2/20 → 16/20**.
+- *Top annotation to test:* TMDS3 (gene-less) in both pools.
+
+**2. A x B at scale:** three communities, 60 networks each, 30 media. Draft links by
+posterior P, at ≥ 0.9 / 0.5-0.9 / below 0.5:
+
+| community | screened pool (3-7 flips) | all reactions (24-59 flips) | links per network, draft → posterior |
+| --- | --- | --- | --- |
+| AAXE02 + ABCC02 (10 links) | **9** / 1 / 0 | 6 / 1 / 3 | 4 → 4.5-5 |
+| CR626927.1 + GCA_000151225.1 (58) | 17 / 26 / 15 | 0 / 41 / 17 | 6 → 6 |
+| CP009913.1 + AAXE02 (20) | 0 / 16 / 4 | 0 / 3 / 17 | 2 → 2 |
+
+- **Robustness is community-dependent.** AAXE02 + ABCC02's phosphate and nitrite
+  handovers hold in ≥ 90% of networks under both pools. CP009913.1 + AAXE02's ammonium
+  link does not hold under either.
+- **The count of links is robust everywhere; their identity is not.** This repeats the
+  first join's finding on three communities.
+- **The decisive parameter is how uncertain gene-less reactions are.** Moving them from
+  "certain" (screened pool) to P = 0.85 (all reactions) turns robust calls fragile on
+  two of three communities.
+- *Annotations to test* (sum over links of |P(link | present) − P(link | absent)|): on
+  the screened pool the top 10 are all gene-less (7-9 universe additions plus
+  TMDS3/TARTRt7/IBUTt). On the all-reaction pool, gene-supported reactions enter, but
+  each is absent in only 3 of 60 networks, so those scores are noisy. Ranking over the
+  full pool needs more samples or a sampler that targets them.
+
+**3. Traps found on the way:**
+- **The biomass reaction (`Growth`) was in the all-reaction pool** (§17.13's trap
+  again). Rejection discarded every such sample, so results were unaffected, but
+  acceptance was understated. Excluded now.
+- **Rejection sampling failed outright on GCA_000151225.1** (0/4000): 42 of its
+  gene-less reactions are essential, so P(all survive) = 1e-3.
+- **Fix: pin draft-essential reactions.** By monotonicity, no removal-only network
+  lacking a reaction the draft needs on an observed medium can pass the evidence. Pinned
+  54-92 per organism; inexact only where a P_ADD-rare addition rescues an essential.
+- **Consistency check passes:** acceptance on AAXE02 + ABCC02 went 0.15 → 0.90 with the
+  same link distribution (6/1/3 both).
+
+**4. Into `src/cfs/sampling/structure.py`** (`tests/test_cfs_structure.py`, cut sets
+equal brute force on a toy network):
+- `reachable`, `precursors_reachable` (the gate);
+- `minimal_cut_sets` (support branching; raises instead of truncating past
+  `max_nodes`);
+- `gene_prior`.
+
+The D1 sampler itself is not ported. It is entangled with the V13 benchmark, and the
+explainer's item 4 makes its port wait on a convergence diagnostic.
+
+**Usefulness:**
+- **A (construction):** a gene-evidence prior is the minimum for posterior results to
+  mean anything. It removed the GAPD artefact exactly as predicted.
+- **A (genome quality flag, new):** the gene-less share of the draft (39%, and 42
+  essential gene-less reactions, for GCA_000151225.1) flags weakly supported
+  reconstructions, with no LP for the share.
+- **B:** per-link robustness now separates communities whose interaction calls survive
+  annotation uncertainty (AAXE02 + ABCC02) from ones whose calls don't
+  (CP009913.1 + AAXE02).
+- **Lab-facing:** a ranked list of annotations to test, led by gene-less reactions and
+  universe additions.
+
+**Next:** calibrate P(present) for gene-less reactions by provenance (spontaneous /
+diffusion vs gap-filled vs orphan enzymatic), since it is now the parameter results
+turn on. Then rank over the full pool with enough samples per reaction.
 
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
