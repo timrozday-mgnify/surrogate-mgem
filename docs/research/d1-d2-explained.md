@@ -291,6 +291,13 @@ the gene-evidence prior is the next step (§6, item 1).
 - *Lab-facing output:* an FDR-controlled ranking leaves 1-4 Q-robust reactions to test
   per community.
 
+**Measured against iML1515 (2026-12-18).** A CarveMe draft of E. coli MG1655:
+- 90% of its gene-supported reactions and 49% of its gene-less ones are in the curated
+  model, so the flat 0.99 prior was too confident.
+- At those values only one tracked interaction (AAXE02 + ABCC02 phosphate) survives.
+- Rejection sampling stops working, which makes D1's MCMC the next requirement rather
+  than an engineering nicety.
+
 ---
 
 ## 6. Anticipated value of future developments

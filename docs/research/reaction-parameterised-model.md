@@ -78,6 +78,7 @@ Update an entry when a result moves it; never delete one, retract it.
 | **Gene-evidence prior + pinned essentials** (`join_axb.py PRIOR=gene`, `cfs.sampling.structure.gene_prior`) | prior | A | **usable** | 2026-12-18: removes the GAPD artefact; robust calls 2/20 → 16/20; pinning makes rejection work on a 39%-gene-less genome. Gap: P for gene-less reactions uncalibrated (results turn on it) |
 | **Calibrated gene-less prior** (`calib_prior.py`: class x cross-species support, from 108 conspecific strains) | prior | A | **promising** | P(sibling gene evidence) 0.05-0.28 for gap-filled enzymes, monotone in support, same in both species; one unmeasured parameter Q (P an unsupported gap-fill is real) |
 | **FDR-controlled annotation-test ranking** (`rank_tests.py`) | by-product | A, B | **promising** | 6-15 reactions per community pass BH 0.1; 1-4 robust to Q (e.g. 3CMPt6/3UMPt6, FALDM, TARTRt7); interaction calls graded robust / evidence-dependent / single-annotation |
+| **Draft reliability vs a curated model** (`calib_q.py`, MG1655 CarveMe draft vs iML1515) | measurement | A | **usable** | gene-supported 0.905, gene-less 0.49 (Q ≈ 0.25), both lower bounds; P_GENE 0.99 was too high. At measured priors rejection fails (acceptance 0.001); D1 MCMC needed |
 | **Genome support flag: gene-less share and essential gene-less reactions** | by-product | A | promising | 13-39% of draft reactions gene-less; GCA_000151225.1 has 42 essential gene-less reactions |
 | **Exact structure tools in `src/cfs/sampling/structure.py`** | engineering | A, C | **usable** | gate, cut-set enumerator, gene prior; tested against brute force |
 
@@ -1232,6 +1233,78 @@ At each Q a further 2-12 reactions pass; the overlap is the Q-robust list.
   gap-fills (the D1 sampler with real phenotypes), or a curated model comparison. Both
   need inputs not on disk (phenotype data, or a download such as iML1515).
 - Port `calib_prior.py` and `rank_tests.py` into `src/cfs/` once Q is pinned.
+
+### 2026-12-18 — Q and P_GENE measured against iML1515, and the rejection sampler's limit
+
+**Asked:** download iML1515 to pin Q. With the user's approval three things were
+downloaded:
+- iML1515 from BiGG;
+- `carveme` 1.6.6 into an isolated venv;
+- the MG1655 RefSeq proteome.
+
+The draft was carved with SCIP (`reference/mg1655/mg1655_carveme.xml`, 10 min; CarveMe
+reports 1997 annotated + 82 non-annotated reactions included). Scoring:
+`20hm_masks/calib_q.py`. A draft reaction counts as present if iML1515 has the same id,
+MetaNetX id or stoichiometry.
+
+| draft reactions | n | in iML1515 |
+| --- | --- | --- |
+| gene-supported | 2056 | **0.905** (0.83-0.94 by class; inner transporters with a specific gene lowest) |
+| gene-less | 77 | **0.49** |
+| gene-less, no cross-species support | 57 | 0.58 |
+| gene-less, supported in other species | 20 | 0.05 |
+
+- **Q = 0.25** pooled over enzymatic and active-transport bins (0.36 / 0.68 in the
+  zero-support bins), so the Q = 0.3 runs are the relevant ones.
+- **Cross-species support reverses sign in a well-annotated genome.** In E. coli, a
+  gene-less reaction that other species annotate with a gene is almost never real
+  (1/20), since a missing gene in a thoroughly annotated genome is real absence. In the
+  strain collections the same feature *raised* P(gene evidence). The strain-based e table
+  should not be read as P(present) where annotation is good.
+- **The prior I had used for gene-supported reactions, P_GENE = 0.99, is too high.**
+  Measured 0.905, nearly uniform across classes and gene promiscuity, so no cheap feature
+  concentrates the errors.
+- *Both are lower bounds:* iML1515 is conservative about what it includes, especially
+  transport, so "absent from iML1515" overstates absence.
+
+**A x B at the measured values** (P_GENE = 0.92, Q = 0.3, 120 networks requested). P(draft
+link active on any medium), Q = 0.3 at P_GENE 0.99 → 0.92:
+
+| community | link | P_GENE 0.99 | P_GENE 0.92 |
+| --- | --- | --- | --- |
+| AAXE02 + ABCC02 | phosphate, ABCC02 → AAXE02 | 0.99 | **0.87** |
+| | nitrite | 0.90 | 0.52 |
+| CR626927.1 + GCA_000151225.1 | methanol | 0.71 | 0.50 |
+| | undecaprenyl-P, CR → GCA | 0.60 | 0.68 |
+| CP009913.1 + AAXE02 | ammonium | 0.46 | 0.31 |
+
+- **About 200 flips per network, and only phosphate stays ≥ 0.85.** That is the one call
+  that survives every prior tried, gene-only through measured.
+- **Rejection sampling hits its limit:** acceptance 0.001-0.002 for GCA_000151225.1 and
+  CP009913.1. Only 22 and 39 networks were accepted in 20,000 tries, too few for the FDR
+  ranking: 0 and 3 reactions pass, against 6-15 at P_GENE 0.99.
+- **At realistic priors the posterior needs D1's MCMC (`r1` plus moves), not rejection.**
+  This is the first time the join's own needs, rather than a benchmark, make that case.
+- *Caveat:* sampling every gene-supported reaction as independently 8% absent is the
+  pessimistic reading. The independence assumption is untested, and per-reaction CarveMe
+  scores (diamond bit scores, which MG1655's `protein.tsv` has but the roster runs do
+  not) would concentrate the uncertainty on weak hits.
+
+**Usefulness:**
+- **A:** the first measurement of draft-reaction reliability against a curated model:
+  ~0.9 for gene-supported, ~0.5 for gene-less. The flat 0.99 overstated confidence in
+  draft genes.
+- **B:** under the measured, pessimistic prior, only one of seven tracked interaction
+  calls survives. Those calls are as much a property of the prior as of the network,
+  so the priors must be stated with any GCMM interaction prediction.
+- **Method:** the measured prior is the point where the rejection sampler fails. That
+  raises porting D1's MCMC from engineering to the critical path.
+
+**Next:**
+1. Per-reaction CarveMe scores as the prior. Rerunning diamond on the roster proteomes
+   would concentrate uncertainty on weak hits instead of spreading 8% over everything.
+2. D1's MCMC for the join, so posteriors at realistic priors have enough samples to rank
+   tests.
 
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
