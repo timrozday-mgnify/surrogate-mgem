@@ -664,6 +664,25 @@ That is the concrete, defensible output of "reactions as parameters" on this org
 Before promoting it further, it needs the out-of-distribution media test above, and
 one more organism.
 
+### 2026-12-18 — Out-of-distribution transfer and cut-set enumeration (candidates 1 and 2)
+
+**Out-of-distribution media** (`edit_ood.py`; the training media are always the in-distribution pool; 5 training-pool permutations). R² is the median over the permutations. "+ctrl" means one unedited LP at the test medium. "min" means min(ratio, D2+ctrl).
+
+| test set | n | D2+ctrl | ratio | min | ratio valid |
+| --- | --- | --- | --- | --- | --- |
+| in-distribution | 5 / 40 | 0.872 / 1.000 | 0.983 / 0.983 | 0.992 / 1.000 | 0.92 |
+| deficient (3-6 nutrients dropped) | 5 / 40 | 0.869 / 0.988 | 0.973 / 0.973 | 0.987 / 0.996 | 0.90 |
+| true-LP drawdown, 0.05 < mu/mu0 < 0.9 | 5 / 40 | 0.874 / 0.957 | 0.952 / 0.952 | 0.974 / 0.992 | 0.95 |
+
+1. **Transfer survives out-of-distribution media.** Deficient media lose about 0.01 and drawdown media about 0.04 for D2+ctrl at n = 40. The clipped estimator stays at 0.99 or above.
+2. **D2 stays a valid bound everywhere**, up to solver tolerance: the largest violation is 1.2e-6 absolute, on rows whose truth is about 1e-9.
+3. **Retraction: "about 5 training media suffice".** The edit × medium entry's R² of 0.9991 at n = 5 was one lucky draw. Over 5 permutations the median is **0.87** (range 0.84-1.00), so it takes about 20 media to reach 0.9999. D2 is loose on helpful additions (median error about 60% of mu at n = 5), and ratio is what covers them.
+4. **The drawdown states are not reproducible run to run.** GLPK returns alternate optimal flux vectors, so the trajectories differ (108 against 149 states in the window). One draw happened to contain no edit effects at all.
+
+**Cut-set enumeration on the 11 synthetic-lethal pairs** (`mcs_check.py`; support branching as in §17.17, pool = the random 200, minimal cut sets of size ≤ 2 per medium). It recovers **every lethal pair at every medium where it is lethal**: 11/11 at media 0-1 and 8/8 at media 2-4 (the SUCD1 pairs are not lethal there). It finds no false pairs, and its singly-essential sets match the brute-force screen exactly. Cost: **1,046-1,227 LPs per medium against 16,490 for brute force (about 14x fewer)**. It also finds 4-5 cut pairs per medium that involve reactions essential at some other medium, which the brute-force screen excluded. So the k > 1 residual has an exact, affordable enumerator.
+
+**Second organism (candidate 3): running, not yet logged.** Target: AAXE02. Its candidates were built by `make_mask_candidates3.py`: 60 removals (48 partial / 9 lethal / 3 no-op), plus 34 of 62 targeted additions helpful. The scripts take `ORG=AAXE02` through `org_env.py`, using the 20hm_probe design media. Outputs go to `20hm_masks/org2/{edit_ood,syn_random,mcs_check}.json`.
+
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
 `reduced_cost` for the candidate set, plus exchange duals), give a useful cut model in
