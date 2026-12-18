@@ -16,6 +16,15 @@
 > The existing **`src/surrogate_mgem/`** package (PyTorch + MICOM growth
 > surrogate, documented below) is **legacy/reference** — kept, not deleted.
 >
+> **Active thread (from 2026-12-18): the reaction-parameterised model, `mu(u, z)`
+> with internal reactions as inputs.** It is run from a research plan, not
+> milestones: [`docs/research/reaction-parameterised-model.md`](docs/research/reaction-parameterised-model.md)
+> (motivations, directions, a dated log of results and decisions). Gates and M-numbers
+> are not used for this thread. **2026-12-18 retraction:** M19 attempt 3's "all lethal rows are
+> synthetic lethality" is wrong: 2479 of 2487 lethal mask rows contain an individually
+> essential reaction (see the plan's log). Read that file before working on it, append to its log
+> rather than to the design spec, and treat spec §14–§17 as the archive.
+>
 > ### Progress — M0–M2 and §4 done on the real roster; M3 at 0.952 (plain FBA) / 0.959 (inhibited) of a 0.99 gate
 >
 > | Milestone | State | Code |

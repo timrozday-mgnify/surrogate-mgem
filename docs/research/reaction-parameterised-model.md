@@ -1,0 +1,681 @@
+# Research plan: growth as a function of the reaction set
+
+A living document. It records **why** we are doing things, **what** we tried, **what
+came out**, and **what we decided**. It does not hold milestones or pass/fail gates.
+When an experiment needs a yardstick, state it in the log entry *before* running
+(what result would change the plan), then record what happened. A missed yardstick is
+information, not a blocker.
+
+The design spec's §14–§17
+([`../design/community-fba-surrogates-plan-v2.md`](../design/community-fba-surrogates-plan-v2.md))
+is the archive for this thread up to 2026-11-02. Don't extend it; new work goes here.
+
+**How to use this file**
+
+- *Question*, *Motivation* and *What we know* change rarely. Edit them when a result
+  changes them, and say so in the log.
+- *Directions* are open lines of work, each with its motivation and current state.
+  Add, park or drop them freely, giving the reason in one line.
+- *Log* is append-only and dated. One entry per experiment or decision: what was asked,
+  what was done (script/run path), what came out, what follows. Retractions are new
+  entries that point back.
+
+---
+
+## Question
+
+A model of an organism's growth (and exchange fluxes) in which **the reaction set is a
+parameter**, alongside the medium:
+
+```
+mu(u, z)    u = medium (exchange saturations),  z = which internal reactions are present
+```
+
+`z` should range over **removals and additions** (indexed over the CarveMe/BiGG
+universe, not just the organism's own reactions) and over **several edits at once**.
+
+## Motivation
+
+What the model is for, and where an exact LP already answers the question:
+
+| Use | Does exact FBA already cover it? |
+| --- | --- |
+| Single-edit screening in one organism | **Yes.** About 3.5 ms warm per solve (0.2 ms in HiGHS), so it is fully parallel and exact. Not a reason to build a model |
+| Posterior over networks given phenotype data (gap-filling with uncertainty) | Partly. An exact-structure MCMC sampler works (D1), but it pays one LP per step |
+| Experiment design: which measurement best splits that posterior | Needs many posterior evaluations, so amortisation could pay |
+| **Quantitative** phenotypes (growth rates, not grows/doesn't) | Open. The likelihood then needs `mu` values, not feasibility |
+| Edits in a **community** context | Each candidate needs a composed solve. This is where a surrogate beats the LP outright |
+| Gradient-based search over `z` (continuous relaxation) | Needs a model that is differentiable in `z` |
+| Amortising across the 20+ genomes and large universes | Open |
+
+## What we know (from §14–§17, 2026-10-29 to 11-02)
+
+1. **Learning `mu` from a one-hot mask cannot transfer to an unseen reaction.** Under
+   leave-reaction-out, a held-out bit never varies in training. A forest's R² is flat
+   in label count (§17.1), and the masked Head A sits near the "edit does nothing"
+   baseline (M20: −0.21 against −0.62).
+2. **Model-side levers did not help the masked head.** Repair was catastrophic, because
+   lifting the head above every label is the wrong direction for screening. Sobolev
+   weighting, label-tangent init and width/depth all failed. Only more labels moved it
+   (M20 eight-run table).
+3. **Local structure ranks lethality but cannot tell a no-op from a partial loss.**
+   Orphaned-metabolite features rank lethality at AUROC 0.997. Separating no-op from
+   partial loss sits at AUROC 0.43–0.56, because it depends on whether an alternative
+   route exists (§17.2).
+4. **Growth ≈ min over biomass-precursor capacities.** With no learning, R² is 0.866 and
+   it is a true upper bound once the demand cap is removed and ATP is modelled as
+   hydrolysis (§17.3, §17.9). Learned paired capacities with a computed reachability
+   gate reach **R² 0.61 on pure unseen edits** (§17.9), the only positive transfer
+   anywhere in §14–§17.
+5. **Within one state, which is what a sampler needs, exact structure beats learning.**
+   Zero flux through a reaction means its removal is a no-op; this is a theorem, and
+   held 368/368. The state's own LP ranks removals at AUROC 0.92. Reduced cost plus
+   reachability finds single-addition rescues 45–53x faster than random. Learned C is
+   near chance within a state (0.54–0.57); its pooled skill was between-state
+   (§17.10–§17.11).
+6. **Multi-edit gaps defeat first-order signals.** No single addition changes the
+   optimum, so only structure helps there: reachability, or C's gate (§17.11).
+7. **The exact-structure sampler works** (V13, §17.13–§17.18). The r1 proposal
+   (locally balanced, built from the state's own LP plus a uniform floor) is about 3x
+   faster than uniform to a given accuracy at n = 24 and 100, and converges at n = 400
+   where uniform does not. A cut-set move (support-branching minimal cut sets, size
+   ≤ 3) gives 2–5x on top-down no-growth k = 2. A completion-set move is exact and cheap
+   to enumerate but gives no sampling gain, so it was dropped as a move and kept as an
+   enumerator.
+8. **Engineering:** cobra/optlang wrappers were the overhead. HiGHS plus scipy-sparse
+   reachability run a guide step at about 1x an LP.
+9. **The bound-scaling relaxation (D2) is a certified upper bound with no learning,
+   and is good on seen edits** (by-medium R² 0.67). Its duals say almost nothing about
+   unseen removals: 3.6% of removal directions have a non-zero slope (2026-12-18).
+   **cobra/GLPK reduced costs are 2× the true bound dual**; derive them from the
+   metabolite duals or halve them.
+   **`min(C, D2 + addition + knockout tangents)` is the best predictor so far**:
+   by-medium 0.996, leave-reaction-out 0.997, pure unseen 0.9999, for one LP per
+   candidate reaction. It works by **composing per-reaction LPs, not by transfer**:
+   with no LP on a held reaction the gain is nil. The pure-unseen lethal rows it fixed
+   are three individually essential reactions.
+11. **Synthetic lethality is almost absent and topological here** (2026-12-18). 8 of
+   2487 lethal label rows lack an essential reaction. Over all pairs of the 51
+   never-essential candidates, 2 of 1275 are lethal, both thymidylate supply, and both
+   are caught by reachability. D2 catches neither, and its k = 2 composition equals the
+   min of single knockouts. **M19's "all lethal rows are synthetic lethality" is
+   retracted.** The multi-edit task decomposes into exact single-edit LPs plus
+   reachability. D2's remaining value is transfer across media.
+   **Confirmed on a random 200 of the 853 reactions:** 0.068% of pairs are synthetic
+   lethal, 8/11 topological, and min of singles gives R² 0.9993. k > 1 is a sparse
+   enumeration problem (MCS, D1), not a regression.
+12. **D2 amortises edit screens across media** (2026-12-18). With the unedited LP at a
+   new medium plus tangents from about 5 solved media, it predicts all 83 single edits
+   there to R² 0.999 (valid 100%). Clipped with ratio transfer it reaches 0.9999 at 40
+   media. Measured within the label design's media only, where edit effects barely
+   depend on the medium.
+10. **Limits that apply everywhere above:** mostly one organism (`CP009913.1`); planted
+   gaps are easier than real annotation gaps; priors are benchmark constants, not
+   calibrated.
+
+## Directions
+
+### D1. Exact-structure sampler (r1 + cut-set move + enumerators)
+
+*Motivation:* the best tool measured for posteriors over networks from binary evidence;
+no learning, transfers to any organism by construction.
+*State:* benchmarked (V13), lives in `~/Documents/surrogate-mgems_runs/20hm_masks/`
+scripts, not in `src/`. Multi-organism runs (v13g) exist; see the 2026-12-18 log entry.
+*Open:* productise into `src/cfs/sampling/`; calibrated priors and real 20HM phenotype
+data (`20hm-genome-collection/gem/uncertainty-aware-reconstruction.md` §5, §7); a
+convergence diagnostic that actually works at scale (2026-12-18 entry).
+
+### D2. Concave relaxation in `z`: reactions as continuous bound scalings (new)
+
+*Motivation:* this is the most literal "reactions as parameters" model, and it reuses
+Head A's machinery. Relax presence to bound scaling, `v_r ∈ [z_r lb_r, z_r ub_r]` with
+`z_r ∈ [0, 1]`. The bounds are then linear in `z`. An LP's optimal value is concave in
+its right-hand side, so **`mu(u, z)` is jointly concave and non-decreasing in
+`(u, z)`, and equals the true knockout/addition model at every binary `z`.** The P19
+remark ("no smoothness in z") is about the binary restriction; the relaxation is smooth
+in the same sense `mu(u)` is.
+
+Consequences, if it holds up:
+
+- Every LP already solved gives the slope in **every** reaction direction (reduced cost
+  times bound), including reactions never edited in training. That is the information
+  one-hot learning could not get (Known 1).
+- A max-affine head over `(w, z)` seeded from label tangents is a **certified upper
+  bound**, as Head A is off-distribution.
+- Additions fit naturally: an absent reaction sits at `z = 0` with bounds (0, 0), and
+  its reduced cost is the marginal value of opening it. That is the signal that found
+  single-addition rescues at about 15x.
+- It is differentiable in `z`, so gradient-based search over networks becomes possible
+  (Motivation table).
+
+*State (2026-12-18):* first check run (log). The bound is valid on every test row and
+by-medium R² is 0.67. On unseen edits it reduces to reachability plus "no change" for
+removals, and additions overshoot from the ±1000 scale. Kept as the certified upper
+envelope. (a), (b), knockout tangents and (c) are run (log). The
+reference is `min(C, D2 + addition + knockout tangents)`; (c) is not adopted (it loses
+the certificate for no gain after the clip). The synthetic-lethal test found D2 does
+not compose beyond min-of-singles, and synthetic lethality is rare and topological
+(log). The open use of D2 is transfer across media.
+
+*The hazard, known before starting:* a present reaction carrying flux strictly inside
+its bounds has zero reduced cost and can still be essential (attempt-4 note). With
+default bounds of ±1000, almost every internal reaction is interior. So the
+relaxation's kink sits near `z_r ≈ |v_r|/1000`, a near-step close to 0. That is the
+`u*` ramp problem again, and `W_CAP` says a clip/rescale is a modelling choice. Likely
+remedies to test: a per-reaction capacity scale (as `_kink_scale` is per metabolite),
+and tangents taken at interior `z` (the thin-shell labels already give those).
+
+### D3. Subgraph factorisation (option C)
+
+*Motivation:* the one learned representation that transfers (Known 4). It is
+mechanistic (precursor capacities), and it is a min, which is the same structure as
+Head A.
+*State:* paired capacities, computed gate (recall 0.775: 22% of lethal rows are
+stoichiometric, not reachability). Within-state ranking near chance, so it has no role
+in D1's proposal with binary data.
+*Where it might come back:* quantitative phenotype likelihoods, and multi-edit ranking
+among topologically valid completions (thin evidence, 5 states).
+
+### D4. Community-context edits
+
+*Motivation:* the one setting where a surrogate beats exact FBA outright, and the
+original project's composition machinery (§8) is built for it.
+*State:* nothing done. Needs D2 or D3 to give `mu(u, z)` per member; `z` is constant
+along a trajectory, so §8.1 composition is unchanged.
+
+### D5. Learned / amortised proposals (GNN, GFlowNet, adaptive MCMC)
+
+*Parked* until D1 on real data shows where exact structure falls short. Training on the
+states the chain actually visits addresses the distribution-shift concern in §17.8.
+
+### Dropped (reason, pointer)
+
+- One-hot masked Head A as a predictor: cannot transfer (Known 1–2; M20).
+- A' structural descriptors in the max-affine head: these extrapolate without bound
+  off-manifold (§17.5).
+- Reach arm in the proposal: equal per LP to r1, 10–30x the cost (§17.15).
+- Swap move and completion-set move: no gain (§17.17, §17.18).
+- Learned per-reaction dual constraints (option B as first written): a learned
+  constraint has one-hot's transfer problem. D2 is the computed version.
+
+---
+
+## Log
+
+Condensed history first; full detail in the design spec.
+
+**2026-10-29 — masked Head A (§14 option A) built and trained (M18–M20).** Invariants
+hold; held-out edit accuracy fails, near the "edit does nothing" baseline. Label
+sampling took four attempts to get informative rows (P18: random masks are mostly no-op
+or lethal). *Decision:* stop tuning the model; ask what to model instead.
+
+**2026-10-29 — §17.1–§17.5.** One-hot cannot transfer; local features stop at
+lethality; growth = min over precursor capacities. *Decision:* option C, with D (GNN)
+as backup.
+
+**2026-10-30 — C rebuilt, then evaluated as a guide (§17.7–§17.11).** Positive transfer
+(0.61 pure unseen) with paired targets, but within-state ranking is near chance, while
+the state's own LP is near exact for removals. *Decision (§17.12):* the
+surrogate-of-`mu` thread is rescoped; build the exact-structure sampler (R1), then
+topological enumeration (R2).
+
+**2026-10-30 to 11-02 — V13 sampler (§17.13–§17.18).** r1 beats uniform on wall-clock
+once moved to HiGHS; cut-set move helps top-down k = 2; completion move does not help.
+*Decision:* productise the sampler, then real data.
+
+**2026-12-18 — switched to this research-plan format.** Milestones and gates are
+retired for this thread. Reason: the §14–§17 gates assumed the predictor role and had
+to be reinterpreted repeatedly as the role changed. *Also:* the user wants the
+reaction-parameterised **model** developed, not only the sampler. That is what D2 and
+D4 are for.
+
+**2026-12-18 — read the unrecorded v13g runs (§17.16 step 4: is draft-vs-full
+agreement a convergence diagnostic?).** Four organisms (`CP000139.1`, `CP009913.1`,
+`CR626927.1`, `GCA_000164675.2`), runs of 2026-11-02, analysed with
+`20hm_masks/v13g_converge.py` (no solves). "Bad" = the two-start estimate's max marginal
+error > 0.05; flag = disagreement `D > tau`.
+
+| protocol, 20k LPs | bad / n | recall at tau = 0.05 / 0.1 | false-flag rate at 0.05 | worst missed error (its D) |
+| --- | --- | --- | --- | --- |
+| one chain per start | 166 / 601 | 0.27 / 0.08 | 0.16 | 0.205 (0.043) |
+| 5 chains per start, pooled | 9 / 122 | 0.00 / 0.00 | 0.01 | 0.103 (0.021) |
+
+- **Agreement between starts does not certify a chain.** At 20k LPs pooled, all 9 bad
+  cases sit at D ≤ ~0.02. The chains agree with each other and are wrong together, so
+  they share a mixing trap that neither start escapes. §17.16 step 4's proposed
+  reference protocol (accept long chains when the starts agree) is therefore **not
+  safe** as written.
+- Pooling 5 chains cuts the bad share from 28% to 7%. That is the cheaper lever, but
+  it is not a certificate either.
+- By arm (pooled, 20k): bad cases are uniform 4/45, r1 4/38, r1cut **1/39**.
+- **Uncertified n = 400 tasks:** median D at 20k is 0.03–0.04, max 0.06–0.16, so those
+  marginals are not settled at this budget.
+- `v13h_*` (same day, 2 of 4 organisms written; the `CR626927.1` run left a log but no
+  json) has no write-up and no analysis script names it. Its purpose is unrecorded; I'm
+  treating it as a rerun until shown otherwise.
+
+*Follows:* D1 needs a different diagnostic before n = 400 numbers can be quoted. The
+candidates are tempering/swap chains (they escape traps rather than detect them), or
+certified references on more tasks.
+
+**2026-12-18 — D2 first check: the relaxation's tangent model is a certified bound and
+learns nothing about unseen removals.** `20hm_masks/d2_relaxation.py` →
+`d2_relaxation.json`, 20 s. Setup:
+
+- The 564 unique labelled states of the three M20/§17 roots (4512 rows) were re-solved,
+  plus each medium's unedited control. They match the labels to 5e-8.
+- Cut model: `min_j [mu_j + y_ub_j·(ub - ub_j) - y_lb_j·(lb - lb_j)]` over the
+  training states' full bound duals, exchanges and internal reactions together.
+- Rows and splits are M20's (`train_masked.splits`, seed 0), so the "edit does nothing"
+  baselines reproduce exactly.
+
+*Trap found first:* **cobra/GLPK `reduced_costs` are exactly 2× `c − Sᵀy`** on every
+non-zero entry, for internal reactions as well as exchanges. With the raw values only
+39–51% of predictions were upper bounds. Halved, 100% are. The stored `reduced_cost`
+column in `labels_masks4/5` carries the same 2× factor.
+
+| R² against `mu` | by medium | leave-reaction-out | pure unseen | valid (`mu_hat >= mu`) |
+| --- | --- | --- | --- | --- |
+| edit does nothing (baseline) | 0.103 | −0.622 | −0.603 | — |
+| D2 cut model, train tangents | **0.665** | −0.240 | −0.621 | **1.000** |
+| + unedited controls as tangents | 0.672 | −0.230 | −0.610 | 1.000 |
+| + C's computed reachability gate | 0.665 | **0.372** | **0.539** | 1.000 |
+| *reference:* masked Head A, best (M20) | 0.375 | −0.212 | −0.741 | no |
+| *reference:* C, paired + computed gate (§17.9) | 0.724 | 0.713 | 0.610 | no |
+
+Against what was stated in advance:
+
+1. **Valid upper bound: confirmed**, on every test row of every split, with no learning
+   and no repair. It is the only model in this thread with that property.
+2. **Seen edits: good.** By-medium 0.67 is close to C's paired 0.72 and the forest's
+   0.69, and well above the masked head's 0.38. The noop class is exact (R² 1.000).
+3. **Unseen removals: over-predicted, as predicted, and more completely than
+   expected.** Only **3.6%** of (state, removal candidate) directions carry a non-zero
+   reduced cost, so a held-out removal almost always reads "no change". 90% of
+   pure-unseen lethal rows are over-predicted. The gate fixes most of that (74% then
+   predicted dead), and that is the entire leave-reaction-out gain: the gated model is
+   reachability plus "no change".
+4. **Additions: informative in direction, useless in size.** 25.6% of addition
+   directions carry a slope, but it is extrapolated across the full universe bound
+   (`rc · 1000`) while the true function kinks almost immediately. Helpful-row R² is
+   −50 (by medium) and −551 (leave-reaction-out). This is the `u*`-ramp / `W_CAP`
+   problem on the `z` axis, as warned. Here it is a scale problem, not a validity one.
+5. Partial removals on the pure-unseen split score R² 0.996 against a −1.15 baseline,
+   but n = 32. Noted, not relied on.
+
+*What it means:* the relaxation is the right model **class** for "reactions as
+parameters". It is concave and certified, it is exact at every solved state, and it is
+differentiable in `z`. But one LP's duals contain almost no information about removing
+a reaction that carries flux below its bounds. §17.10's zero-flux theorem is the
+removal information a state carries, not its reduced costs. So, as on the medium axis,
+the binding constraint is **where the tangents are taken**: tangents at `z = 1` say
+nothing about `z_r = 0` for an unseen `r`. A learned head in this class (max-affine
+over `(w, z)`, seeded from tangents) would inherit that unless something supplies
+slope information away from `z = 1`.
+
+*Decision:* D2 is kept as the certified **upper envelope**, not as a standalone
+predictor of unseen edits. Candidate next steps, cheapest first:
+
+- **(a) `min(C, D2)`.** C is a decent estimate but can over-predict, and D2 is a valid
+  bound. Clipping C by D2 can only reduce over-prediction and costs nothing beyond the
+  two models. It needs C's per-row predictions, which `run_option_c.py` does not save.
+- **(b) Additions on the far side of the kink.** One LP per addition with it switched
+  on gives the tangent at `z_r = 1` and caps the `rc · 1000` overshoot. In a sampler
+  that LP is the proposal's own acceptance solve, so it is not extra cost there.
+- **(c) A per-reaction `z` scale** (the `_kink_scale` analogue): scale bounds by the
+  flux the reaction actually needs rather than ±1000, so the kink sits near `z = 1`.
+  This fixes additions' scale. It does not create slopes for interior removals.
+
+**2026-12-18 — D2 (a): clip option C by the D2 envelope, `min(C, D2)`.** *Why:* D2
+is a valid bound everywhere and C is the best estimator but over-predicts (16–17% of
+test rows by more than 5% of the spread). The min can only remove over-prediction.
+*What would change the plan:* a gain on pure-unseen rows would make D2 a working
+component of the predictor rather than a diagnostic; no gain would leave it as a ceiling.
+
+No solves. `run_option_c.py` now writes `<out>.preds.npz` (re-run as `option_c5.json`;
+it reproduces §17.9 to four decimals), `d2_relaxation.py` writes `.preds.npz`, and
+`d2_clip.py` combines them after asserting both scripts use identical row orders and
+test masks. D2 arm: `train+ctrl`, ungated. Violations are at most 1.9e-6, which is
+float dust, so the bound holds on 100% of rows.
+
+| R² against `mu` | by-medium | leave-reaction-out | pure unseen |
+| --- | --- | --- | --- |
+| C, paired + gate (§17.9) | 0.724 | 0.713 | 0.610 |
+| D2 envelope | 0.672 | −0.230 | −0.610 |
+| **`min(C, D2)`** | **0.996** | **0.842** | **0.626** |
+| share of rows where D2 binds | 27% | 26% | 14% |
+
+By class (MAE, C → min):
+
+| class | by-medium | leave-reaction-out | pure unseen |
+| --- | --- | --- | --- |
+| lethal | 3.04 → **0.00** (n=520) | 1.34 → 0.84 (n=1448) | 1.60 → 1.60 (n=400) |
+| partial | 0.21 → 0.20 | 1.47 → **0.92**, R² 0.75 → 0.89 | 2.56 → **0.24**, R² 0.56 → **0.996** (n=32) |
+| helpful, no-op | unchanged | unchanged | unchanged |
+
+1. **The two models fail in complementary places.** C's residual is dominated by the
+   lethal rows its reachability gate misses (recall 0.775, so these rows are
+   stoichiometric lethality). Where an edit or its reactions were seen in training,
+   D2's tangents put those rows at exactly zero. By-medium, every lethal row is fixed.
+2. **D2 fixes C's over-predicted partial removals on unseen reactions**: pure-unseen
+   partial R² 0.56 → 0.996. This is what the D2 log entry would predict, since D2 is
+   exact on partial removals on pure rows (0.996 alone). Only n=32.
+3. **It does not touch what D2 cannot see.** Pure-unseen lethal rows are unchanged:
+   no tangent has a slope on an unseen removal, as in the 3.6% figure. Helpful rows are
+   unchanged because D2's addition slopes overshoot and never bind. The headline 0.996
+   by-medium is mostly lethal rows, which dominate R²; read the per-class table.
+
+*Decision:* `min(C, D2)` becomes the reference predictor for `mu(u, z)` on this
+organism. It costs nothing beyond the two models, and the clip cannot make any row
+worse. The remaining errors are now two named gaps: **unseen stoichiometric lethality**
+(400 pure rows, neither model) and **additions** (D2 too loose, C weak). (b) is aimed
+at the second gap: an addition-on tangent would let D2 bind on helpful rows. Nothing
+here addresses the first; it needs either a stoichiometric gate stronger than
+reachability (an LP per row costs as much as the truth) or a slope away from `z = 1`.
+
+**2026-12-18 — D2 (b): addition-on tangents.** *Why:* D2 extrapolates each
+addition's z = 0 slope out to the full bound, so its helpful-row R² was −49 / −548.
+A tangent taken with the addition switched on is still a supporting hyperplane of the
+same concave function, so adding it keeps the bound certified. *What would change the
+plan:* if helpful rows were still unusable, additions would need (c), the per-reaction
+scale. If they became usable, D2 binds on helpful rows and `min(C, D2)` improves there.
+
+`d2_addon.py` solves one FBA per (training state, candidate addition absent from that
+state): 12 715 LPs over 564 states × 23 additions, 30 s with 10 workers, cached in
+`addon_tangents.npz`. The tangents are never taken at a test medium, because there a
+single-addition tangent would be the label of a single-edit row. A strict arm drops
+every tangent of a held-out addition (3 of the 12 held reactions are additions). It is
+**bit-identical** to the full arm: those tangents (about 550 each) never bind on a test
+row, and the cap comes from tangents of *other* additions. So no information leaks,
+and the strict and sampler settings agree.
+
+| R² | by-medium | leave-reaction-out | pure unseen |
+| --- | --- | --- | --- |
+| D2 envelope (`train+ctrl`) | 0.672 | −0.230 | −0.610 |
+| D2 + addition tangents | **0.967** | **0.219** | −0.524 |
+| — helpful rows | −49.2 → −3.1 | −548 → −41.6 | −8686 → **−0.22** |
+| — partial rows | −1.15 → 0.55 | −6.95 → 0.51 | 0.996 → 0.996 |
+| `min(C, D2)`, before → after | 0.996 → 0.996 | **0.842 → 0.854** | 0.626 → 0.626 |
+| — helpful, clipped | 0.279 → 0.279 | **−0.011 → 0.923** | 0.568 → 0.568 |
+| — partial, clipped | 0.995 → 0.995 | 0.889 → **0.951** | 0.996 → 0.996 |
+
+Validity stays at 100% in every arm.
+
+1. **The overshoot shrinks by 13–40,000x but is not gone on D2 alone.** Helpful rows
+   are mostly multi-edits, so a tangent with *one* addition on still prices the
+   others linearly. Pairwise addition-on tangents would tighten that further, at
+   C(23, 2) LPs per state. Not run.
+2. **Clipped with C, it fixes C's helpful rows on the reaction-held-out split**
+   (R² −0.01 → 0.92, MAE 0.39 → 0.14) and tightens partial rows (0.89 → 0.95).
+   By-medium was already saturated. On pure-unseen rows D2 is still looser than C on
+   helpful rows (n=16), so nothing changes there.
+3. **The extra tangents also tighten removals** (by-medium partial −1.15 → 0.55). A
+   tangent at a different vertex prices interior reactions differently. This is the
+   "slope information away from z = 1" the D2 entry asked for, obtained here only as
+   a side effect.
+
+*Decision:* addition-on tangents are kept in D2. They cost one LP per (state,
+addition), and in a sampler that LP is the acceptance solve. The reference predictor
+is now `min(C, D2 + addition tangents)`: by-medium 0.996, reaction-held-out 0.854,
+pure unseen 0.626. The one large error left is **unseen stoichiometric lethality**
+(pure lethal MAE 1.60, n=400, unchanged by every D2 arm). (c) now has a weaker case,
+since (b) already made additions usable after the clip. Point 3 suggests a cheaper
+probe for removals: **knockout-on tangents**, one LP per (training state, removal
+candidate). That would hand D2 a slope at `z_r = 0` for unseen removals, which is
+exactly the missing information. Its leakage control is the same strict arm as here.
+
+**2026-12-18 — D2: knockout-on tangents (one LP per state × removal).** *Why:* the
+z = 1 tangents carry no slope for an unseen removal, which is the last large error.
+A tangent taken with the reaction knocked out supplies that slope and keeps the bound
+certified. *What would change the plan:* a gain in the strict arm (no LP ever touches
+a held reaction) would mean slopes transfer between reactions. A gain only in the full
+arm would mean per-reaction compute replaces transfer, and the question becomes how
+few LPs are needed.
+
+`d2_addon.py ko`: 32 639 LPs (564 states × 60 removal candidates), 49 s.
+**`solve_state` now carries a 20 s GLPK timeout.** The first attempt hung for over
+10 min on one cycling LP, the same trap as in CLAUDE.md. A timed-out tangent is dropped,
+which can only loosen the bound.
+
+| R² | by-medium | leave-reaction-out | pure unseen |
+| --- | --- | --- | --- |
+| D2 `train+ctrl` | 0.672 | −0.230 | −0.610 |
+| + ko tangents, strict (no held reaction) | — | −0.102 | **−0.610** |
+| + ko tangents, ≤1 state per reaction | — | 0.329 | 0.273 |
+| + ko tangents, ≤3 states per reaction | — | 0.600 | **0.915** |
+| + ko tangents, all | 0.760 | 0.672 | 0.915 |
+| **`min(C, D2+add, D2+ko)`**, ≤1 state | — | **0.997** | **0.9999** |
+| **`min(C, D2+add, D2+ko)`**, all | **0.996** | **0.997** | **1.000** |
+
+Validity is 100% in every D2 arm. Pure-unseen lethal rows predicted dead: 0.10 → 1.00
+(0.74 at one state per reaction, 1.00 after the clip).
+
+1. **No transfer: the strict arm is the baseline.** The whole gain comes from LPs that
+   knock out the held reaction itself. So D2 supplies no free information about an
+   unseen reaction; it supplies a certified way to **compose** per-reaction LPs.
+2. **It is cheap: one LP per reaction is enough after the clip.** C plus a single
+   knockout tangent per candidate reaction (60 LPs here, plus 23 addition LPs for (b))
+   gives 0.997 / 0.9999.
+3. **Read the gap it closed honestly.** The 400 pure-unseen lethal rows are 344 single
+   edits and 56 double or triple edits, and **every one involves PPA, CA2abc or
+   AMMQLT8**, three individually essential reactions. So the "unseen stoichiometric
+   lethality" named in the D2 (a) entry was **single-reaction essentiality**, which a
+   single-knockout FBA answers in milliseconds (§15.2). Synthetic lethality on unseen
+   reactions is **not tested** by this split, which has three essential reactions and
+   no unseen synthetic pair. The held-out set is 12 reactions; one draw.
+
+*Decision:* the reference predictor is now
+**`min(C, D2 + addition tangents + knockout tangents)`**, at a cost of one LP per
+candidate reaction (at one training state) plus the usual per-state solves. What this
+thread delivers is therefore not a surrogate that knows unseen reactions. It is a
+**certified composition of single-edit LPs into multi-edit, multi-medium predictions**.
+That is the defensible "reactions as parameters" result: k > 1, varying media, never
+over-predicting through the D2 half. The next evaluation has to separate composition
+from single-edit lookup. It needs a split whose held-out lethal rows are **synthetic
+only**: every held reaction individually non-essential at every training state.
+
+**2026-12-18 — D2 (c): a per-reaction scale, as capped bounds.** *Why:* the
+addition overshoot is the ±1000 bound. Scaling `z` alone does nothing to the cut model,
+because tangents are affine in the bounds and queries are binary. So (c) caps each
+maskable reaction at `k × max(|v_r| over training states, 1)` in the LP itself, and
+"on" then means the flux the reaction needs. The capped LP equals the real one only
+where the cap does not bind at the test state, so **validity is measured, not
+inherited**. *What would change the plan:* if it matched (b) while staying valid, it
+would be a free substitute with no extra LPs.
+
+`d2_scale.py`, k ∈ {1, 1.5, 3, 10}, 38 s, scales from training states only.
+
+| | by-medium R² / valid | leave-reaction-out R² / valid | pure unseen | clipped with C (LRO) |
+| --- | --- | --- | --- | --- |
+| uncapped | 0.666 / 1.000 | −0.246 / 1.000 | −0.610 | 0.842 |
+| k = 1 | **0.986** / 0.982 | 0.230 / 0.974 | −0.524 | 0.854 |
+| k = 3 | 0.985 / 0.991 | 0.228 / 0.974 | −0.524 | 0.854 |
+| k = 10 | 0.984 / 0.991 | 0.185 / **1.000** | −0.524 | 0.852 |
+| for comparison: (b) addition tangents | 0.967 / 1.000 | 0.219 / 1.000 | −0.524 | 0.854 |
+
+1. **On D2 alone, (c) matches or beats (b) with no extra LPs.** LRO helpful R² goes
+   −548 → −0.11 at k = 1.
+2. **But it gives up the certificate.** The cap changes the truth at 1–7% of test
+   states (where the test medium needs more flux than any training state used), and
+   1–3% of rows become invalid. k = 10 happens to stay valid on this split; that is not
+   a guarantee.
+3. **Clipped with C it adds nothing over (b)**: 0.854 in both, and pure unseen is
+   unchanged.
+4. Uncapped re-solves in a worker pool give by-medium 0.666 against 0.672 serially.
+   This is degenerate-dual noise: an alternative optimal dual gives a different, still
+   valid, tangent. Read D2 differences below ~0.01 as noise.
+
+*Decision:* (c) is **not adopted**. (b) gives the same clipped result and keeps the
+certificate. Keep (c) in mind only where the extra addition LPs are unaffordable and a
+small invalid rate is acceptable.
+
+**2026-12-18 — the synthetic-lethal test: there is almost none, and D2 does not
+compose it.** *Why:* the knockout-tangent entry showed the pure-unseen lethal rows
+were three essential reactions. The question left was whether `min(C, D2 + singles)`
+**composes** single-edit LPs into multi-edit answers, or only looks them up. *What
+would change the plan:* if D2 predicted synthetic lethals from exact single-knockout
+LPs, composition would be a real capability and worth building on. If not, the
+multi-edit task reduces to cheaper exact pieces.
+
+**Step 1: essentiality (`essentiality.py`, 34k LPs, no timeouts).** Each removal
+candidate was knocked out alone on the unedited network (additions off) at all 564
+media. **9 of 60 are essential at every medium, 51 at none**, with nothing in between.
+**Of the 2487 lethal label rows, only 8 contain no essential reaction**: one edit set
+at one state, repeated over α.
+
+> **Retraction (M19 attempt 3, CLAUDE.md and spec §15/§16).** "0 of 464 lethal rows
+> are single-edit, i.e. all of them are synthetic lethality ... intractable for
+> exhaustive FBA" is wrong. Those rows are multi-edits that **contain an individually
+> essential reaction**, and a single-knockout screen already answers them. The
+> "52% / 91% non-redundant" shares counted them as combinatorial. Their combinatorial
+> part is essentially nil: 8 of 2487 rows here.
+
+**Step 2: an LP-built pair test (`syn_pairs.py`).** All 1275 pairs of the 51
+never-essential removals × 40 sampled media = 51 000 queries, with single knockouts
+and the unedited LP at each medium as tangents.
+
+| arm (tangents) | valid | R² | lethal recall | MAE, epistatic non-lethal (n=578) |
+| --- | --- | --- | --- | --- |
+| baseline: unedited mu | — | 0.927 | — | — |
+| **baseline: min of the two single knockouts** | — | **0.996** | 0 | **0.599** |
+| D2, unedited LP at m only | 1.000 | 0.944 | 0 | 3.919 |
+| D2 + the pair's own single knockouts at m | 1.000 | 0.996 | **0** | 0.593 |
+| D2 + all single knockouts at m | 1.000 | 0.996 | 0 | 0.593 |
+| D2, other media only (no LP at m) | 1.000 | 0.982 | 0 | 1.205 |
+| any arm + C's reachability gate | | | **1.000** | |
+
+1. **Synthetic lethality is rare: 2 of 1275 pairs (0.16%)**, THYMt+TMDS3 and
+   TMDPP+TMDS3. Both are thymidylate supply (synthesis vs uptake/salvage), lethal at
+   all 40 media.
+2. **Both are topological.** C's reachability gate catches both, with no false deaths
+   on 360 sampled non-lethal pairs.
+3. **D2 catches neither, in any arm.** With TMDS3 knocked out, THYMt becomes
+   essential but carries interior flux, so its reduced cost is zero. That is the hazard
+   recorded under D2 before any of this started, now observed on the one case that
+   mattered.
+4. **D2's composition equals the min of the singles** (R² 0.996 both; epistatic MAE
+   0.593 vs 0.599). A min of tangents taken at the single knockouts reads back each
+   single's value and adds almost nothing. What it does add without any LP at the test
+   medium (other-media arm, 0.982) is **transfer across media**, the same thing Head A
+   does for `u`.
+
+*Decision.* For this organism and candidate set, the multi-edit question decomposes
+into **single-knockout essentiality + reachability + min of single-edit effects**.
+All three are exact or near-exact and cheap: one LP per reaction per medium, plus an
+LP-free expansion. Neither D2 nor any learned `mu(u, z)` is needed for k > 1 *here*,
+and the motivation "k > 1 is intractable for FBA" (§15, M19) does not hold on this
+data. What D2 still offers is a **certified envelope that transfers across media**:
+it predicts a state from tangents at other media, which is where `min(C, D2)` earned
+its keep. That points this thread at **edit × medium**, not edit × edit.
+
+Limits: one organism; pairs only, not triples; candidates selected by the live/anchored
+screen (60 reactions, of which 9 essential), not a random draw of the 853; additions
+off. A broader probe would be pairs over a random 200 of the 853 reactions, about
+20k pairs × a few media: an hour at most. That would show whether 0.16% (and
+"topological") holds beyond the screened set.
+
+**2026-12-18 — random-reaction pair screen: synthetic lethality is a needle, not a
+surface.** *Why:* the previous entry's 0.16% came from the screened 60 candidates,
+which were picked for being live. *What would change the plan:* a rate well above
+0.1%, or mostly non-topological lethals, would put a learned k > 1 model back on the
+table. A rate this low makes k > 1 a search problem, not a regression.
+
+`syn_random.py`: a random 200 of the 853 base reactions (seed 1), 5 growing media,
+unedited network, mu only. 81 450 pair queries, no timeouts, about 15 min.
+
+| | random 200 | screened 60 (previous entry) |
+| --- | --- | --- |
+| essential at ≥1 medium | 19 (9.5%) | 9 (15%) |
+| no-op at every medium, singly | **157 (78.5%)** | — |
+| synthetic-lethal pairs / pairs | **11 / 16 290 (0.068%)** | 2 / 1275 (0.16%) |
+| caught by reachability | **8 of 11** | 2 of 2 |
+| non-lethal epistatic queries (>1% below min of singles) | 15 / 81 450 (0.018%), median gap 10% of mu | 578 / 51 000 (1.1%) |
+| R², min of singles | **0.9993** | 0.996 |
+
+The three lethals reachability misses are **ASPCT, DHORDfum or ORPT with SUCD1**:
+pyrimidine synthesis with succinate dehydrogenase. DHORDfum uses fumarate as its
+electron acceptor, so this is redox or stoichiometric coupling, not topology. All three
+are lethal at **2 of 5 media**, so medium-dependent. The topological ones (ADPDS/ADPTA
++ SDPDS, DXPS + TMDPK, ENO + galactose transport, NDPK5/RNDR2 + RNTR2, 4HBAt + TMDPK
+excepted) are lethal at all 5.
+
+1. **Extrapolated to the whole model:** about 300k non-essential pairs × 0.068% ≈ 200
+   synthetic-lethal pairs, about 50 of them non-topological. That is a sparse set to
+   **enumerate**, not a function to learn. Pair-exhaustive FBA is about 300k LPs per
+   medium (minutes at ~3.5 ms each), so it is tractable. Triples (~10⁸) are not, and
+   that is the one place k > 1 is genuinely hard.
+2. **The right tool for that residual already exists:** D1's support-branching
+   minimal-cut-set enumerator (§17.17) finds exactly these sets at a state, at
+   4–264 LPs instead of brute force. It has not been checked against this list; that
+   is a cheap validation.
+3. **The screened candidate set over-states everything** (2.4× the lethal rate, 60×
+   the epistasis), because it was chosen for being live. Use random reactions when
+   quoting rates.
+
+*Decision:* for `mu(u, z)` at k > 1, **min of single-edit effects + reachability +
+an MCS enumerator for the residual** is the model. No learned component is
+motivated by this data. The thread's remaining modelling question is **edit ×
+medium**: predicting an edit's effect at a medium where it was not solved. That
+question is next (D2 transfer).
+
+**2026-12-18 — D2 transfer across media (edit × medium).** *Why:* the last two
+entries left D2 one distinct use: predicting an edit's effect at a medium where that
+edit was not solved. *What would change the plan:* if a few training media plus one LP
+at the new medium made D2 tight, D2 becomes an amortiser (1 LP per medium instead of
+one per edit). If it needed most media, the plan should drop it.
+
+`edit_medium.py`: 60 growing media (20 test, 40 training pool, seed 2) × the 83
+candidate edits (60 removals, 23 additions) on the unedited network, all solved, so
+the truth is exact (5040 LPs, 0 failed). Test classes: 180 lethal (9 essential
+reactions × 20 media), 392 partial, 196 helpful, 892 no-op.
+
+| n training media | D2, no LP at test medium | **D2 + unedited LP at test medium** | ratio transfer | **min(ratio, D2+ctrl)** |
+| --- | --- | --- | --- | --- |
+| 1 | R² −537 | 0.822, exact 81% | 0.979 | 0.984 |
+| 5 | 0.321 | **0.9991, exact 90%** | 0.999 | 0.999 |
+| 10 | 0.842 | 0.9993, exact 94% | 0.994 | 0.9997 |
+| 40 | 0.998 | 0.9993, exact 94% | 0.979 | **0.9999, exact 99%** |
+| (edit does nothing) | | | | 0.717 |
+
+"Exact" means within 1% of the unedited mu. D2 is valid on 100% of rows in every arm.
+Ratio transfer is `mu_ctrl(test) × median_train(mu_e / mu_ctrl)`. It is valid on only
+64–88% of rows, and it is non-monotone in n: partial R² is 0.99 at n=5 and −0.17 at
+n=40, because a removal that is a no-op on most media gets a median ratio of 1.
+
+1. **One LP at the new medium plus about 5 solved media makes D2 near-exact** on
+   removals (partial R² 0.99, lethal recall 1.00, no-op 0.9998). Without the test-medium
+   LP it needs about 20 media.
+2. **The pattern from `min(C, D2)` repeats.** D2 is tight on removals and loose on
+   additions (helpful R² −0.35 to −0.73, though the absolute error is under 1% of mu).
+   The cheap estimator is the opposite: helpful 0.99, but it misses medium-dependent
+   partials. The clipped combination is best on every class.
+3. **Read the scale honestly.** Partial and helpful effects here are small (median
+   |effect| about 0.25% of mu), and every lethal edit is an essential reaction lethal on
+   all media. The media come from the label design, so this measures transfer *within*
+   the design distribution, where these edits' effects barely depend on the medium.
+   The test that would matter is **media far from the training ones** (deficient or
+   community-regime media, where additions rescue and essentiality can switch).
+   Not run.
+
+*Decision:* D2 is kept as a **certified edit-effect amortiser across media**.
+`min(ratio, D2 + addition/knockout tangents + one unedited LP at the query medium)`
+reproduces the full edit screen at a new medium to R² 0.9999 for 1 LP instead of 83.
+That is the concrete, defensible output of "reactions as parameters" on this organism.
+Before promoting it further, it needs the out-of-distribution media test above, and
+one more organism.
+
+**Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
+the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
+`reduced_cost` for the candidate set, plus exchange duals), give a useful cut model in
+`(u, z)` on leave-reaction-out?
+
+- Stated in advance: it should be a **valid upper bound** (by theory, up to dual
+  degeneracy and dust). It should be **informative for additions** (reduced cost is
+  exact there). It should **over-predict removals of interior-flux reactions** (zero
+  slope).
+- What would change the plan:
+  - leave-reaction-out R² clearly above C's 0.61 with under-rate ≈ 0 means D2 becomes
+    the main model line;
+  - if the removal over-prediction dominates, test the per-reaction capacity rescale
+    before anything is trained;
+  - if neither works, D2 is parked with its reason.
