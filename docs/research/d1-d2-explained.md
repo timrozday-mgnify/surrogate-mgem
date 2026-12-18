@@ -280,6 +280,17 @@ the gene-evidence prior is the next step (§6, item 1).
 - The parameter results now turn on is how uncertain reactions without a gene are. That
   calibration is the next step.
 
+**Calibrated prior (2026-12-18):**
+- *Source:* 108 conspecific strains.
+- *Finding:* gene evidence for a gap-filled enzyme turns up in a sibling strain only
+  5-28% of the time, rising with support from other species.
+- *One unmeasured parameter, Q:* how often an unsupported gap-fill is real anyway.
+- *Calls graded across Q = 0.3-0.8:*
+  - some survive every prior (AAXE02 + ABCC02's phosphate and nitrite);
+  - one hinges on a single annotation (arginine export via the gene-less ARGt5r).
+- *Lab-facing output:* an FDR-controlled ranking leaves 1-4 Q-robust reactions to test
+  per community.
+
 ---
 
 ## 6. Anticipated value of future developments

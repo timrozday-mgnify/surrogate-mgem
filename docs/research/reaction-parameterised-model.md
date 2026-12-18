@@ -76,6 +76,8 @@ Update an entry when a result moves it; never delete one, retract it.
 | **A x B join: P(interaction) over a network posterior, plus driver reactions** (`join_axb.py`) | this ledger's "joins" | A, B | **promising** | 2026-12-18, one community: draft-network links are fragile (none at P ≥ 0.9 even with ~5 flips), drivers are interpretable (TMDS3 → thymidine cross-feeding). Gaps: real annotation-score priors, removal pool biased to impactful reactions, per-member FBA, one community |
 | **A x C join: batch simulation over a network posterior** (`join_axc.py`) | joins | A, C | **promising** | 2026-12-18, one community: yield robust (IQR ≤ 0.05 log units); composition flips bimodally in 17-30% of networks (driver: AAXE02 GAPD, which has 2 genes, so likely a prior artefact); first-exhausted nutrient agreement 0.57-0.87. Gap: gene-evidence prior |
 | **Gene-evidence prior + pinned essentials** (`join_axb.py PRIOR=gene`, `cfs.sampling.structure.gene_prior`) | prior | A | **usable** | 2026-12-18: removes the GAPD artefact; robust calls 2/20 → 16/20; pinning makes rejection work on a 39%-gene-less genome. Gap: P for gene-less reactions uncalibrated (results turn on it) |
+| **Calibrated gene-less prior** (`calib_prior.py`: class x cross-species support, from 108 conspecific strains) | prior | A | **promising** | P(sibling gene evidence) 0.05-0.28 for gap-filled enzymes, monotone in support, same in both species; one unmeasured parameter Q (P an unsupported gap-fill is real) |
+| **FDR-controlled annotation-test ranking** (`rank_tests.py`) | by-product | A, B | **promising** | 6-15 reactions per community pass BH 0.1; 1-4 robust to Q (e.g. 3CMPt6/3UMPt6, FALDM, TARTRt7); interaction calls graded robust / evidence-dependent / single-annotation |
 | **Genome support flag: gene-less share and essential gene-less reactions** | by-product | A | promising | 13-39% of draft reactions gene-less; GCA_000151225.1 has 42 essential gene-less reactions |
 | **Exact structure tools in `src/cfs/sampling/structure.py`** | engineering | A, C | **usable** | gate, cut-set enumerator, gene prior; tested against brute force |
 
@@ -1133,6 +1135,103 @@ explainer's item 4 makes its port wait on a convergence diagnostic.
 **Next:** calibrate P(present) for gene-less reactions by provenance (spontaneous /
 diffusion vs gap-filled vs orphan enzymatic), since it is now the parameter results
 turn on. Then rank over the full pool with enough samples per reaction.
+
+### 2026-12-18 — Calibrated prior for gene-less reactions, and a ranked test list with FDR control
+
+**Asked:** do it: calibrate P(present) for gene-less reactions, then rank annotations to
+test over the full pool.
+
+**Calibration** (`20hm_masks/calib_prior.py`):
+- *Data:* the strain collections (60 *B. uniformis*, 48 *P. vulgatus* CarveMe models),
+  with the 20HM and v2 models as a cross-species reference.
+- *No curated ground truth exists locally, so the label is a proxy.*
+  - For a gene-less enzymatic reaction or active transporter in strain X: does another
+    strain of the species carry it with a gene?
+  - For passive transport: is it conserved in ≥ 50% of sibling strains?
+- *Features (available for any genome):*
+  - class: spontaneous, passive transport, active transport, enzymatic;
+  - cross-species gene support: of the reference genomes carrying the reaction, the
+    fraction that have a gene for it.
+
+| gene-less class | cross-species support 0 | 0-0.25 | 0.25-0.5 | 0.5-0.75 | 0.75-1 |
+| --- | --- | --- | --- | --- | --- |
+| enzymatic (n = 16k) | 0.05 | 0.05 | 0.13 | 0.19 | 0.28 |
+| active transport (n = 3.5k) | 0.05 | 0.05 | 0.05 | 0.15 | 0.24 |
+| passive transport, conservation (n = 9.5k) | 0.78 | 0.90 | 0.78 | 0.67 | 0.28 |
+
+- **Gene evidence for a gene-less enzyme almost never turns up in a sibling strain.** Its
+  chance rises monotonically with cross-species support, and the two species agree
+  (enzymatic at support 0.75-1: 0.28 and 0.28). The gene-less status is species-wide:
+  these are gap-fills that no strain's genome supports.
+- **This calibrates P(gene evidence exists), not P(present).** Orphan activities (real
+  reactions with no known gene) exist, so a gap-fill with no support can still be real.
+- *Prior used:* P = e + (1 − e)·Q for gene-less enzymes and active transporters, where e
+  is the table above and Q = P(an unsupported gap-fill is real) is unmeasured. It is run
+  at Q = 0.3 and 0.8 as a sensitivity bound. Passive transport uses its conservation rate
+  directly; gene-supported reactions stay at 0.99.
+- Applied to the roster: 124-439 gene-less reactions per genome (FNPN01 439,
+  GCA_000151225.1 385).
+
+**A x B under the calibrated prior** (POOL = all, 120 networks, essentials pinned,
+54-178 flips per network): P(draft link active on any medium) under the gene prior and
+at Q = 0.8 / 0.3.
+
+| community | link | gene prior | Q = 0.8 | Q = 0.3 |
+| --- | --- | --- | --- | --- |
+| AAXE02 + ABCC02 | phosphate, ABCC02 → AAXE02 | 1.00 | **0.98** | **0.99** |
+| | nitrite, AAXE02 → ABCC02 | 1.00 | **0.90** | **0.90** |
+| | acetaldehyde, AAXE02 → ABCC02 | 0.95 | 0.45 | 0.08 |
+| CR626927.1 + GCA_000151225.1 | methanol, GCA → CR | 0.90 | 0.84 | 0.71 |
+| | arginine, GCA → CR | 1.00 | 0.23 | 0.05 |
+| CP009913.1 + AAXE02 | ammonium, AAXE02 → CP | 0.65 | 0.62 | 0.46 |
+| | acetaldehyde, AAXE02 → CP | 0.90 | 0.77 | 0.33 |
+
+- **Some calls survive every prior tried.** AAXE02 + ABCC02's phosphate and nitrite
+  handovers hold under gene, Q = 0.8 and Q = 0.3 priors. They are the community's most
+  defensible interaction predictions.
+- **Others hang on one unsupported reaction.** The arginine link, certain under the gene
+  prior, collapses (0.23 / 0.05) because its export runs through **ARGt5r**, a gene-less
+  arginine transporter with weak calibrated support. That is a single, checkable
+  annotation.
+- **Q matters most where draft networks lean on gap-fills.** GCA_000151225.1's
+  acceptance is 0.013 at Q = 0.3. Its draft cannot grow without many unsupported
+  reactions, which is itself evidence that Q is not that low for this genome.
+
+**Ranking the annotations to test** (`20hm_masks/rank_tests.py`):
+- *Score:* value = p(1 − p) × shift, where shift = sum over links of |P(link | present) −
+  P(link | absent)|.
+- *Significance:* a permutation null per reaction (presence shuffled, same counts), a
+  z-score, and Benjamini-Hochberg at FDR 0.1.
+- **The first version's "top annotations" were noise.** 57 of 867 reactions beat a 95%
+  null, against about 43 expected by chance. Gene-supported reactions absent from 3 of
+  120 networks topped the list on large, noisy shifts. With FDR control: 6-15 reactions
+  pass per community.
+
+| community | reactions to test passing at both Q | meaning |
+| --- | --- | --- |
+| CP009913.1 + AAXE02 | CP009913.1 **3CMPt6, 3UMPt6** (gene-less CMP/UMP transporters), MLTG2, SR5 | decide the uracil/nucleotide handover |
+| CR626927.1 + GCA_000151225.1 | GCA **FALDM** (formaldehyde dehydrogenase), **UDCPPtexi**; CR DGSNtex | FALDM sits on the methanol route; UDCPPtexi on the undecaprenyl-phosphate link |
+| AAXE02 + ABCC02 | ABCC02 **TARTRt7** | tartrate transport, in the top two at both Q |
+
+At each Q a further 2-12 reactions pass; the overlap is the Q-robust list.
+
+**Usefulness:**
+- **A:** the first prior grounded in data rather than chosen. It turns "gene-less" into
+  a graded P from class and cross-species support, and names its one unmeasured
+  parameter (Q).
+- **B:** interaction calls now come in three grades:
+  - robust to every prior (phosphate, nitrite);
+  - robust under evidence-based priors only (methanol);
+  - hinging on one named, checkable annotation (arginine via ARGt5r).
+- **Lab-facing:** a short, FDR-controlled list of reactions whose confirmation would
+  most change the interaction calls. It is 1-4 reactions per community when required to
+  hold at both Q.
+
+**Next:**
+- Bound Q from data: growth phenotypes the draft predicts only through unsupported
+  gap-fills (the D1 sampler with real phenotypes), or a curated model comparison. Both
+  need inputs not on disk (phenotype data, or a download such as iML1515).
+- Port `calib_prior.py` and `rank_tests.py` into `src/cfs/` once Q is pinned.
 
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
