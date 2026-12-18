@@ -69,8 +69,9 @@ Update an entry when a result moves it; never delete one, retract it.
 | "Multi-edit = singles + reachability + enumeration" decomposition | M19-M21 | A, C | promising | Makes a network posterior over many uncertain reactions tractable without a learned `mu(u, z)`. Gap: not yet used inside the sampler or a community simulation |
 | Interaction tools outside this thread (§13.5, M16) | interaction design | B | usable (spec) | `cfs interactions`, spent-medium assay, inhibition. Not yet combined with network uncertainty (A x B) |
 | Surrogate composition / simulation (Head A/B, `cfs simulate`, steady state) | M3-M12 | C | usable (spec) | M5/M12 numbers in CLAUDE.md. Not yet driven by sampled networks (A x C) |
+| **A x B join: P(interaction) over a network posterior, plus driver reactions** (`join_axb.py`) | this ledger's "joins" | A, B | **promising** | 2026-12-18, one community: draft-network links are fragile (none at P ≥ 0.9 even with ~5 flips), drivers are interpretable (TMDS3 → thymidine cross-feeding). Gaps: real annotation-score priors, removal pool biased to impactful reactions, per-member FBA, one community |
 
-**Joins that would matter most** (not yet attempted): network posterior samples (A)
+**Joins that would matter most** (A x B first tried 2026-12-18, see log): network posterior samples (A)
 pushed through interaction detection over many media (B) and through community
 simulation (C), i.e. interaction predictions *with error bars from annotation
 uncertainty*. The edit amortiser and the singles+enumeration decomposition are the
@@ -772,6 +773,74 @@ by-products, not the `mu(u, z)` surrogate it set out to build: the exact enumera
 the reachability gate, the certified edit-screen amortiser and the measured structure of
 edit effects. The highest-value next step by the end goal is a join (A x B or A x C),
 not a better surrogate.
+
+### 2026-12-18 — A x B join on one community: interaction calls under annotation uncertainty
+
+**Asked:** try the A x B join on one community. **Yardstick, set before running:** if most
+draft links (≥ 90%) keep posterior probability ≥ 0.9 and no new links appear, annotation
+uncertainty does not matter for interaction detection here, which is a useful negative.
+Otherwise the join earns its place.
+
+**Done** (`20hm_masks/join_axb.py`, `join_axb_epsctl.py`):
+- **Community:** CP009913.1 + AAXE02.
+- **A (networks):** each organism's uncertain reactions are its 60 removal candidates
+  (prior present `P_REM`) plus its targeted addition pool (prior present `P_ADD`).
+  Posterior given "grows to ≥ 10% of the draft's mu on 3 observed media", by rejection
+  sampling with the exact LP; 30 networks per organism.
+- **B (interactions):** the elastic-net solve (unique z) of each member at 30 community
+  media (the same design medium id for both, union of exchanges; half have 3-6 nutrients
+  dropped), equal abundance. A link is metabolite × direction × medium with
+  min(secretion, uptake) > 1e-3. The draft is all candidates present, additions off.
+
+| prior (`P_REM`, `P_ADD`) | reactions flipped vs draft | posterior mu / draft | draft links with P ≥ 0.9 / 0.5-0.9 / 0.1-0.5 / < 0.1 (of 20) | new links with P ≥ 0.1 |
+| --- | --- | --- | --- | --- |
+| 0.8, 0.15 (base) | ~21 | 0.62 / 0.72 | 0 / 1 / 3 / 16 | 71 |
+| 0.95, 0.03 (tight) | ~5 | 0.91 / 1.00 | 0 / 2 / 18 / 0 | 59 |
+| 0.8, 0 (removals only) | ~10 | 0.59 / 0.70 | 0 / 1 / 3 / 16 | 30 |
+| 1.0, 0.15 (additions only) | ~9 | 1.01 / 1.01 | 3 / 17 / 0 / 0 | 30 |
+
+**Control:** the draft's links are stable to the elastic-net weight alone (Jaccard 0.83 /
+0.90 at eps 1e-2 / 1e-4 against 1e-3). The fragility comes from the network, not from
+picking among degenerate optima.
+
+1. **The yardstick fails decisively: the draft-network interaction calls are fragile.**
+   Even with only ~5 reactions per organism differing from the draft and growth unchanged,
+   no draft link holds in 90% of plausible networks. The flagship draft link (NH4+,
+   AAXE02 → CP009913.1, active on 17/30 media) is active in about half the networks under
+   the tight prior and a tenth under the base prior.
+2. **The *number* of interactions is robust; *which metabolite* is exchanged is not.**
+   Each network shows about 2 distinct links (draft 2, posterior median 2). Total
+   interaction rate spreads widely: draft 233, tight q10-q90 2-339, base 4.5-2987.
+3. **Removal uncertainty breaks existing links; addition uncertainty creates new ones.**
+   Removals alone reproduce the base fragility. Additions alone keep every draft link at
+   P ≥ 0.5 (NH4 0.97) but open 30 new links, e.g. histidine CP009913.1 → AAXE02 in 37% of
+   networks.
+4. **The join points at the reactions an interaction depends on.** Two drivers, both
+   biologically readable:
+   - Thymidine AAXE02 → CP009913.1 occurs exactly when CP009913.1 lacks TMDS3
+     (thymidylate synthase): correlation -1.0 under the tight prior. That is
+     auxotrophy-driven cross-feeding.
+   - Glycerol AAXE02 → CP009913.1 tracks CP009913.1 lacking PGM (-0.90).
+
+   Each driver is a concrete annotation to check experimentally, and it is the A-side
+   experiment-design output arriving through B.
+
+**Caveats:**
+- The priors are constants, not annotation scores.
+- The removal pool was *selected* for having growth effects (48 of 60 "partial"), so it
+  overstates how much a random uncertain annotation matters. A real-score prior over all
+  reactions is the next correction.
+- Per-member FBA at fixed equal abundance, not a community solve.
+- One community, 30 media, 30 samples.
+
+**Usefulness:** high. This is the first end-goal result that is not a by-product. For
+interaction detection (pillar B), a single draft network gives interaction calls that a
+handful of plausible annotation changes overturn. Reporting P(link) over a network
+posterior, with the driver reactions, is more honest and more informative. It also gives
+pillar A an experiment-design target: which uncertain reactions decide an interaction.
+Cost here: ~1,900 QPs plus ~1,000 LPs, with no surrogate needed. To scale it (more media,
+communities, samples), the edit amortiser and the singles + enumeration decomposition are
+the relevant tools, but z, not just mu, would need amortising.
 
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
