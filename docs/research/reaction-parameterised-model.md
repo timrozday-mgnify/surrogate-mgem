@@ -86,6 +86,8 @@ Update an entry when a result moves it; never delete one, retract it.
 | **Pfam evidence class as a gene-less prior** (`pfam_evidence/ref_side.py`, `auroc.py`) | per-reaction evidence | A | **speculative** (downgraded same day) | 2026-12-18, 8 curated genomes, own genus held out. The class rates (0.76 vs 0.16) are a reaction-population effect: Pfam alone has AUROC 0.569, and adds +0.001 over gene+prevalence, +0.006 on gene-less rows once a per-reaction effect is pooled in. **But within-reaction it is strong** (371:62 discordant pairs, AUROC 0.857, p=1e-54) on the 196 of 5,908 reactions that vary. Probabilities are not calibrated (slope 0.71, lowest decile 0.016 predicted vs 0.102 observed). Needs a hierarchical fit with bitscore before use |
 | **Calibrated hierarchical per-reaction prior** (`pfam_evidence/hier.py`, numpyro) | fixing the above | A | **usable** | 2026-12-18, 8 curated genomes, leave-one-genome-out: AUROC 0.877, calibration slope 0.953, ECE 0.022, monotone; gene-less Brier 0.123 against the flat Q = 0.25's 0.153, spanning 0.02-0.52 per reaction. Per-reaction + per-genome random intercepts, bitscore continuous, posterior intervals. Gaps: 8 genomes, CarveMe-GutMicrobes namespace, absence side unresolved |
 | **Gene-less prior calibrated by reaction provenance** (`pfam_evidence/provenance.py`) | the flat Q, and the archaeal gap | A | **usable** | 2026-12-18, 8 curated genomes: AUROC 0.644 on gene-less rows from reference-database features alone (sequence evidence 0.449), +0.011 on top of the fitted reaction effect — ~15x Pfam's +0.0007. On reactions no calibration genome contains it recovers 74% of the reaction-identity term, which is what makes an archaeal draft scorable. Measured spontaneous P = 0.52, not the hand-set 0.97. Gap: counts partly proxy prevalence, so the value is transfer |
+| **Probability annotation + D2 completion LP as a reconstruction arm** (`compare/build_prob.py`) | four-way comparison | A, C | **promising** | 2026-12-18: 22 genomes in minutes, posterior threshold + one prior-weighted completion LP, no unitless scores; ~50% more reactions than CarveMe's parsimony MILP (median 2,051 vs 1,384), Jaccard 0.44. Gaps: no GPRs attached, threshold unvalidated, CarveMe-GutMicrobes arm still running |
+| **M. smithii: both pipelines omit methanogenesis while Pfam sees it whole** | four-way comparison | A | **usable as knowledge** | 2026-12-18: 28 methanogenesis reactions, 0 with DIAMOND support, all Pfam-class `nofam`; CarveMe 1.6.6 keeps 7 and no MCR, the probability arm none. Pfam finds the complete MCR and Mtr complexes. Cause: `R_MCR` has a GPR in 1 of 650 reference models, below the ladder's 5-member threshold, so the family-to-reaction map — not Pfam — is the bottleneck |
 | **Pfam as a divergent-variant detector** (`pfam_evidence/distant.py`) | the idea's motivation | A | **refuted** | 2026-12-18: helps most where homology already works (+0.031 AUROC above 70% identity), nothing where there is none (+0.0007), harmful below 30% (-0.056). Interaction terms straddle zero (`call_far` -0.35 [-2.54, +1.72]). Closes 5.2% of the no-homology recall gap, at 0.76 precision — a ~43-reaction-per-genome gap-fill shortlist, not a prior |
 | **No-homology Pfam shortlist (gap-fill candidates)** (`pfam_evidence/unlabelled.py`) | by-product of the refutation | A, B | **promising** | 2026-12-18: ~43 reactions per genome with no homology support, scored precision 0.76 against curated models; the disputed calls are 82% enzyme, half present in >=4 of 7 other curated models, and fit the target network better than random, so true precision is plausibly 0.85-0.9. Recall of the gap stays 5-7%. Gap: needs non-curated evidence (TnSeq, Biolog) to settle |
 
@@ -2156,3 +2158,92 @@ Scripts: `pfam_evidence/provenance.py`, `provenance.json`.
 - **Method:** the hypothesis that drove the feature set ("no GPR anywhere means no
   information") is right in its conclusion and wrong in its mechanism, and the structural
   features nobody proposed carry more than the designed ones.
+
+### 2026-12-18 — Four-way comparison on the 20HM panel: both pipelines build a methanogen with no methanogenesis, and Pfam can see it
+
+Arms: **CarveMe 1.6.6** (models on disk), **CarveMe-GutMicrobes 0.4.8** on the 2025 data,
+and **probability annotation + D2 gap-fill** with the Pfam features on and off
+(`compare/build_prob.py`, `fourway.py`). 21 panel genomes plus **M. smithii**, whose genes were
+called here (pyrodigal, 1,782 proteins) since it is absent from the 21-genome metabolic run.
+
+**Arm 3 as built.** Include a universe reaction when the calibrated posterior says it is more
+likely present than not (P >= 0.5, from gene evidence with bitscore continuous, Pfam class and
+score, provenance, and the per-reaction effect where one exists); keep exchanges, biomass and
+maintenance as structure rather than evidence; then repair growth with **one prior-weighted
+completion LP** — open every excluded reaction, charge its flux by log-odds-against, require
+growth — and prune additions carrying no flux. No parsimony objective anywhere. 7-18 s per
+genome.
+
+| arm | genomes | median reactions | note |
+| --- | --- | --- | --- |
+| CarveMe 1.6.6 | 21 | **1,384** | parsimony MILP |
+| probability + D2, with Pfam | 22 | **2,051** | P >= 0.5 then completion LP |
+| probability + D2, no Pfam | 22 | 2,099 | the Pfam ablation |
+| CarveMe-GutMicrobes | **0** | — | **still running** — 54 min per genome under scip and none finished; 22 in 5 parallel streams |
+
+Median pairwise Jaccard: CarveMe against either probability arm **0.44**; the two probability
+arms against each other **0.973**. So the probability arm is ~50% larger than a parsimony
+reconstruction and the Pfam ablation barely moves it — 0-17 reactions gained, 26-77 lost per
+genome, Jaccard 0.95-0.99. **A probability threshold is not a parsimony objective**, and the
+difference between the two reconstructions is far larger than anything Pfam does.
+
+**Two defects in arm 3, stated rather than hidden.** It attaches no GPRs, so its "gene-less
+fraction" reads 1.000 and is meaningless; and the reachability repair in the first version
+added 37 reactions of which the prune dropped 30 — it ranked by probability without checking a
+reaction could fire — so it is now a diagnostic and the completion LP does the work.
+
+**The result that matters, and it is about the shared reference, not about arm 3.**
+*M. smithii* is a methanogen. In the archaeal universe, 28 reactions touch methanogenesis
+cofactors (CoM, CoB, F420, H4SPT, methanophenazine).
+
+| | methanogenesis reactions | MCR present? |
+| --- | --- | --- |
+| CarveMe 1.6.6 | **7 of 28** (all F420-related, all with GPRs) | **no** |
+| probability + D2 | 0 of 28 above P = 0.5 (median P **0.107**) | **no** |
+
+**Both automated methods build a methanogen without methyl-coenzyme M reductase**, the
+defining enzyme of methanogenesis. All 28 reactions have **zero DIAMOND gene support** and all
+are Pfam-class `nofam`.
+
+**But Pfam sees the pathway completely.** The `--cut_ga` scan of this genome returns the whole
+MCR complex — `MCR_alpha`, `MCR_alpha_N`, `MCR_beta`, `MCR_beta_N`, `MCR_gamma`, `MCR_C`,
+`MCR_D` — the entire eight-subunit Mtr complex (`MtrA`-`MtrH`), `FTR`, `F420_oxidored`,
+`F420_ligase`, `CofH_C`, `McrA_Arg_MT_C` and `Methan_mark_11_N`. There is no ambiguity in the
+genome at all.
+
+**Why that knowledge cannot reach the model, precisely.** `R_MCR` has a GPR in **1 of the 650
+reference models** (iAF692, 3 genes). The Pfam -> reaction ladder is trained on those same
+reference labels and needs >= 5 members for a call, so **MCR is permanently below the threshold
+and the ladder can never propose it.** Pfam holds the information; the label source does not.
+iAF692's 668 proteins are in the reference FASTA, so this is not a missing-sequence problem —
+*M. smithii*'s MCR is simply too far from *M. barkeri*'s for DIAMOND at these settings.
+
+**This bounds the earlier refutation rather than overturning it.** "Pfam adds +0.0007 AUROC"
+was measured on 8 genomes the reference covers well, and stands there. Where the reference does
+*not* cover the organism, Pfam carries information nothing else in the pipeline has — and the
+pipeline still cannot use it, because the family-to-reaction map is derived from the reference
+it is meant to compensate for. **The fix is not more Pfam; it is a curated family-to-reaction
+mapping** (KEGG KO, MetaCyc, Pfam -> EC) instead of one learned from reference GPRs. That is
+exactly the E3 tier in the 20HM collection's `evidence-graph-plan.md`, and this is the first
+measurement showing what it would buy.
+
+**And it is an argument for the thread's own framing.** A threshold discards everything the
+evidence is silent about: `nofam` with no gene is the no-information class, which the
+provenance work measured at the base rate (~0.17), so at P >= 0.5 it is deleted. A posterior
+over networks under a **phenotype constraint** — "this organism produces methane" — keeps
+methanogenesis on evidence the threshold throws away. The user's standing constraint against
+single-optimum models is, in this case, also the only thing that recovers the organism.
+
+Scripts: `compare/{build_prob,annotate22,prior22,fourway}.py`, `compare/fourway_models.tsv`.
+
+**Usefulness:**
+- **A/C:** a reconstruction arm driven by the calibrated posterior and one completion LP, 22
+  genomes in minutes, with no unitless scores. Gaps: no GPRs attached, threshold unvalidated.
+- **A (the finding):** two independent pipelines omit the defining pathway of a panel member,
+  and the genome evidence for it is unambiguous. A concrete, bounded case where annotation
+  uncertainty is the binding constraint on GCMM construction — the end goal's first clause.
+- **A:** the family-to-reaction map, not Pfam sensitivity, is the bottleneck. Measured: 1 of
+  650 reference models carries an MCR GPR.
+- **Method:** verify a pathway by its cofactors, not by reaction-id keywords. The keyword pass
+  returned 77 "methanogenesis-like" reactions that were aminopeptidases and methylthioribose
+  isomerase, and would have reported the pathway present.
