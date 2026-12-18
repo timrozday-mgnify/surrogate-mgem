@@ -82,6 +82,11 @@ Update an entry when a result moves it; never delete one, retract it.
 | **Gibbs network sampler** (`cfs.sampling.network_posterior.gibbs_networks`, `join_axb.py SAMPLER=gibbs`) | engineering | A | **usable** | exact vs toy enumeration; matches rejection where it works; full 120-network posteriors at measured priors in ~5 min where rejection got 22-39 |
 | **Genome support flag: gene-less share and essential gene-less reactions** | by-product | A | promising | 13-39% of draft reactions gene-less; GCA_000151225.1 has 42 essential gene-less reactions |
 | **Exact structure tools in `src/cfs/sampling/structure.py`** | engineering | A, C | **usable** | gate, cut-set enumerator, gene prior; tested against brute force |
+| **Pfam / KOfam as a stand-in for CarveMe's homology call** (`pfam_evidence/granularity.py`, `ladder.py`) | per-reaction evidence | A | promising | 2026-12-18, 21 genomes, leave-one-genome-out: KO → architecture → Pfam ladder calls 49% of labelled proteins at precision 0.95, including 0.94 below 30% identity. Pfam alone ~26%. Gaps: reference-side labels have no negatives; genome-level LR not yet calibrated (needs Pfam HMMs) |
+| **Pfam evidence class as a gene-less prior** (`pfam_evidence/ref_side.py`, `auroc.py`) | per-reaction evidence | A | **speculative** (downgraded same day) | 2026-12-18, 8 curated genomes, own genus held out. The class rates (0.76 vs 0.16) are a reaction-population effect: Pfam alone has AUROC 0.569, and adds +0.001 over gene+prevalence, +0.006 on gene-less rows once a per-reaction effect is pooled in. **But within-reaction it is strong** (371:62 discordant pairs, AUROC 0.857, p=1e-54) on the 196 of 5,908 reactions that vary. Probabilities are not calibrated (slope 0.71, lowest decile 0.016 predicted vs 0.102 observed). Needs a hierarchical fit with bitscore before use |
+| **Calibrated hierarchical per-reaction prior** (`pfam_evidence/hier.py`, numpyro) | fixing the above | A | **usable** | 2026-12-18, 8 curated genomes, leave-one-genome-out: AUROC 0.877, calibration slope 0.953, ECE 0.022, monotone; gene-less Brier 0.123 against the flat Q = 0.25's 0.153, spanning 0.02-0.52 per reaction. Per-reaction + per-genome random intercepts, bitscore continuous, posterior intervals. Gaps: 8 genomes, CarveMe-GutMicrobes namespace, absence side unresolved |
+| **Pfam as a divergent-variant detector** (`pfam_evidence/distant.py`) | the idea's motivation | A | **refuted** | 2026-12-18: helps most where homology already works (+0.031 AUROC above 70% identity), nothing where there is none (+0.0007), harmful below 30% (-0.056). Interaction terms straddle zero (`call_far` -0.35 [-2.54, +1.72]). Closes 5.2% of the no-homology recall gap, at 0.76 precision — a ~43-reaction-per-genome gap-fill shortlist, not a prior |
+| **No-homology Pfam shortlist (gap-fill candidates)** (`pfam_evidence/unlabelled.py`) | by-product of the refutation | A, B | **promising** | 2026-12-18: ~43 reactions per genome with no homology support, scored precision 0.76 against curated models; the disputed calls are 82% enzyme, half present in >=4 of 7 other curated models, and fit the target network better than random, so true precision is plausibly 0.85-0.9. Recall of the gap stays 5-7%. Gap: needs non-curated evidence (TnSeq, Biolog) to settle |
 
 **Joins that would matter most** (A x B and A x C first tried 2026-12-18, see log): network posterior samples (A)
 pushed through interaction detection over many media (B) and through community
@@ -1395,3 +1400,640 @@ the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/
   - if the removal over-prediction dominates, test the per-reaction capacity rescale
     before anything is trained;
   - if neither works, D2 is parked with its reason.
+
+### 2026-12-18 — Pfam as a stand-in for CarveMe's annotation: first measurement, query side
+
+**The plan (user's).** Replicate CarveMe-GutMicrobes' annotation step. Annotate the
+reference sequences with Pfam too. Estimate P(CarveMe reaction annotation | Pfam), keeping
+"no information" separate from "confirmed no". Then decide whether bitscore or e-value
+should enter, and whether Pfam is fine-grained enough or sub-families or discriminating
+residues are needed.
+
+**What could run without downloads: the query side.** The inputs were the 21 20HM
+proteomes (71,278 pyrodigal proteins), with their Pfam (`--cut_ga`) and KOfam hits taken
+from the genome pipeline outputs. Each proteome was run through DIAMOND against CarveMe
+1.6.6's BiGG reference (26,727 proteins), with CarveMe's settings.
+
+- *Label:* the reactions CarveMe credits a protein with. Each reference gene keeps its
+  best query in that genome, and a query collects every reference gene it won.
+- *Call rule, leave-one-genome-out:* a family calls reaction r when at least 90% of its
+  labelled members in the other genomes carry r, with at least 5 such members.
+
+| | top Pfam | Pfam architecture | KOfam | ladder KO → arch → Pfam |
+| --- | --- | --- | --- | --- |
+| labelled proteins with a family | 99.1% | 99.1% | 75.8% | 99.1% |
+| called | 27% | 26% | 54% of the KO subset (~41% of all) | **49%** |
+| precision of calls | 0.956 | 0.947 | 0.959 | 0.947 |
+| H(label \| family), bits (from 11.4) | 2.52 | 1.80 | 1.21 (arch on the same subset: 1.57) | — |
+
+1. **Pfam is broad enough.** 99% of the proteins CarveMe labels carry a GA-passing
+   domain. Among the proteins CarveMe uses, a missing Pfam domain is rare. 18% of the
+   proteome (12,815 proteins) has neither a CarveMe hit nor a Pfam domain; that is the
+   no-information pool.
+2. **Pfam alone is not fine-grained enough.** Architecture decides CarveMe's call for
+   about a quarter of labelled proteins. KOfam, a set of function-level HMMs with per-KO
+   thresholds, decides it for about half, at the same ~95% precision. In the ladder, 84%
+   of calls come from KO and Pfam adds about 8 points of coverage.
+3. **For divergent sequences, calls stay precise but get rarer.** Ladder precision is
+   0.94 below 30% identity and 0.91-0.96 elsewhere. Coverage falls from 71% of proteins
+   called above 60% identity to 23% below 30%. Where a family decides, it decides for
+   divergent sequences too; it just decides less often where it is most wanted.
+4. **Within a family, domain score carries little function.** There are 220 impure
+   architectures with at least 20 members. Keeping the upper half by domain score raises
+   the modal label's share from 0.33 to 0.42 (median). Score belongs in family membership
+   and in calibrating evidence strength, not in choosing a substrate.
+5. **The label itself is noisy.** CarveMe's second-best hit (within 10% of the best
+   bitscore) names the same reaction set as the best hit only 41-44% of the time
+   (Jaccard 0.52-0.64). Different reference models give orthologues different reaction
+   sets. Labels need harmonising (union over the hits a query wins, or MetaNetX) before
+   anything is estimated from them.
+6. **Purity among labelled members is not monofunctionality.** "Rescue" means calling an
+   unlabelled protein from an architecture whose labelled members agree. It gives 1,370
+   proteins, but the top families are suspect:
+   - MATE efflux (PF01554): 245 calls for FAD/FMN transport, though CarveMe labels only
+     6.5% of its 262 members;
+   - lysosomal hexosaminidases that come from a human model;
+   - TonB-system proteins.
+
+   Requiring that at least 80% of a family's members are labelled leaves 225 proteins in
+   145 architectures. Of the reaction calls rescue makes, 40% are already gene-supported
+   in the draft, 60% are absent from it and **0.4% are gene-less**. Pfam rescue mostly
+   proposes additions; it rarely supports the gene-less reactions the prior penalises.
+
+**What this means for the method.**
+- **The reference side has no negatives.** CarveMe's reference DB holds only GPR-linked
+  proteins, so every family member there has a reaction. A P(r | Pfam) estimated on it
+  never sees the family's other functions (finding 6). It needs a background term:
+  P(r | a) = P(r | a, labelled) · P(labelled | a). The second factor must come from whole
+  proteomes: reference genomes with curated models, or the query genomes treated as
+  positive-unlabelled data.
+- **"No information" vs "confirmed no", made formal at genome level** (the level the
+  posterior needs). Evidence enters as a likelihood ratio.
+  - Absence of reaction r's signature in a genome: LR = (1 − s_r·c) / (1 − b_r). Here
+    s_r = P(genome carries the signature | r present), measured on reference genomes;
+    c = genome completeness; b_r = P(signature | r absent).
+  - The LR is about 1 (no information) whenever s_r is low or b_r is high. s_r is low
+    when no family covers r's proteins, or they span several families; b_r is high for
+    ubiquitous families such as ABC_tran.
+  - A small LR ("confirmed no") needs a specific family covering r and a complete genome.
+  - Presence: LR = s_r / b_r, with s and b binned by bitscore. **This is where bitscore
+    enters.**
+- **Choose granularity per family, cheapest level first.** Pfam GA, then architecture,
+  then function-level HMMs (KOfam/NCBIfam). Go to residues (specificity-determining
+  positions) only for families that stay impure and whose reactions are in the ranked
+  test list. The LDH/MDH pilot is already WS5 in the 20HM genome collection's
+  `model-completeness-plan.md`.
+
+**A calibration set is already on disk.** CarveMe's own benchmark data includes six full
+proteomes with curated models: *E. coli*, *B. subtilis*, *P. aeruginosa*, *S. oneidensis*,
+*R. solanacearum* and *M. genitalium*. They give genome-level s_r and b_r, leave-one-out.
+This needs the Pfam HMMs.
+
+**Blocked on two downloads.**
+- Pfam-A.hmm.gz: 658 MB, Pfam 39.0, streamed into `hmmsearch`.
+- The CarveMe-GutMicrobes 2025 `data.zip`: 293.6 MB, Zenodo 14882984. The 2026 record is
+  broken, per the 20HM `carvemegut-setup` notes.
+- Only 4.8 GiB of disk is free.
+
+Scripts and outputs: `~/Documents/surrogate-mgems_runs/pfam_evidence/`:
+- `granularity.py` (`LABEL=best|carveme`);
+- `ladder.py`;
+- `labfrac.py`;
+- `rescue_check.py`;
+- `granularity_{best,carveme}.json`;
+- `rescued*.tsv`;
+- `impure_architectures.tsv`.
+
+**Usefulness:**
+- **A:** a measured answer to "is Pfam enough". It decides CarveMe's call for about a
+  quarter of proteins on its own and about half with KOfam, at ~95% precision including
+  below 30% identity.
+- **A:** a likelihood-ratio form that separates no information (LR ≈ 1) from confirmed
+  absence. It plugs into the Gibbs sampler's per-reaction prior unchanged.
+- **Warning (A/B):** do not use "pure among labelled" as a rescue rule. It turns MATE
+  efflux into FAD transport.
+
+### 2026-12-18 — Pfam on the reference side: a gene-less reaction with a Pfam call is 2-3x more likely to be real
+
+Downloads approved and done: Pfam 39.0 (53,275 families) and the CarveMe-GutMicrobes 2025
+reference data (Zenodo 14882984; the 2025 record, since the 2026 one is broken). The zip
+also supplies **8** whole proteomes with curated models, not the 6 expected — it adds
+*B. thetaiotaomicron* and *P. merdae*, both gut organisms.
+
+`hmmsearch --cut_ga` over 99,897 distinct sequences (85,094 CarveMe-GutMicrobes references
+plus the 8 proteomes): 205,433 domains on 95,712 of them, 1 h 33 m on 10 cores. A DIAMOND
+all-against-all of the references (7.86 M alignments) supplies the subfamily clustering.
+Gene ids in the 8 curated models match their proteomes at 99.2-99.9%, so the join is sound.
+
+**Granularity, coarse first (the user's constraint).** Each protein is called at the most
+general level whose labelled members agree: Pfam clan, then Pfam, then domain architecture,
+then a sequence subfamily. Subfamilies are built only inside architectures that fail at
+their own level: single-linkage components of that architecture at 30%, re-split at 40, 50,
+60, 70% identity, each component stopping at the coarsest threshold where it is pure. A new
+protein joins one only at or above that component's threshold. Held out by genus, 10 folds,
+58,484 labelled reference proteins.
+
+| purity target | called | precision | recall over reactions | levels used (clan / Pfam / arch / sub) |
+| --- | --- | --- | --- | --- |
+| 0.70 | 0.635 | 0.704 | 0.400 | 0.22 / 0.48 / 0.13 / 0.18 |
+| 0.80 | 0.569 | 0.751 | 0.373 | 0.18 / 0.47 / 0.12 / 0.23 |
+| **0.90** | **0.478** | **0.797** | 0.314 | 0.15 / 0.46 / 0.12 / **0.27** |
+| 0.95 | 0.410 | 0.805 | 0.242 | 0.13 / 0.40 / 0.15 / 0.32 |
+| 1.00 | 0.338 | **0.793** | 0.198 | 0.09 / 0.31 / 0.18 / **0.42** |
+
+1. **Generality is free here, which answers the question directly.** Running the same ladder
+   fine-first (subfamily first, clan last) gives **the same coverage (0.478) and the same
+   precision (0.796 vs 0.797)** while shifting the calls from general families to specific
+   ones: architecture carries 58% of fine-first calls against 12% coarse-first, and clan
+   carries 15% coarse-first against 0.5%. **Prefer coarse-first.** The same answer comes from
+   a much broader family, so a new genome that misses the subfamily threshold still gets the
+   call.
+2. **Demanding perfect purity costs coverage *and* precision.** At 1.00 held-out precision
+   falls back to 0.793 while coverage drops to a third, and the subfamily share rises to 42%
+   — small pure groups that do not transfer. The knee is **0.90-0.95**.
+3. **Precision is lower than the query side's 0.95** because the label is different: here it
+   is the full 4.3 M-row CarveMe-GutMicrobes GPR table (612 AGORA2 models), where one gene
+   carries many more reactions than in the BiGG-only table. The ordering of the levels is
+   what transfers, not the absolute number.
+
+**The background term was the risk, and it is real.** The share of each family that a curated
+model labels at all, over the 8 proteomes: **median 0.06 per clan, 0.19 per Pfam, 0.17 per
+architecture**. So a family's labelled members are usually a small minority, and "pure among
+labelled" means little on its own. That is the MATE-efflux failure of the query-side entry,
+now measured on reference data and quantified.
+
+**The genome-level evidence table — the result that matters for the prior.** For each of the
+8 genomes, its own genus is removed from the references (and Swiss-Prot entries of that
+organism), the ladder is retrained, and every universe reaction is scored: does DIAMOND find
+a gene for it, and does Pfam *call* it, *could* a family call it but no protein in this
+genome carries that family ("confirmed absent"), or does no family cover it ("no
+information")? `P(reaction is in the curated model)`:
+
+| | Pfam calls it | family exists, absent from genome | no family |
+| --- | --- | --- | --- |
+| **no DIAMOND gene** | **0.760** (n=450) | 0.238 (n=4,620) | 0.164 (n=31,087) |
+| DIAMOND gene | 0.940 (n=3,691) | 0.879 (n=2,224) | 0.809 (n=5,936) |
+
+1. **A Pfam call on a gene-less reaction is worth 3-5x.** This is exactly the quantity the
+   sampler's gene-less prior needs. The thread currently uses a flat Q ≈ 0.25, measured
+   against iML1515; a Pfam call moves that reaction to ~0.76.
+2. **The gene-supported row brackets the independent measurement.** 0.81-0.94 here against
+   0.905 for the MG1655 draft vs iML1515 — two different reference sets agreeing.
+3. **Requiring a mostly-labelled family helps further**: among gene-less Pfam calls, those
+   whose family is ≥50% labelled in the other genomes score **0.840** (n=356) against 0.457
+   (n=94). So the background share is a usable second feature, not just a warning.
+4. **Level does not order as expected on the genome side.** For gene-less calls: Pfam 0.790,
+   architecture 0.747, clan 0.729, subfamily 0.200 (n=5). Subfamilies are too specific to
+   fire on a held-out genus at all. More evidence for coarse-first.
+
+**The control that reversed one reading.** The three Pfam classes hold different reaction
+populations, so the raw table above conflates the signal with how common a reaction is.
+Controlling for prevalence (the share of the *other* 7 genomes whose curated model has that
+reaction), for gene-less reactions:
+
+| prevalence | Pfam call | family absent | no family |
+| --- | --- | --- | --- |
+| 0 of 7 | 0.000 (n=2) | 0.052 | 0.070 |
+| rare | 0.158 (n=38) | 0.114 | 0.140 |
+| mid | **0.565** (n=85) | 0.191 | 0.273 |
+| common | **0.886** (n=325) | 0.377 | 0.495 |
+
+- **The lift survives but shrinks: 2-3x, not 4-5x**, and it exists only for **mid- and
+  common-prevalence** reactions (n=85 and n=325). For rare reactions a Pfam call carries
+  nothing (0.158 against 0.140), which is where it would be most valuable.
+- **"Confirmed no" works, and only the control shows it.** Raw, a family that exists but is
+  missing from the genome looked *better* than no family at all (0.238 vs 0.164), which is
+  backwards. Within every prevalence band it is **consistently lower** (0.052/0.114/0.191/
+  0.377 against 0.070/0.140/0.273/0.495). So the absence likelihood ratio is below 1 as the
+  design assumed, and the raw comparison was entirely the reaction population.
+- **Lesson: score a Pfam evidence class against reactions of the same prevalence.** A class
+  that preferentially covers common reactions will look informative whatever it knows.
+
+**What this changes.** The gene-less prior stops being one number. Three measured classes —
+Pfam call (and whether its family is mostly labelled), confirmed absent, no information —
+each conditioned on prevalence, which is free from the reference models. It drops into
+`gibbs_networks` unchanged, since the sampler takes any per-reaction prior.
+
+**Not done:** applying it to the 20HM genomes (the drafts are plain CarveMe 1.6.6, while this
+calibration is on the CarveMe-GutMicrobes namespace); the LDH/MDH residue pilot; UniRef90
+leakage is unhandled, since a cluster cannot be traced to a species.
+
+Scripts: `~/Documents/surrogate-mgems_runs/pfam_evidence/ref_side.py` (`A_ONLY=1`, purity as
+argv[1]), outputs `ref_side_tau*.json` and `ref_side_C.tsv.gz`.
+
+**Usefulness:**
+- **A:** a measured, three-class, prevalence-conditioned prior for gene-less reactions, which
+  is the one parameter the interaction and batch joins were most sensitive to.
+- **A:** "confirmed absent" is now a measured likelihood ratio below 1, not an assumption.
+- **Method:** coarse-first costs nothing against fine-first, and perfect purity is worse than
+  0.90 on both axes.
+
+### 2026-12-18 — The Pfam probabilities: AUROC, calibration, and a retraction of the previous entry's headline
+
+Three questions asked of the numbers above: do they discriminate, do they behave like
+probabilities, and are they estimated in a principled way. **No, no, and no** — but the
+signal is real and the estimator is what is wrong.
+
+**1. Marginally they barely discriminate.** Leave-one-genome-out logistic models over the
+same 8 genomes x 6,001 universe reactions, target = reaction is in the curated model:
+
+| features | AUROC | avg precision | Brier |
+| --- | --- | --- | --- |
+| reaction prevalence alone | 0.771 | 0.619 | 0.176 |
+| gene (DIAMOND) alone | 0.724 | 0.662 | 0.143 |
+| gene + prevalence | 0.858 | 0.806 | 0.130 |
+| **Pfam class alone** | **0.569** | 0.530 | 0.197 |
+| Pfam + background share + level | 0.570 | 0.537 | 0.197 |
+| **gene + prevalence + Pfam** | **0.859** | 0.818 | 0.128 |
+
+**Pfam adds +0.001 AUROC over gene + prevalence.** On the gene-less rows alone — the case the
+prior is for — Pfam scored as a class is **0.552, and 0.449 when fitted**, i.e. at or below
+chance, against 0.724 for prevalence alone. Per-genome AUROC for the best model ranges
+0.75-0.93.
+
+**So the previous entry's "0.76 against 0.16" is retracted as a discrimination claim.** It is
+a difference between reaction *populations*, not a signal that ranks reactions within a
+genome. Its own prevalence control already pointed this way; AUROC settles it. The
+within-band call indicator has AUROC 0.500 / 0.500 / 0.510 / 0.559 across the four
+prevalence bands.
+
+**2. But conditional on the reaction, the Pfam call is strongly informative.** The prior is
+applied per (genome, reaction), so the reaction can be its own control. Over the 196
+reactions (of 5,908) that vary in both the Pfam call and the outcome across the 8 genomes,
+counting discordant pairs — one genome calls it and has it, another does neither:
+
+**371 concordant against 62 discordant, within-reaction AUROC 0.857, binomial p = 1e-54.**
+
+Both results are true and they are not in conflict. Between-reaction variance (some reactions
+are nearly universal, most are rare) swamps the marginal statistic; within a reaction the
+evidence is worth a lot. A **Simpson's paradox**, and the second one in this data — the first
+was "confirmed absent" looking *better* than "no family" until prevalence was controlled.
+
+**The catch, and it bounds the value: only 196 of 5,908 reactions vary.** Putting a shrunk
+per-reaction rate in the model (empirical-Bayes partial pooling, Beta(Km, K(1-m)), K = 2,
+refitted per fold) and then adding Pfam:
+
+| | AUROC | gene-less AUROC |
+| --- | --- | --- |
+| per-reaction rate + gene | 0.8562 | 0.7068 |
+| **+ Pfam** | **0.8599** | **0.7130** |
+
+So properly conditioned, Pfam pays **+0.004 overall and +0.006 on the gene-less rows**. Real,
+reproducible, and small. A strong effect on a few hundred reactions is a small effect on a
+genome-wide prior.
+
+**3. They are not calibrated, and they fail where the prior lives.** Reliability by decile,
+leave-one-genome-out:
+
+| model | ECE | calibration slope (1 = ideal) | max gap | worst decile |
+| --- | --- | --- | --- | --- |
+| evidence only | 0.053 | 0.97 | 0.129 | predicted 0.150, observed **0.279** |
+| + per-reaction rate | 0.049 | **0.71** | 0.103 | predicted 0.016, observed **0.102** |
+
+- **The aggregate numbers flatter them.** ECE ~0.05 and slope 0.97 look respectable, but both
+  models are **non-monotone in the low range**: evidence-only reads 0.150 where the truth is
+  0.279 and 0.180 where the truth is 0.078 — the ordering is wrong, not just the level.
+- **The conditioned model is overconfident** (slope 0.71: predictions too extreme) and its
+  lowest decile says 1.6% where the truth is 10.2%, a **6x error**. Gene-less reactions sit
+  exactly there. A sampler fed those numbers would be confidently wrong about the reactions
+  it is most uncertain about.
+
+**4. The estimation is not principled, and here is what is wrong with it.**
+- **Empirical frequencies with no pooling or uncertainty.** One cell of the headline table has
+  n = 2. Nothing reports an interval.
+- **Marginal over a heterogeneous population.** Demonstrated twice to reverse the sign of a
+  comparison. Any class rate quoted without conditioning on the reaction is uninterpretable.
+- **The effective sample size is 8, not 48,000.** Rows within a genome share genes and
+  pathways; the 8 genomes are phylogenetically related. Every interval implied by the row
+  counts is far too narrow.
+- **The target is a curated model, not the truth**, and the reference database and those
+  curated models share curation lineage (AGORA2 circularity is already on file). This inflates
+  the gene-supported row most.
+- **The evidence is thresholded twice before it is counted** — `--cut_ga` and purity >= 0.9 —
+  so the bitscore, the one continuous quantity, is discarded. The design said bitscore is
+  where presence strength should enter; it currently does not enter at all.
+- **The LR form was never fitted.** The design writes evidence as a likelihood ratio
+  `s_r / b_r`; what was computed is a posterior-like class rate that mixes the base rate into
+  the evidence, which is exactly the confound above.
+
+**What a principled version is**, and it is a small job with the tools already here: a
+hierarchical Bayesian logistic regression — per-reaction random intercept (partial pooling
+does what the 196-reaction conditional analysis does, for all 5,908), per-genome random
+intercept, evidence as fixed effects with **bitscore as a continuous covariate** rather than a
+gate, fitted in numpyro. It yields a posterior per (genome, reaction) with honest intervals,
+reports the Pfam effect size conditional on the reaction, and is calibrated by construction
+in a way these frequencies are not. That, not another feature, is the next step.
+
+Scripts: `pfam_evidence/auroc.py`, `pfam_evidence/auroc.json`.
+
+**Usefulness:**
+- **A (correction):** the gene-less Pfam prior is worth +0.006 AUROC, not the 3-5x the class
+  rates suggested. Do not swap the flat Q for these numbers as they stand.
+- **A:** the within-reaction result (0.857, p = 1e-54) says the signal is real and the
+  parametrisation is wrong — condition on the reaction, which the sampler can do for free.
+- **Method:** quote AUROC and a reliability table beside any class rate offered as a prior.
+  Two Simpson's paradoxes in one dataset, both caught only by conditioning.
+
+### 2026-12-18 — The hierarchical fit: calibration fixed, and Pfam adds nothing to a genome-wide prior
+
+`pfam_evidence/hier.py`, numpyro. All six faults of the previous entry addressed at once:
+partial pooling with posterior intervals, a per-reaction random intercept (what the
+196-reaction conditional analysis did, for all 5,908), a per-genome random intercept, bitscore
+as a **continuous covariate** rather than a gate, evidence as log-odds increments (so the base
+rate sits in the random effects instead of being mixed into the evidence), and calibration
+measured on genomes the model never saw. Non-centred parametrisation; SVI for the 8
+leave-one-genome-out folds, NUTS for the effect intervals; ~1.5 min per fold.
+
+**One addition the smoke test forced.** A held-out genome's own random effect is unknowable,
+so without a genome-level covariate the level is systematically off — the *E. coli* fold read
+calibration intercept **+0.51**. Adding **log proteome size** as a fixed effect (observable for
+any new genome, unlike its curated model) gives **+0.004**. `sigma_g` = 0.66 [0.35, 1.26], so
+the genome effect is real and partly captured by size alone.
+
+**Calibration is fixed, which was the question.**
+
+| | marginal logistic | **hierarchical** |
+| --- | --- | --- |
+| AUROC, all rows | 0.859 | **0.877** |
+| AUROC, gene-less rows | 0.713 | **0.736** |
+| calibration slope (1 = ideal) | 0.71 | **0.953** |
+| ECE | 0.049 | **0.0217** |
+| worst decile gap | 0.103 | **0.052** |
+| monotone in predicted probability | **no** | **yes** |
+
+So these *are* genuine probabilities now: observed frequency rises monotonically with the
+predicted one, the slope is within 5% of ideal, and the worst decile is out by 5 points rather
+than by 6x. On the gene-less rows alone, slope 0.911 and ECE 0.030, still not monotone in the
+bottom decile.
+
+**And the control kills the Pfam contribution.** Same model, Pfam features removed:
+
+| | with Pfam | no Pfam (control) |
+| --- | --- | --- |
+| AUROC, all rows | 0.8772 | **0.8774** |
+| AUROC, gene-less rows | 0.7363 | **0.7356** |
+| avg precision, gene-less | 0.4914 | 0.4750 |
+| Brier, gene-less | 0.1227 | 0.1245 |
+
+**+0.0007 AUROC on the rows it was built for.** Once the reaction's own rate is pooled in
+properly, Pfam is redundant with it: its apparent value *was* the reaction base rate. The
+within-reaction effect (0.857, p = 1e-54) is real and is not contradicted — it holds on the
+196 of 5,908 reactions where the call varies, and 3% of reactions cannot move a genome-wide
+ranking. Average precision does rise 3.4% relative, so it is not quite zero.
+
+**The effect sizes say the gate was the mistake, as predicted** (log-odds, 95% CrI):
+
+| feature | effect | interpretation |
+| --- | --- | --- |
+| `dmd_pid100` | **+2.46** [+1.97, +2.97] | DIAMOND identity, per 100 points |
+| `pf_lscore` | **+2.24** [+1.61, +2.87] | per decade of Pfam domain score |
+| `call` | **-2.11** [-3.50, -0.75] | a call at score 1, i.e. the intercept of the above |
+| `bg_share` | +1.07 [+0.59, +1.53] | share of the calling family that is labelled |
+| `dmd_lbits` | +0.87 [+0.60, +1.13] | per decade of DIAMOND bitscore |
+| `pf_lncall` | **-1.05** [-1.29, -0.80] | more proteins calling the same reaction is *worse* |
+| `absent` | +0.69 [+0.57, +0.80] | see the retraction below |
+
+1. **The domain score carries the whole Pfam signal** — `call` alone is strongly negative and
+   only the score makes it positive. At the median calling score (10^2.28) the net is about
+   +2.3 log-odds. `--cut_ga` plus a purity gate threw exactly this away, which is why the
+   class-rate version could not see it. The earlier query-side finding that "within a family,
+   domain score carries little function" was about *which substrate*; this is about *whether
+   the family call is right at all*, and there the score is the signal.
+2. **`pf_lncall` is negative:** a reaction called by many of a genome's proteins is less likely
+   to be real — promiscuous families spraying calls. A free quality filter, and it would never
+   have appeared as a class rate.
+3. **`sigma_rx` = 1.40 [1.35, 1.46]**, i.e. reaction identity moves the log-odds by ~1.4 on its
+   own, more than any evidence feature except identity and the Pfam score. That is the formal
+   statement of why every marginal comparison in this thread was confounded.
+
+**Third reversal on "confirmed absent", and this time it is a retraction of the retraction.**
+`absent` comes out **positive** (+0.69, tight interval), i.e. "a family exists but no protein
+in this genome carries it" now reads as *more* likely to be real than "no family covers it" —
+the opposite of the prevalence-banded result, and back to the raw reading. The two analyses
+condition differently and I cannot presently say which is right: whether a reaction is callable
+at all is largely a property of the *reaction*, which the random effect absorbs, leaving this
+coefficient identified off a thin, fold-dependent margin. **So "confirmed no is a measured LR
+below 1" is withdrawn as well. The absence side is unresolved**, and it needs a design where
+absence varies within a reaction for reasons other than the training fold.
+
+**What is actually usable, and it is not the Pfam part.** The hierarchical model is a
+calibrated per-reaction prior in its own right, which the thread did not have:
+
+| gene-less prior | Brier |
+| --- | --- |
+| flat Q = 0.25 (what the joins use now) | 0.1531 |
+| flat at the true base rate 0.181 | 0.1484 |
+| **hierarchical, per reaction** | **0.1227** |
+
+and it spans 0.019 to 0.515 (5th to 95th percentile) where the flat prior is one number. Its
+per-class means track the observed rates closely (nofam 0.160 vs 0.164, absent 0.246 vs 0.238,
+call 0.678 vs 0.760).
+
+**Verdict on the user's Pfam idea, stated plainly.** As a *genome-wide* prior it is refuted:
++0.0007 AUROC over gene evidence, reaction identity and genome size. As a *per-reaction* signal
+it is strong (within-reaction AUROC 0.857) but applies to 3% of reactions. The thing that came
+out of chasing it is the calibrated hierarchical prior, which is worth more to the joins than
+the Pfam feature ever was.
+
+**Next, if this is pursued:** the one untested variant is Pfam against *divergent* proteins
+specifically — the original motivation. The query-side entry measured that calls stay precise
+below 30% identity but get rarer; what is not measured is whether, restricted to genomes whose
+best DIAMOND identity is low, the Pfam feature earns its keep in this model. That is a subset
+test on data already on disk, not a new pipeline.
+
+Scripts: `pfam_evidence/hier.py` (`svi` | `nuts`), `hier_svi.json`, `hier_p_*.npy`.
+
+**Usefulness:**
+- **A (usable):** a calibrated, per-reaction, interval-bearing prior — slope 0.95, ECE 0.022,
+  monotone, Brier 0.123 against the flat Q's 0.153. Drops into `gibbs_networks` unchanged.
+- **A (refutation):** the Pfam feature adds +0.0007 AUROC once the reaction effect is pooled
+  in. Do not build the annotation pipeline for it on this evidence.
+- **Method:** the hierarchy *is* the control. Three contradictory readings of the same
+  contrast (`absent`) came from three ways of conditioning; only the fit with the reaction
+  effect in it is interpretable, and even that leaves the absence side open.
+- **Method:** a gate on a continuous score can hide the whole effect. `pf_lscore` is +2.24 per
+  decade and `--cut_ga` discarded it.
+
+### 2026-12-18 — Is Pfam good for distant variants? No. The motivating hypothesis is refuted
+
+The original reason for the idea: Pfam should catch divergent sequences that DIAMOND misses.
+Tested three ways on the leave-one-genome-out fits already on disk (`distant.py`), "distant"
+meaning the best reference *carrying that reaction* is remote or absent.
+
+**1. Stratified by that distance, Pfam helps least where it was supposed to help most**
+(`d` = with-Pfam model minus the no-Pfam control; positive AUROC/AP is better, negative Brier
+is better):
+
+| best reference identity | n | base rate | Pfam calls | d AUROC | d AP | d Brier |
+| --- | --- | --- | --- | --- | --- | --- |
+| **no hit at all** | 36,157 | 0.181 | 450 | **+0.0007** | +0.016 | -0.002 |
+| **< 30%** | 1,469 | 0.724 | 545 | **-0.0562** | -0.021 | **+0.025** |
+| 30-40% | 2,075 | 0.729 | 204 | +0.006 | +0.006 | -0.001 |
+| 40-50% | 1,855 | 0.791 | 274 | +0.006 | +0.009 | +0.001 |
+| 50-70% | 2,074 | 0.927 | 537 | -0.005 | 0.000 | +0.001 |
+| **> 70%** | 4,378 | 0.973 | 2,131 | **+0.0305** | +0.003 | +0.000 |
+
+The gain is **largest in the most similar stratum and negative in the most divergent one with
+a hit**. Below 30% identity the Pfam model is *worse* than the control on all three measures,
+and that is not a thin stratum (1,469 rows, 545 of them with calls). The ordering is the
+reverse of the hypothesis.
+
+**2. The interaction test is null.** Fitting the hierarchical model with explicit
+`call x distant` and `Pfam score x distant` terms (distant = no hit or under 40% identity):
+
+| term | log-odds, 95% CrI | P(>0) |
+| --- | --- | --- |
+| `call_far` | **-0.351 [-2.536, +1.715]** | 0.375 |
+| `pfscore_far` | **+0.205 [-0.769, +1.157]** | 0.663 |
+
+Both straddle zero widely, so **there is no evidence the Pfam effect grows as homology fades**.
+The main effects are unchanged (`pf_lscore` +2.14, `dmd_pid100` +2.12), and `far` itself is
+mildly negative (-0.247), as it must be.
+
+**3. The recall gap it would have to close, and it closes 5% of it.** The operational question:
+of the reactions that really are in a curated model but have **no reference carrying them at
+all** — exactly what gap-filling must find —
+
+| | |
+| --- | --- |
+| rows with no reference for that reaction | 36,157 |
+| of which really in the curated model | **6,552** |
+| Pfam calls among those | **342** |
+| **recall of the gap** | **0.052** |
+| precision of those calls | **0.760** |
+| lift over the 0.181 base rate | **4.2x** |
+
+**Precise but nearly silent.** Where Pfam fires on a homology-free reaction it is right 76% of
+the time, a genuine 4.2x lift; it fires on 5% of them. 342 reactions over 8 genomes is ~43 per
+genome, which is worth having as a gap-fill shortlist and is not a prior.
+
+**4. One mildly supportive signal, from 8 points, and it does not survive the others.**
+Per genome, Spearman(share of reactions with no hit, d average precision) = **+0.810
+(p = 0.015)** — genomes more poorly covered by the references gain more. But
+Spearman(median best identity, d AUROC) = **-0.036 (p = 0.93)**, i.e. nothing, and the
+genome with the highest no-hit share (*M. genitalium*, 0.939) gains only +0.007 AP while
+*B. theta* (0.856) gains +0.019. With n = 8, one metric significant and its sibling flat, this
+is not evidence.
+
+**Verdict.** The hypothesis was that Pfam adds most where sequence similarity fails. Measured,
+it adds most where similarity already succeeds (+0.031 AUROC above 70% identity, where it is
+redundant), nothing where there is no homology at all (+0.0007), and is actively harmful in
+the sub-30% band. **Pfam as a divergent-variant detector for metabolic annotation is refuted
+on this evidence.** What survives is narrow and real: a shortlist of ~43 reactions per genome
+that homology misses entirely, right 76% of the time.
+
+**Caveat that bounds the claim.** "Distant" here is the identity of the best reference carrying
+the reaction, under DIAMOND `--more-sensitive --top 10` with no identity floor — already a
+sensitive search. A genuinely remote homolog that DIAMOND does not report at all falls in the
+"no hit" stratum, which is where the +0.0007 and the 5% recall were measured, so the conclusion
+does cover that case. What it does not cover is a *more* sensitive sequence search (HMM-vs-HMM,
+or a protein language model) as the comparator rather than Pfam.
+
+Scripts: `pfam_evidence/distant.py`, `distant.json`.
+
+**Usefulness:**
+- **A (refutation, and it closes the direction):** the motivating hypothesis is measured and
+  wrong in the direction it was proposed. The Pfam annotation pipeline should not be built for
+  this purpose.
+- **A (narrow keeper):** ~43 reactions per genome with no homology support at all, called at
+  76% precision. A gap-fill shortlist for the experiment-ranking by-product, not a prior.
+- **Method:** a hypothesis about *where* a feature helps is testable as an interaction, in one
+  fit, on data already collected. Stratified scores and the interaction agreed here; the
+  per-genome correlation would have been read as support on its own.
+
+### 2026-12-18 — Are the Pfam "false positives" curation gaps? Partly, and only in the subset that matters
+
+Precision was scored against 8 curated models, which are themselves incomplete, so a call
+marked wrong may be an unannotated reaction rather than a Pfam error — the positive-unlabelled
+problem flagged on the query side, now tested (`unlabelled.py`). Four tests, and they **split
+the false-positive pool in two**.
+
+**1. Apparent precision does track curation depth, weakly.** Sorted by how many reactions each
+curator included:
+
+| genome | curated reactions | calls | precision | no-homology calls | precision there |
+| --- | --- | --- | --- | --- | --- |
+| *M. genitalium* | 768 | 80 | 0.800 | 14 | 0.500 |
+| *P. merdae* | 1,536 | 476 | 0.943 | 29 | 0.310 |
+| *B. theta* | 1,588 | 277 | 0.884 | 149 | 0.872 |
+| *B. subtilis* | 1,866 | 408 | 0.924 | 111 | 0.811 |
+| *S. oneidensis* | 2,587 | 837 | 0.901 | 16 | 0.500 |
+| *R. solanacearum* | 2,600 | 777 | 0.874 | 21 | 0.381 |
+| *P. aeruginosa* | 2,781 | 508 | 0.933 | 84 | 0.810 |
+| **iML1515 (*E. coli*)** | **3,053** | 778 | **0.990** | 26 | 0.846 |
+
+Spearman(curated size, precision) = **+0.476 (p = 0.23)**, and the best-curated model in
+biology scores 0.990 while the least-curated scores 0.800. Directionally exactly what
+incompleteness predicts, **not significant at n = 8**.
+
+**2. The false calls land on reactions other curators did include.** Share of a reaction's
+*other* 7 curated models that contain it:
+
+| | n | median | in >= 4 of 7 |
+| --- | --- | --- | --- |
+| false Pfam calls | 329 | 0.286 | 0.301 |
+| true Pfam calls | 3,812 | 0.857 | 0.817 |
+| absent from this model and not called (control) | 30,900 | 0.143 | 0.145 |
+| **no-homology false calls** | **108** | **0.571** | **0.509** |
+
+Among reactions absent from a model, a Pfam call doubles the chance it is in >= 4 of the other
+7 (0.145 -> 0.301; **0.509** for no-homology calls), p = 1.6e-34. **But this is confounded**: a
+family calls a common reaction partly because common reactions have more reference members, so
+"false calls are on common reactions" is partly a property of the caller. The test cannot
+separate "real but unannotated" from "biased toward common reactions".
+
+**3. The coherence test splits the pool, and it is the informative one.** Share of a reaction's
+metabolites already present in the model it is missing from, against random absent reactions as
+the control (true calls are excluded as circular — a reaction in the model has all its
+metabolites in the model by construction):
+
+| | n | median metabolites present | fully contained |
+| --- | --- | --- | --- |
+| **all false calls** | 329 | **0.500** | 0.198 |
+| absent and not called (control) | 20,000 | **0.714** | 0.259 |
+| **no-homology false calls** | **108** | **0.800** | **0.417** |
+
+**The bulk of the false calls are less coherent than a random absent reaction** — they drag in
+orphan metabolites, which is what a wrong call looks like, not a curation gap. **The
+no-homology subset is more coherent than the control**, which is what a gap looks like.
+
+**4. Composition confirms the split.** All false calls are **54% transport**; no-homology false
+calls are **82% enzyme**, the same as the true calls (90%). Transport is where a Pfam family
+cannot name its substrate — the MATE-efflux and TonB cases from the query-side entry — so the
+incoherent bulk and the transport share are the same failure.
+
+**One alternative explanation tested and mostly dismissed.** Several false calls are reactions
+a curated model can hardly lack (`R_ATPS4rpp` ATP synthase, `R_PPCK`, `R_NO3R1bpp`), suggesting
+the model holds an equivalent reaction under a different BiGG id — and matching by id alone is
+a known flaw of this comparison. Matching by **signed stoichiometry, either direction**, against
+each model's full reaction set: only **6 of 108** no-homology false calls (5.6%) and 7 of 329
+overall are duplicates. Precision on the gap moves **0.760 -> 0.773**, overall 0.921 -> 0.922.
+Namespace variance is real but small here; `R_ATPS4rpp` is not among the duplicates, so its
+proton convention genuinely differs from the model's version.
+
+**Answer to the question.** **Yes for the no-homology subset, no for the bulk.** Of the 108
+calls scored wrong where no reference carries the reaction, half are in >= 4 of the other 7
+curated models, 82% are enzymes, and they fit their target network better than random. A good
+number are probably real. The other ~220 false calls — transport-heavy and less coherent than
+random — are Pfam errors. So **0.76 precision on the gap is a lower bound**, plausibly nearer
+0.85-0.9; settling it needs evidence outside curated models (TnSeq fitness, Biolog,
+metabolomics), which the 20HM collection's plans already call for.
+
+**But it does not rescue the refutation, and this is the load-bearing point.** The
+distant-variant hypothesis died on **recall**, not precision: Pfam calls 342 of 6,552
+homology-free reactions. If every one of the 108 disputed calls were real, recall goes
+**5.2% -> 6.8%** (450 of 6,660) — both numerator and denominator move. Unannotated truth makes
+the shortlist cleaner; it cannot make a 5% detector a 50% one.
+
+Scripts: `pfam_evidence/unlabelled.py`, `unlabelled.json`, `dupes.json`.
+
+**Usefulness:**
+- **A:** the gap shortlist is better than it scored — ~43 reactions per genome at a true
+  precision plausibly near 0.85, so it is worth carrying into the experiment ranking.
+- **A:** the refutation stands on recall, which no amount of unlabelled truth can move. Useful
+  to have checked rather than assumed.
+- **Method:** a false-positive pool is not homogeneous. Metabolic coherence against a random
+  control split it in two, and the split lines up with transport-vs-enzyme — neither visible
+  from a precision figure.
+- **Method (standing flaw):** this comparison matches reactions by id. Here that costs only
+  1.3 points of precision, but it is a real bias and the fix is one stoichiometry pass.
