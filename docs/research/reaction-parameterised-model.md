@@ -10,6 +10,10 @@ The design spec's §14–§17
 ([`../design/community-fba-surrogates-plan-v2.md`](../design/community-fba-surrogates-plan-v2.md))
 is the archive for this thread up to 2026-11-02. Don't extend it; new work goes here.
 
+**Explainer:** [`d1-d2-explained.md`](d1-d2-explained.md) describes how D1 and D2 work, where
+their value sits against the end goal, and the anticipated value of future work. Update it
+when a log entry changes a number or a ranking there.
+
 **How to use this file**
 
 - *Question*, *Motivation* and *What we know* change rarely. Edit them when a result
