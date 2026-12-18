@@ -681,7 +681,25 @@ one more organism.
 
 **Cut-set enumeration on the 11 synthetic-lethal pairs** (`mcs_check.py`; support branching as in §17.17, pool = the random 200, minimal cut sets of size ≤ 2 per medium). It recovers **every lethal pair at every medium where it is lethal**: 11/11 at media 0-1 and 8/8 at media 2-4 (the SUCD1 pairs are not lethal there). It finds no false pairs, and its singly-essential sets match the brute-force screen exactly. Cost: **1,046-1,227 LPs per medium against 16,490 for brute force (about 14x fewer)**. It also finds 4-5 cut pairs per medium that involve reactions essential at some other medium, which the brute-force screen excluded. So the k > 1 residual has an exact, affordable enumerator.
 
-**Second organism (candidate 3): running, not yet logged.** Target: AAXE02. Its candidates were built by `make_mask_candidates3.py`: 60 removals (48 partial / 9 lethal / 3 no-op), plus 34 of 62 targeted additions helpful. The scripts take `ORG=AAXE02` through `org_env.py`, using the 20hm_probe design media. Outputs go to `20hm_masks/org2/{edit_ood,syn_random,mcs_check}.json`.
+**Second organism (candidate 3): AAXE02 reproduces both results.** Candidate edits were built with the CP009913.1 pipeline (`make_mask_candidates3.py`): 60 removals (48 partial / 9 lethal / 3 no-op) and 34 of 62 targeted additions helpful. Media are AAXE02's 20hm_probe design media, chosen with `ORG=AAXE02` via `org_env.py`. Outputs are in `20hm_masks/org2/`.
+
+| test set | D2+ctrl, n = 5 / 40 | ratio, n = 40 (valid) | min, n = 40 | D2 max violation |
+| --- | --- | --- | --- | --- |
+| in-distribution | 0.997 / 0.9999 | 0.995 (0.66) | 0.998 | 3.2e-6 |
+| deficient | 0.992 / 0.9997 | 0.990 (0.70) | 0.998 | 3.2e-6 |
+| drawdown | 0.965 / 0.969 | 0.996 (0.67) | 0.997 | 1.3e-6 |
+
+R² values are medians over 5 training-pool permutations.
+
+1. **D2 is a valid bound on the second organism too**, up to solver dust.
+2. **On AAXE02, D2+ctrl is near-exact from n = 5** (median 0.997, worst permutation 0.997), against a median of 0.87 on CP009913.1. How many training media are needed depends on the organism and the media, so it is not a constant.
+3. **Drawdown helpful rows are D2's weak spot on both organisms.** D2+ctrl plateaus at 0.969 because it over-predicts helpful additions (R² -11.5 on that class, median error 22% of mu). Ratio covers these rows, so the clipped estimator reaches 0.997. Ratio alone is invalid on a third of rows on AAXE02.
+4. **Synthetic lethality is even rarer on AAXE02: 0 lethal pairs among 18,336 random pairs × 5 media.** 4% of the random 200 reactions are singly essential, and 83.5% are no-ops on their own. Non-lethal epistasis occurs in 0.074% of pair queries (median 3.6% of mu). Predicting each pair as the weaker single knockout gives R² **0.9999**. Support branching gets the 8 essential singles exactly and confirms that no size-2 cut set exists, in **485-580 LPs per medium against 18,536**.
+
+**State after the three candidates.** The certified edit amortiser `min(ratio, D2 + addition/knockout tangents + one unedited LP at the query medium)` holds on 2 organisms and on three media regimes (in-distribution, deficient, drawdown): R² of 0.992 or above everywhere at n = 40, with D2's bound never violated beyond solver tolerance. The multi-edit residual is exact single-edit LPs, plus reachability, plus support-branching cut-set enumeration. Open items:
+- Drawdown and community-regime helpful rows, where only the unvalidated ratio is tight.
+- Community media proper; the community trajectories are no longer on disk.
+- Triples (size-3 cut sets), where enumeration cost grows.
 
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
