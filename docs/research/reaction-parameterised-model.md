@@ -59,11 +59,11 @@ Update an entry when a result moves it; never delete one, retract it.
 | Item | Built for | Serves | Status | Evidence / gap |
 | --- | --- | --- | --- | --- |
 | Exact-structure sampler `r1` + cut-set move (D1) | network posterior | A | usable (1 organism) | §17.13-17.17: 3x faster than uniform to marginal error 0.03; certified reference. Gap: real annotation priors, second organism |
-| Support-branching cut-set enumerator (size ≤ 2-3) | an MCMC move | A, C | **usable** | 2026-12-18: recovers every synthetic-lethal pair exactly at ~14-35x fewer LPs than brute force, 2 organisms. Also an essentiality / synthetic-lethality tool in its own right. Gap: triples cost |
+| Support-branching cut-set enumerator (size ≤ 3) | an MCMC move | A, C | **usable** | 2026-12-18: every pair and triple recovered exactly against brute force (21/21 on 200 reactions, 68x fewer LPs); full 853-reaction model to size 3 in 7.8 min (132x fewer); 2 organisms for pairs. Also an essentiality / synthetic-lethality tool in its own right. Gap: size 4 needs a sharper branching rule |
 | Completion-set enumerator (dual branching) | an MCMC move (no gain) | A | usable | §17.18: every minimal gap-fill set ≤ 3, 10-129 LPs. Exact gap-fill alternatives for experiment design |
 | Reachability (network expansion) gate | option C | A, C | usable | Precision 0.9995; catches 8/11 (CP009913.1) of synthetic-lethal pairs with no LP. A free pre-filter for any edit screen |
 | D2 certified upper bound on `mu` per edit | a concave `mu(u, z)` | A, B, C | promising | Valid to solver dust on every row, 2 organisms, 3 media regimes. Tight on removals, loose on helpful additions |
-| Edit-screen amortiser `min(ratio, D2 + tangents + 1 LP)` | D2 transfer test | A x C (edits across media), B | promising | R² ≥ 0.992 at 40 training media, 2 organisms, in-distribution / deficient / drawdown media, 1 LP per new medium instead of 83. Gaps: community media; ratio half uncertified; how many media an organism needs varies (5 on AAXE02, ~20 on CP009913.1) |
+| Edit-screen amortiser `min(ratio, D2 + tangents + 1 LP)` | D2 transfer test | A x C (edits across media), B | promising (removals: usable incl. community media) | R² ≥ 0.992 at 40 training media, 2 organisms, in-distribution / deficient / drawdown media, 1 LP per new medium instead of 83. Gaps: community media; ratio half uncertified; how many media an organism needs varies (5 on AAXE02, ~20 on CP009913.1) |
 | Option C (subgraph capacities, paired) | `mu` surrogate | A (between-network ranking) | promising | First positive transfer to unseen edits (0.61); near chance *within* a state (§17.10-17.12) |
 | Measured structure of edit effects | many tests | A, C (sets priorities) | usable as knowledge | Single edits: ~5-10% essential, ~80% no-op; synthetic-lethal pairs 0-0.07%, mostly topological; min of singles R² ≥ 0.999. So multi-edit uncertainty ≈ independent single edits + a sparse enumerable set |
 | "Multi-edit = singles + reachability + enumeration" decomposition | M19-M21 | A, C | promising | Makes a network posterior over many uncertain reactions tractable without a learned `mu(u, z)`. Gap: not yet used inside the sampler or a community simulation |
@@ -841,6 +841,91 @@ pillar A an experiment-design target: which uncertain reactions decide an intera
 Cost here: ~1,900 QPs plus ~1,000 LPs, with no surrogate needed. To scale it (more media,
 communities, samples), the edit amortiser and the singles + enumeration decomposition are
 the relevant tools, but z, not just mu, would need amortising.
+
+### 2026-12-18 — D2's three open gaps: helpful additions on drawn-down media, community media, triples
+
+**Asked:** address the gaps listed in the AAXE02 entry.
+
+**Triples** (`mcs3.py`, `mcs3_val.py`; CP009913.1, unedited network, one medium).
+Support branching extended to size 3 and validated exactly against brute force over every
+pair and triple of the random 200 reactions (1.06M LPs, 7.6 min): **all 21 minimal cut sets
+recovered (15 pairs, 6 triples), no extras, in 15.6k LPs (68x fewer)**. Over all 853 base
+reactions: **784k LPs, 7.8 min, against ~103M for brute force (132x fewer)**. That finds 60
+essential reactions, 218 minimal pairs and 619 minimal triples at that medium. Several
+triples are pairs from the earlier screen with a third reaction added. For example,
+ASPCT/DHORDfum/ORPT + FADRx2 + MMSAD1 echoes the SUCD1 pairs, i.e. alternative routes
+for the same electron-acceptor coupling.
+- *Answer:* triples are affordable exactly. LP throughput is ~2,400 per second over 10
+  workers, so even brute force is minutes at 200 reactions.
+- *Cost limit:* level 3 is where the node count grows (758k nodes on the full model).
+  Size 4 would need a sharper branching rule.
+
+**Helpful additions on drawn-down media, and community media** (`d2_regime.py`; three
+runs: `d2_regime{,2,3}.json`).
+- *States:* new true-LP batch trajectories, 40 start media. Community: CP009913.1 +
+  AAXE02 sharing one pool, the "real community media" gap. Monoculture drawdowns for each
+  organism.
+- *Split:* trajectories split in half, so training and test states never share a
+  trajectory.
+- *Training arms:* `rich` (40 design media), `mix` (20 design + 20 regime-matched states
+  from the training trajectories), `rich+matched_all` (40 design + up to 160 matched
+  states). All arms add one unedited LP at the query state, as before.
+- *Hypothesis:* D2 is loose on helpful additions because no training tangent comes from a
+  state that shares the query's limitation.
+
+| organism / test regime | arm | R² | helpful R² / median error / within 1% | partial R² |
+| --- | --- | --- | --- | --- |
+| AAXE02 / monoculture drawdown | rich | 0.896 | -7.6 / 29% / 0.00 | 0.83 |
+| | mix | 0.996 | 0.77 / 0.0% / 0.65 | 0.96 |
+| CP009913.1 / community | rich | 0.992 | -1.14 / 11% / 0.47 | 0.999 |
+| | rich+matched_all | **1.000** | **1.00 / 0.0% / 1.00** | 1.000 |
+| AAXE02 / community | rich | 0.943 | -2.2 / 10% / 0.00 | 0.81 |
+| | rich+matched_all | 0.960 | -1.2 / 10% / 0.19 | 0.85 |
+
+Run 3 is shown; runs 2 and 3 agree.
+
+1. **D2 is a valid bound on true community media**: largest violation 2.8e-6 in every arm.
+   On removals it transfers well for CP009913.1 (partial R² 0.999) and less well for AAXE02
+   (0.81-0.85).
+2. **The hypothesis holds where the training pool contains a matching limitation.**
+   Regime-matched tangents take AAXE02's drawdown helpful rows from 29% median error to
+   0.0%, and CP009913.1's community helpful rows from R² -1.1 to exact. This stays
+   certified, unlike the ratio estimate.
+3. **It fails where no training state shares the pattern: AAXE02 community helpful rows**
+   stay at a 10% median error even with 160 matched states. The worst rows are
+   amino-acid/peptide transporters (LEUyLAThtc, r1958, ARGLYSex, …) with true gains of
+   ~0.5-0.7% and predicted gains of ~33%. D2 prices opening the transporter linearly up to
+   its 1000 bound, while in truth the substrate's own scarce uptake caps the gain almost
+   at once.
+4. **Refuted: "one LP with all additions on bounds every single addition tightly."** It is
+   valid (adding reactions only raises mu) but no tighter. Each transporter alone gains
+   ~0.7%; all together import many substrates and gain ~33%, so the joint optimum is far
+   above any single one.
+5. **Trap: GLPK's alternate optima make the drawdown trajectories, and so the test states,
+   differ run to run.** CP009913.1's monoculture test set had 330 helpful rows in run 2
+   and none in run 3. Arms are paired within a run; across runs, compare only like with
+   like.
+
+**What is left of the gap:** a tight *certified* bound on a helpful addition at a state
+unlike any training state. The binding constraint is the substrate's uptake at the query,
+which only a tangent taken at the query with that addition on carries; that LP is the
+answer itself. Two untried options:
+- Group additions by the substrate they import and solve one LP per group at the query:
+  a valid bound, and tight when each group has one dominant member.
+- Accept the LP for helpful-addition magnitudes. There are 23-34 additions per organism,
+  and D2 still certifies "this addition cannot gain more than X", which is enough to rank
+  or discard candidates.
+
+**Usefulness:**
+- The triple enumerator is now **usable** for the full model at one medium (8 min). That
+  makes exact synthetic-lethality sets (A: which combinations of uncertain annotations
+  matter; C: robustness of simulated growth) available directly, with no learned model.
+- D2 becomes **usable for removals on community media** and for additions wherever
+  training covers the regime. The practical rule: include training states from the regime
+  you will query (community trajectories for community work).
+- Helpful-addition magnitudes in a novel regime stay a solve-it case.
+- The two community trajectories files are the new "real community media" this thread
+  had lost; `d2_regime.py` regenerates them in ~2 min.
 
 **Superseded proposal (kept for the record): D2's first check, cheap and on existing labels.** Do the tangents of
 the bound-scaling relaxation, taken from labels already on disk (`labels_masks4/5` carry
