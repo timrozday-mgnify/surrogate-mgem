@@ -22,7 +22,94 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
-## Scored against an independent experimental dataset: mean AUC 0.59 — 2026-12-19
+## Scored on reaction presence instead: AUC 0.90, and it beats the draft it came from — 2026-12-19
+
+Block `c` of the same AGORA2 table is **BacDive enzyme activities** — chromogenic whole-cell
+assays for 21 enzymes across 13 of the panel's genomes, 430 rows. It is a better test of this
+project's quantity than block `a` was, because an enzyme assay asks whether the organism *has*
+the reaction, which is exactly what `prior22`'s per-(genome, reaction) posterior models. No FBA,
+no medium, no flux, no composition. Assays mapped to universe reactions by EC with a name
+fallback (`compare/enzyme_map.py`), the mapping curated **before** any probability or
+observed value was read; scored by `compare/enzyme_score.py` into `compare/enzyme_score.tsv`.
+Truth is recoverable from the TP/FN/TN/FP labels, which agree across all six tools on every
+one of the 430 rows.
+
+P(reaction present), `p_cur` arm (the one `vfa_posterior.py` uses), max over the mapped set:
+
+| assay | n obs | n not | mean P obs | mean P not | AUC |
+| --- | --- | --- | --- | --- | --- |
+| alpha-glucosidase | 8 | 3 | 0.96 | 0.36 | **1.00** |
+| alpha-galactosidase | 7 | 6 | 0.97 | 0.55 | **1.00** |
+| beta-galactosidase | 9 | 4 | 0.83 | 0.52 | **1.00** |
+| arginine dihydrolase | 4 | 7 | 0.57 | 0.08 | **1.00** |
+| glutamate decarboxylase | 4 | 7 | 0.99 | 0.43 | 0.96 |
+| alpha-arabinosidase | 3 | 8 | 0.39 | 0.12 | 0.96 |
+| tryptophanase | 3 | 9 | 0.41 | 0.13 | 0.93 |
+| beta-glucosidase | 8 | 4 | 0.72 | 0.34 | 0.84 |
+| alkaline phosphatase | 7 | 5 | 0.95 | 0.86 | 0.63 |
+| catalase | 2 | 3 | 0.20 | 0.40 | **0.33** |
+
+**n-weighted mean AUC 0.897 over 111 scored cells, against 0.586 for the same posterior on
+exchange.** As a classifier on the 134 cells where the CarveMe draft also has a call:
+
+| | accuracy | sensitivity | specificity |
+| --- | --- | --- | --- |
+| posterior, threshold 0.3 | 0.657 | 0.842 | 0.519 |
+| **posterior, threshold 0.5** | **0.791** | **0.825** | 0.766 |
+| posterior, threshold 0.6 | 0.799 | 0.825 | 0.779 |
+| **CarveMe draft** (AGORA2's own labels, same cells) | 0.687 | 0.596 | 0.753 |
+
+1. **The exchange failure was in the composition, not in the posterior.** Same panel, same
+   posterior, same day: 0.59 going through presence → FBA → flux → exchange, 0.90 read off
+   presence directly. So the earlier ceiling statement needs narrowing — it is a ceiling on
+   *predicting exchange phenotypes by simulating a draft network*, not on the reaction-presence
+   posterior, which is the thing this project actually fits.
+2. **It beats the draft it was built from, and the gain is sensitivity** — 0.825 against 0.596
+   at equal specificity, i.e. it recovers capabilities CarveMe dropped. On the 44 cells where
+   the two disagree the posterior is right **29 to 15**, spread over 8 of 13 assays rather than
+   carried by one; the largest single block is beta-galactosidase (9–2), where the draft calls
+   lactose utilisation absent in nine organisms that demonstrably have it. **This is the first
+   measurement in the project showing the posterior adds information to the draft rather than
+   smoothing it.**
+3. **Robust on all three axes that could have faked it.** Prior arm: `p_with` 0.872, `p_no`
+   0.891, `p_cur` 0.897. Leave-one-assay-out: 0.877–0.917, so no assay carries it. Threshold:
+   accuracy is flat 0.76–0.80 from 0.5 to 0.9 and peaks at 0.6, so 0.5 is not a chosen operating
+   point.
+4. **Urease is the false positive the AUC table cannot show, and it is the haem finding again.**
+   Zero of 13 organisms show urease activity, mean P **0.63**, three at 0.99 — invisible above
+   because with no positive class there is no AUC. The CarveMe draft over-calls it too (5 FP),
+   so this is inherited rather than introduced. **A degenerate assay needs its own one-sided
+   report**; `enzyme_score.py` now prints one.
+5. **Catalase inverts (AUC 0.33) on n = 2 vs 3.** Noted, not interpreted.
+
+### Four activities the universe cannot express at all
+
+β-glucuronidase (generic GUS — the universe has only α-glucuronidase and a 1-O-methyl-β
+variant), α-fucosidase, β-mannosidase and N-acetyl-β-glucosaminidase (only the peptidoglycan
+anhydro-MurNAc hydrolyses) have **no representing reaction**, so no posterior over this universe
+can score them. AGORA2's own labels confirm the consequence and extend it:
+
+| | CarveMe | AGORA2 (curated) |
+| --- | --- | --- |
+| α-fucosidase | FN 6, TN 18, **TP 0** | FN 6, TN 18, **TP 0** |
+| N-acetyl-β-glucosaminidase | FN 8, TN 14 | FN 8, TN 15 |
+| β-glucuronidase | TN 23, FN 1 | TN 21, FN 1, FP 3 |
+
+**Manual curation does not fix it either** — AGORA2 misses every observed fucosidase and every
+observed NAG-ase in the panel, identically to CarveMe. These are the mucin- and
+glucuronide-foraging activities that structure gut ecology (*Bacteroides* fucose scavenging,
+GUS-mediated glucuronide deconjugation), so this is a shared blind spot of the whole
+reconstruction literature, not a CarveMe defect. **It is a universe-content gap, and it is the
+one class of error more sampling and better curation both leave untouched.** It belongs with the
+`adocbl_c` absence as something to fix in the universe or declare out of scope.
+
+The three arylamidase assays (leucine, alanine, leucyl-glycine) are **unscoreable** rather than
+wrong: the universe carries ~35 substrate-specific dipeptidases but no generic exopeptidase
+activity, so mapping them makes max-P ~1 for everything. Corroboration that this was the right
+call: CarveMe scores **19 FP of 24** on leucine arylamidase and AGORA2 18 of 24 — the only thing
+both tools do there is over-call.
+
+## Scored on exchange phenotypes: mean AUC 0.59 — 2026-12-19
 
 AGORA2's Supplementary Table S4c is the comparator this document asked for, and it is better
 than the AGORA2 models themselves: it lists, per strain and per exchange, the **experimentally
@@ -70,7 +157,9 @@ annotation-consistent networks ought to buy: it declines to assert capabilities 
 does not support. **What it cannot buy is the 0.25 accuracy points between any draft
 reconstruction and the curated one.** Sampling over networks consistent with an annotation
 cannot add knowledge the annotation does not contain, and that gap is the project's real
-ceiling on this task, independent of how the posterior is built.
+ceiling on this task, independent of how the posterior is built. **Read "this task" strictly:**
+the block `c` section above scores the same posterior at AUC 0.90 on reaction presence, so the
+ceiling is on predicting exchange phenotypes by simulating a draft network, not on the posterior.
 
 Caveats, because the comparison is indicative and not matched: 144 calls against their
 thousands; different strains of the same species; a different medium; and the AUCs rest on
@@ -321,9 +410,11 @@ thing scored for cross-feeding, not the marginal export table.
   true" rather than "does this agree with that".
   Extracted for the panel in `compare/njc19_panel.tsv` (block `a` = NJC19 metabolite exchange,
   `b` = BacDive exchange, `c` = BacDive enzyme activity, `d` = Madin uptake).
-  **Blocks `b`, `c` and `d` are still unmined** — 255, 430 and 10 panel rows, with `c`
-  (enzyme activities) the obvious next one since it tests reaction presence directly rather
-  than through a flux.
+  **Block `c` is now mined** (430 rows — see the reaction-presence section, which is the
+  strongest result in this document). **Blocks `b` and `d` are still unmined** — 255 BacDive
+  exchange rows and 10 Madin uptake rows. `b` is the natural next one: it is the same
+  exchange task as `a` on an independent curation, so it would say whether the 0.59 is the
+  task's ceiling or NJC19's particular media.
 - **VMH / Virtual Metabolic Human** — hosts AGORA, with per-organism metabolite profiles.
 - **Jennie et al. 2022, "Metabolic Synergy between Human Symbionts Bacteroides and
   Methanobrevibacter"** — directly relevant to the *Bacteroides*/*M. smithii* syntrophy this
@@ -368,6 +459,15 @@ comparison will drift:
   a statement about the four exceptions. Report the column, do not conclude from it.
 - **Auxotrophy predictions** are binary and can be scored directly, but note the model's
   "can synthesise" is a network property on a defined medium, not a growth phenotype.
+- **Score reaction presence against reaction presence.** An enzyme assay tests the posterior's
+  own quantity; an exchange flux tests presence *composed through* an FBA. The two differ by
+  0.3 AUC on the same posterior, so a result must say which it measured.
+- **Report one-sided assays separately.** An assay with no positive class has no AUC and can
+  still be a mass false positive — urease scored mean P 0.63 on 13 organisms that all lack it,
+  invisible in the AUC table.
+- **Check what the universe can express before scoring a miss.** Four of the 21 enzyme assays
+  have no representing reaction, so a false negative there is a universe gap and not a
+  prediction error. Curated AGORA2 misses the same ones.
 - **Score a coupled transfer as a pair, not as two marginals.** `BUTCT` consumes acetate and
   exports butyrate in one step; two independent P(export) numbers cannot be right or wrong
   about it together.
@@ -379,7 +479,7 @@ comparison will drift:
 
 ## Usefulness
 
-Two passes, and the second corrected the first — which is the argument for doing both.
+Three passes, and each corrected the one before — which is the argument for doing all of them.
 
 The **literature column** cost a handful of searches and produced the panel-level reading of
 the *Roseburia* miss, two localisable targets (*E. bolteae*'s false-positive butyrate path,
@@ -397,15 +497,33 @@ durable result: the posterior sits at CarveMe's accuracy with better specificity
 points below manually curated AGORA2, and no amount of sampling over annotation-consistent
 networks closes that, because sampling cannot add knowledge the annotation does not contain.
 
-For GCMM construction specifically: **the error budget is in the reconstruction, not in the
+The **enzyme-activity block** then corrected the correction, and it is the most useful of the
+three. Scored on reaction presence — the posterior's own quantity, with no FBA in the way — the
+same posterior reaches **AUC 0.897** and beats the CarveMe draft it was built from on identical
+cells (accuracy 0.791 vs 0.687, sensitivity 0.825 vs 0.596, right on 29 of 44 disagreements).
+That is the project's first direct evidence that sampling over annotation-consistent networks
+**adds** information rather than smoothing the draft, and it relocates the whole error budget:
+the 0.59 on exchange and the 0.90 on presence are the same model, so what fails is the
+composition presence → FBA → flux → exchange. It also found the one error class that neither
+sampling nor curation touches — four assayed activities (α-fucosidase, NAG-ase, generic
+β-glucuronidase, β-mannosidase) that **no reaction in the universe expresses**, which curated
+AGORA2 misses identically. Fix the universe or declare them out of scope; nothing else will.
+
+For GCMM construction specifically: **the error budget is split, and the split is now measured.**
+Reaction presence is in decent shape (0.90, better than the draft). What is not: the composition
+to an exchange phenotype, the positive direction of any "can make" claim (urease mean P 0.63 on
+13 organisms that lack it; haem on the *Bacteroides*), and universe content.
+Previously stated here and now narrowed: **the error budget is in the reconstruction, not in the
 posterior over it.** CarveMe recovers a median 0.45 of these organisms' observed exchange
 phenotypes and 0.00 of *E. lenta*'s, and the model's cofactor calls are reliable in the negative
 direction (8 of 9) and unreliable in the positive one. So the useful direction is curation-like
 evidence applied per clade — the *Bacteroides* haem/menaquinone pair is one concrete instance —
-rather than more sampling or a better-calibrated head over the same universe. By-products kept
-even though the butyrate headline did not survive: a reusable NJC19 extraction for the panel,
-an exercised scoring rule that has now caught one of its own overstatements, and the knowledge
-that the comparator worth having was a supplementary table and not 7,302 models.
+rather than more sampling or a better-calibrated head over the same universe — true of the
+exchange task, and **not** of reaction presence, where sampling is measurably earning its keep.
+By-products kept even though the butyrate headline did not survive: a reusable NJC19 extraction
+for the panel, an EC-based assay→reaction map (`compare/enzyme_map.py`) reusable for any BacDive
+panel, a scoring rule that has now caught two of its own overstatements, and the knowledge that
+the comparator worth having was a supplementary table and not 7,302 models.
 
 Sources added 2026-12-19:
 [Heinken et al. 2023, AGORA2 (Table S4c is the comparator)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497413) ·
