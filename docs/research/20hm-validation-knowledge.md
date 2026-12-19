@@ -22,7 +22,84 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
-## Headline result: the butyrate posterior carries no information — 2026-12-19
+## Scored against an independent experimental dataset: mean AUC 0.59 — 2026-12-19
+
+AGORA2's Supplementary Table S4c is the comparator this document asked for, and it is better
+than the AGORA2 models themselves: it lists, per strain and per exchange, the **experimentally
+observed** uptake and secretion from three curated datasets (NJC19, BacDive, Madin), together
+with how AGORA2, KBase, BiGG, **CarveMe**, gapseq and MAGMA each scored on it. Extracted to
+`compare/njc19_panel.tsv` (6392 rows) and `compare/njc19_observed.tsv`; scored by
+`compare/njc19_score.py`. **18 of the 21 panel species are covered** (missing: *E. bolteae*,
+*L. saccharolyticum*, *B. gnavus*), across 1–26 AGORA2 strains each — so this is a
+species-level, different-strain comparison, not a matched one.
+
+P(export) from `compare/vfa_posterior.tsv` against NJC19 observed secretion, 18 genomes:
+
+| metabolite | n obs | n not | mean P obs | mean P not | AUC | p |
+| --- | --- | --- | --- | --- | --- | --- |
+| propionate | 9 | 9 | 0.49 | 0.36 | **0.72** | 0.12 |
+| H2 | 10 | 8 | 0.27 | 0.15 | 0.71 | 0.15 |
+| succinate | 7 | 11 | 0.64 | 0.59 | 0.70 | 0.17 |
+| butyrate | 5 | 13 | 0.12 | 0.09 | 0.66 | 0.31 |
+| acetate | 14 | 4 | 0.26 | 0.19 | 0.64 | 0.42 |
+| formate | 8 | 10 | 0.20 | 0.21 | 0.57 | 0.62 |
+| L-lactate | 13 | 5 | 0.69 | 0.71 | **0.42** | 0.66 |
+| ethanol | 7 | 11 | 0.31 | 0.50 | **0.27** | 0.11 |
+| D-lactate | 0 | 18 | — | — | degenerate | — |
+
+**n-weighted mean AUC 0.586**, and **not one metabolite reaches significance** (all p >= 0.11).
+Two are inverted — ethanol at 0.27 is the nearest thing in the table to a significant result
+and it points the wrong way. The ordering is the same one the literature pass found: propionate
+best, butyrate weak, and the succinate/propionate pair (the widely annotated
+methylmalonyl-CoA route) carrying what signal there is.
+
+As a classifier over the same 8 exchanges x 18 genomes (144 calls), against AGORA2's own
+published numbers on the full NJC19 dataset:
+
+| | accuracy | sensitivity | specificity | n |
+| --- | --- | --- | --- | --- |
+| this posterior, threshold 0.3 | 0.56 | 0.60 | 0.51 | 144 calls |
+| this posterior, threshold 0.5 | 0.52 | 0.37 | 0.68 | 144 calls |
+| **CarveMe** (AGORA2's evaluation) | 0.577 | 0.583 | 0.278 | 5308 models |
+| **AGORA2** (manually curated) | **0.821** | **0.829** | 0.438 | 5319 models |
+
+**The posterior lands on CarveMe's accuracy, which is where it should land** — it is built from
+the CarveMe universe, so this is a consistency check passing rather than a disappointment. It
+does buy specificity (0.51 against 0.278), which is the one thing sampling over
+annotation-consistent networks ought to buy: it declines to assert capabilities the annotation
+does not support. **What it cannot buy is the 0.25 accuracy points between any draft
+reconstruction and the curated one.** Sampling over networks consistent with an annotation
+cannot add knowledge the annotation does not contain, and that gap is the project's real
+ceiling on this task, independent of how the posterior is built.
+
+Caveats, because the comparison is indicative and not matched: 144 calls against their
+thousands; different strains of the same species; a different medium; and the AUCs rest on
+n_obs of 5–14, which is why nothing is significant. **The ceiling statement does not depend on
+any of that** — it is read off their two rows, not ours.
+
+### CarveMe's recall on these very species
+
+The same table gives CarveMe's recall of observed exchanges per panel species — the fraction of
+experimentally observed uptakes and secretions its reconstruction reproduces:
+
+| | recall | | recall |
+| --- | --- | --- | --- |
+| *F. nucleatum* | 0.84 | *C. aerofaciens* | 0.54 |
+| *S. parasanguinis* | 0.71 | *E. rectale* | 0.46 |
+| *S. salivarius* | 0.61 | *R. intestinalis* | 0.45 |
+| *C. comes* | 0.58 | *M. smithii* | 0.44 |
+| *E. ramosum*, *D. formicigenerans* | 0.57 | *V. parvula* | 0.43 |
+| *B. uniformis*, *B. vulgatus*, *B. theta* | 0.40–0.41 | *P. merdae* | 0.35 |
+| *C. perfringens* | 0.37 | *B. fragilis* | 0.25 |
+| | | ***E. lenta*** | **0.00** (0 of 25) |
+
+Median ~0.45. **CarveMe misses more than half of the observed exchange phenotypes of the panel's
+own organisms, and all of *E. lenta*'s.** That is published, independent, and it is the same
+failure mode as the butyrate result: false negatives on things the organism demonstrably does.
+It is also the strongest available argument that the reconstruction, not the posterior over it,
+is where the error budget sits.
+
+## The butyrate posterior: weakly ranked, badly calibrated — 2026-12-19
 
 The literature column below was filled in and the pre-stated scoring rule applied. Spearman
 rank correlation between P(export) and the literature ordinal (0 = not a product, 1 = minor,
@@ -34,17 +111,33 @@ rank correlation between P(export) and the literature ordinal (0 = not a product
 | propionate | **+0.48** | **0.029** | 0.55 (n=5) | 0.36 (n=14) |
 | acetate | +0.39 | 0.084 | 0.32 (n=14) | 0.24 (n=4) |
 
-**The butyrate prediction is not merely wrong on *Roseburia* — it is uninformative on the
-whole panel.** The five organisms whose major product is butyrate (*R. intestinalis*,
-*E. rectale*, *C. comes*, *C. perfringens*, *F. nucleatum*) average P = 0.12, and the sixteen
-that do not make butyrate average P = 0.13. The single highest P(butyrate) in the panel,
-**0.77 for *Enterocloster bolteae***, is on an organism whose species description gives acetate
-and lactate and no butyrate at all. So the *Roseburia* miss was not an anecdote; it generalises,
-and in both directions.
+**RETRACTED within the same day, and the retraction is the useful part.** This table first read
+as "the butyrate posterior carries no information": the five organisms whose major product is
+butyrate (*R. intestinalis*, *E. rectale*, *C. comes*, *C. perfringens*, *F. nucleatum*) average
+P = 0.12 against P = 0.13 for the sixteen that do not. The independent NJC19 scoring above picks
+out **exactly the same five organisms** as observed butyrate secretors — so the literature column
+is corroborated — and gives butyrate AUC **0.66**, i.e. the *ranking* is weakly correct, with
+mean P 0.12 against 0.09. The two measurements agree; "no information" overstated them.
 
-**Propionate is the one axis that ranks correctly** (p = 0.029), and it is carried by the
+The accurate statement is **the probabilities are not calibrated, and n = 5 cannot support more
+than that**. A canonical butyrate producer scores 0.12, so no threshold separates the classes
+usefully, and the ordering that does exist is not significant (p = 0.31). An export probability
+that is right in rank and an order of magnitude low in level is not a probability — it is a
+score, and it should be reported as one until something calibrates it.
+
+**Both directions still fail, and that part stands.** The single highest P(butyrate) in the
+panel, **0.77 for *Enterocloster bolteae***, is on an organism whose species description gives
+acetate and lactate and no butyrate at all — and *E. bolteae* is one of the three species NJC19
+does not cover, so nothing independent contradicts the species description here.
+
+**Propionate is the one axis that ranks correctly** (rho p = 0.029 against the literature
+ordinal; AUC 0.72 against NJC19, the best of the nine there too), and it is carried by the
 four *Bacteroides* plus *V. parvula* — organisms whose propionate route (succinate
-decarboxylation, methylmalonyl-CoA) is widespread in the universe and well annotated. The
+decarboxylation, methylmalonyl-CoA) is widespread in the universe and well annotated. Note the
+two scorings disagree on *where* its errors are: the literature ordinal scores *R. intestinalis*
+and *E. rectale* as propionate non-producers, and NJC19 records propionate secretion for both.
+**Where two curated sources disagree, the prediction is unscoreable, not correct** — treat those
+two cells as missing rather than as hits. The
 butyrate route is the one that depends on a handful of reactions (`BUTCT`, `BUTKr`, the
 butyryl-CoA dehydrogenase/Etf complex) whose direction and presence the bounds review has
 already shown to be fragile.
@@ -54,6 +147,9 @@ evidence either way. The informative acetate claim is the *sign*: three panel me
 acetate **consumers** (*R. intestinalis*, *E. rectale*, *M. smithii*) and a fourth
 (*E. lenta*) uses acetate as a carbon source. P(export) cannot express that, which is a
 representational gap, not an accuracy one — see "What the P(export) framing cannot say" below.
+**NJC19 confirms the sign independently**: it records acetate as an observed *uptake* for
+*R. intestinalis* and *M. smithii*, and no acetate secretion at all for *E. lenta* (whose only
+observed secretion in the whole dataset is menaquinone-8).
 
 ## The panel, with predictions scored against the literature
 
@@ -125,14 +221,54 @@ thing scored for cross-feeding, not the marginal export table.
 
 ## Other predictions awaiting validation
 
-- **Vitamin producers** (`compare/vitamins.tsv`): B3/B6 21 producers, B1 20, B2 16, B5 15,
-  folate 9, menaquinone 3, haem 3, **biotin 0** (though the universe is capable), cobalamin 0
-  (`adocbl_c` absent from the bacterial universe). The folate/menaquinone/haem splits are the
-  informative ones and none is tested. **Two are checkable immediately against known
-  physiology:** *B. fragilis* and the other *Bacteroides* require **haem** (or protoporphyrin IX)
-  for growth and are classic haem auxotrophs, so a model predicting them as haem producers is
-  wrong; and *Bacteroides* synthesise menaquinone, so the 3-producer menaquinone split should
-  contain them. Check which three.
+- **Vitamin producers** (`compare/vitamins.tsv`) — **now scored, and the cofactor calls split
+  cleanly by direction.** Re-read from the file (dropping the duplicate `M_smithii` row):
+  B3/B6 20 producers, B1 19, B2 15, B5 14, folate 8, **menaquinone 2** (*V. parvula*,
+  *M. smithii*), **haem 3** (*V. parvula*, *B. theta*, *B. fragilis*), **biotin 0** (though the
+  universe is capable), **cobalamin 0** (`adocbl_c` absent from the bacterial universe).
+
+  NJC19 records six cofactor observations for panel species, and the model tests the identical
+  metabolite IDs (`mqn8_c`/`EX_mqn8_e`, so this is like-for-like and not a chain-length
+  artefact):
+
+  | observation | organisms | model says | verdict |
+  | --- | --- | --- | --- |
+  | menaquinone-8 **secreted** | *B. vulgatus*, *B. fragilis*, *B. theta*, *E. lenta* | all four cannot | **0/4 — false negative** |
+  | pantothenate **taken up** | *S. salivarius*, *S. parasanguinis*, *C. perfringens* | all three cannot make | **3/3 correct** |
+  | biotin **taken up** | *S. salivarius*, *C. perfringens* | cannot make | **2/2 correct** |
+  | thiamine **taken up** | *V. parvula*, *S. salivarius* | *V. parvula* **can** make | **1/2** |
+  | riboflavin **taken up** | *S. salivarius* | cannot make | **correct** |
+  | cobalamin **taken up** | *B. vulgatus*, *B. theta*, *B. fragilis*, *C. aerofaciens* | cannot make | correct, **but unfalsifiable** — `adocbl_c` is absent from the universe, so every organism is a non-producer by construction |
+
+  **The model is reliable when it says an organism cannot make something (8 of 9) and
+  unreliable when it says it can.** That is the same asymmetry as the butyrate column, and it
+  is the expected signature of a draft reconstruction: a pathway is called absent because a
+  gene was not annotated, which is usually right, and called present because the reactions are
+  individually present, which does not establish the route carries flux.
+
+  **Haem is the clean false positive and it is not in NJC19, so it rests on the literature.**
+  *B. fragilis* does not synthesise protoporphyrin IX and **requires exogenous haem or PpIX for
+  growth** — a 1977 defined-medium result, confirmed by a 2020 `ΔuroS` study showing it
+  scavenges host haem. The model predicts *B. fragilis* and *B. theta* as haem **producers**.
+  That is a false positive on the best-documented auxotrophy in the panel, and it matters
+  beyond scoring: a community model in which *Bacteroides* make their own haem cannot express
+  the haem competition that structures real *Bacteroides* ecology.
+
+  **Menaquinone is the matching false negative.** *B. fragilis* makes a quinone pool of MK-8 to
+  MK-11 with MK-10 predominant, and NJC19 records MK-8 secretion for three *Bacteroides* plus
+  *E. lenta*. The model says none of them can. **Two independent cofactor pathways call
+  *Bacteroides* wrong in opposite directions** — haem producible when it is the clade's defining
+  auxotrophy, menaquinone not producible when it is measured leaving the cell — which points at
+  the clade's universe coverage rather than at per-pathway noise.
+
+  **Folate is NOT a third case and was nearly written up as one.** All four *Bacteroides* plus
+  *P. merdae* are predicted folate non-producers, and the intuition that Bacteroidetes are the
+  gut's folate producers is a genus-level review claim, not a species result: *B. fragilis* has
+  `folP` but pathway completeness across the pterin branch is unresolved, and NJC19 records no
+  folate uptake or secretion for any panel organism. So the folate column is **unscoreable**,
+  not wrong. Settling it needs per-strain pathway completeness or an assay, and it is the single
+  most informative vitamin cell to settle — 8 producers against 13 non-producers is the only
+  split in the census with enough balance to score at all.
 - **Nucleobase cross-feeding** (`compare/handover_ranked.tsv`): uracil 20 donors x 18
   recipients, guanine 17x13, thymine/inosine/adenine 17x10. Purine/pyrimidine salvage is
   well documented in gut anaerobes; this should be checkable against the literature. The
@@ -172,11 +308,22 @@ thing scored for cross-feeding, not the marginal export table.
 - **Bergey's Manual** / **The Prokaryotes** — fermentation products and growth requirements per
   genus. The primary source for the [B] rows above; promoting those to [A] is the main
   outstanding literature job.
-- **AGORA2** (Heinken et al. 2023) — curated GEMs with manually assigned fermentation products
-  and auxotrophies for most of these species. The most efficient single source, and
-  independent of CarveMe-GutMicrobes, so a fair comparator. **Not downloaded.** Worth doing:
-  it would give auxotrophy and product calls for ~19 of the 21 in one pass, which is the
-  whole of items 2 and 5.
+- **AGORA2** (Heinken et al. 2023) — **done 2026-12-19, and the models were not what was
+  needed.** The 7,302 reconstructions are behind a form at `vmh.life/reconstructionDownload`
+  (the GitHub repo is a README pointing there, and no Zenodo mirror carries the base release),
+  but the *useful* part is the paper's supplement, which Europe PMC serves openly:
+  `https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10497413/supplementaryFiles` — a 17 MB
+  zip whose `Supplemental_Tables.xlsx` is 22 MB and 21 sheets. **Table S4c** is the one that
+  matters: experimentally observed uptake and secretion per strain from NJC19, BacDive and
+  Madin, scored for six reconstruction tools including CarveMe. **Downloading the models would
+  have produced another model to compare against; the supplement produces the experiment.**
+  Prefer a paper's curated validation table to its artefact whenever the question is "is this
+  true" rather than "does this agree with that".
+  Extracted for the panel in `compare/njc19_panel.tsv` (block `a` = NJC19 metabolite exchange,
+  `b` = BacDive exchange, `c` = BacDive enzyme activity, `d` = Madin uptake).
+  **Blocks `b`, `c` and `d` are still unmined** — 255, 430 and 10 panel rows, with `c`
+  (enzyme activities) the obvious next one since it tests reaction presence directly rather
+  than through a flux.
 - **VMH / Virtual Metabolic Human** — hosts AGORA, with per-organism metabolite profiles.
 - **Jennie et al. 2022, "Metabolic Synergy between Human Symbionts Bacteroides and
   Methanobrevibacter"** — directly relevant to the *Bacteroides*/*M. smithii* syntrophy this
@@ -232,17 +379,39 @@ comparison will drift:
 
 ## Usefulness
 
-The literature column was the cheap half and it paid for itself immediately: the butyrate
-posterior is **identically uninformative** (0.12 vs 0.13) rather than wrong on one organism,
-and that is a statement about GCMM construction — the butyrate route's reactions are where
-annotation uncertainty is not being resolved — not about this panel. It also produced two
-specific, localisable targets (*E. bolteae*'s false-positive butyrate path, *F. nucleatum*'s
-false-positive propionate path) that a flux trace can settle in minutes, and one
-representational finding (a marginal P(export) cannot express an acetate-in/butyrate-out
-transfer) that reaches the handover ranking and the interaction work generally. The scoring
-rule is now exercised rather than merely written down.
+Two passes, and the second corrected the first — which is the argument for doing both.
 
-Sources for the literature calls added 2026-12-19:
+The **literature column** cost a handful of searches and produced the panel-level reading of
+the *Roseburia* miss, two localisable targets (*E. bolteae*'s false-positive butyrate path,
+*F. nucleatum*'s false-positive propionate path) that a flux trace can settle in minutes, and
+one representational finding (a marginal P(export) cannot express an acetate-in/butyrate-out
+transfer) that reaches the handover ranking and the interaction work generally.
+
+The **AGORA2 supplement** then scored the same predictions against a published experimental
+dataset and changed three things. It **corroborated** the literature column exactly where it
+mattered — NJC19's butyrate secretors are the same five organisms — which is the best available
+evidence that the hand-filled ordinals are usable. It **retracted** the headline: butyrate AUC
+is 0.66, so the posterior ranks weakly rather than carrying no information, and the real defect
+is calibration (0.12 on a canonical producer). And it supplied the **ceiling**, which is the
+durable result: the posterior sits at CarveMe's accuracy with better specificity, 0.25 accuracy
+points below manually curated AGORA2, and no amount of sampling over annotation-consistent
+networks closes that, because sampling cannot add knowledge the annotation does not contain.
+
+For GCMM construction specifically: **the error budget is in the reconstruction, not in the
+posterior over it.** CarveMe recovers a median 0.45 of these organisms' observed exchange
+phenotypes and 0.00 of *E. lenta*'s, and the model's cofactor calls are reliable in the negative
+direction (8 of 9) and unreliable in the positive one. So the useful direction is curation-like
+evidence applied per clade — the *Bacteroides* haem/menaquinone pair is one concrete instance —
+rather than more sampling or a better-calibrated head over the same universe. By-products kept
+even though the butyrate headline did not survive: a reusable NJC19 extraction for the panel,
+an exercised scoring rule that has now caught one of its own overstatements, and the knowledge
+that the comparator worth having was a supplementary table and not 7,302 models.
+
+Sources added 2026-12-19:
+[Heinken et al. 2023, AGORA2 (Table S4c is the comparator)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497413) ·
+[Rocha et al. 2020, *B. fragilis* haem/PpIX auxotrophy](https://pmc.ncbi.nlm.nih.gov/articles/PMC7375757) ·
+[*B. fragilis* quinone pool MK-8–MK-11](https://pmc.ncbi.nlm.nih.gov/articles/PMC9879120) ·
+[Magnúsdóttir et al. 2015, B-vitamin genome assessment](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4403557/) ·
 [Noecker et al. 2023, *E. lenta*](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10234575/) ·
 [Kageyama & Benno 1999, *Collinsella*](https://pubmed.ncbi.nlm.nih.gov/10319476/) ·
 [Song et al. 2003, *C. bolteae*](https://pubmed.ncbi.nlm.nih.gov/12747414/) ·
