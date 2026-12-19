@@ -2785,3 +2785,65 @@ Scripts (`compare/`): `njc19_score.py`, `enzyme_map.py`, `enzyme_score.py`;
   model-side intervention in this thread put together.
 - **Gap:** blocks `b` (255 BacDive exchange rows) and `d` (10 Madin uptake) unmined; `b` would
   say whether 0.59 is the exchange task's ceiling or NJC19's particular media.
+
+### 2026-12-19 — All four validation blocks, and the false positives have one cause
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md). Blocks `b` and `d` of
+AGORA2 Table S4c turned out to be **carbon-source uptake**, not the exchange task block `a` is —
+the `direction` column says so and the earlier note here guessed otherwise. Probed on networks
+sampled by `gibbs_networks` exactly as `vfa_posterior.py` samples them, 173 cells over 15
+genomes.
+
+**The three blocks form a curve, not three results.** Reaction presence **0.90** → carbon-source
+uptake **0.725** (pooled 0.781) → exchange secretion **0.59**, same posterior, same panel.
+Uptake is presence plus a transporter and a catabolic route; secretion is presence plus a whole
+flux distribution and its direction. **Accuracy decays monotonically with distance from the
+fitted quantity.** Uptake beats the CarveMe draft on all three of accuracy, sensitivity and
+specificity (+0.16 each), so the block-`c` win was not a property of enzyme assays. The
+growth-benefit probe ranks identically (0.713) and cannot be thresholded — mean P 0.19 against
+0.05 on a rich medium — so **the probe choice moves calibration and not ranking**.
+
+**Urease traced, and it explains the whole positive-direction asymmetry** (`prevalence_prior.py`,
+no solves). Two mechanisms:
+
+1. **A prevalence prior overrides absence of evidence.** With no DIAMOND hit and no Pfam the
+   posterior should fall back to a base rate, and for reactions with ≤20 genes in the reference
+   GPR set it does (mean P 0.110, observed 0.143). It instead tracks reference prevalence:
+   101–400 genes → P 0.342 at an observed 0.000; >400 → 0.346 at 0.105. **R_UREA has 574 genes
+   over 164 reference models, the 97.5th percentile**, hence 0.38–0.55 on 13 organisms with no
+   evidence at all. The other >400 reactions are `R_ALKP`, `R_LACZ`, `R_GALS3`, `R_BGLA` — so
+   urease, the saturated alkaline-phosphatase assay and the saturated glucose/sucrose/mannose
+   columns are **one mechanism with three symptoms**.
+2. **Twilight-zone homology is priced like real homology.** A DIAMOND hit at ≤30% identity —
+   **2887 calls in this panel** — carries median p_cur 0.768 against 0.987 at >90%, while
+   precision against observed activity runs **0.000 (n=4) to 0.852 (n=27)**. P is nearly flat
+   where precision spans the whole range. This is the most likely single cause of "reliable when
+   it says no, unreliable when it says yes", and it is a **one-parameter fix**: make the DIAMOND
+   channel's contribution depend on identity rather than on hit/no-hit.
+
+The three *Bacteroides* urease calls (93–98% identity, 573–598 bits) are a separate case and may
+not be errors: the reference set asserts urease for nine *Bacteroides*/*Parabacteroides* models
+**including *B. ureolyticus***. A Europe PMC pass found no paper addressing urease in
+*B. fragilis*, *B. thetaiotaomicron* or *B. uniformis* either way. The limit stands: no posterior
+over a reference set can tell a correct reference GPR from a wrong one.
+
+Refuted on the way: a GPR gene-count artefact inflating urease's prevalence (*M. populi*'s 483
+urease rows are gene × protein pairs — 20 unique genes, a plausible operon plus paralogues).
+
+Scripts (`compare/`): `carbon_score.py`, `carbon_report.py`, `prevalence_prior.py`.
+
+**Usefulness:**
+- **A (construction):** the first defect in this thread with a concrete one-parameter fix —
+  identity-weighted DIAMOND evidence. Exposure is 2887 calls at ≤30% identity in 22 genomes.
+- **A:** the prevalence prior is the second, and it is the reason "can make" claims are
+  unreliable; it also retires three separate "high in both classes" observations as one artefact.
+- **A x B:** the presence → uptake → secretion curve prices the composition directly (0.90 →
+  0.73 → 0.59), so effort spent on the FBA composition has a measured payoff ceiling.
+- **Upstream:** five more universe gaps (glycogen, inulin, pullulan, starch, tagatose). Every
+  known gap is now one class — extracellular glycan foraging, which is what *Bacteroides* are
+  selected for.
+- **Method:** read a data column's own `direction` field before choosing a probe; and a
+  suspicious call is traceable to its features in minutes with no solves, which is cheaper than
+  any amount of reasoning about it.
+- **Gap:** the two fixes are identified and unimplemented. The *Bacteroides* urease question
+  needs a genome check for `ureDEFG` and nickel transport, not more literature search.
