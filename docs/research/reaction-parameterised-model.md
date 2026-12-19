@@ -2847,3 +2847,62 @@ Scripts (`compare/`): `carbon_score.py`, `carbon_report.py`, `prevalence_prior.p
   any amount of reasoning about it.
 - **Gap:** the two fixes are identified and unimplemented. The *Bacteroides* urease question
   needs a genome check for `ureDEFG` and nickel transport, not more literature search.
+
+### 2026-12-19 — Asked to implement the two fixes; the training data refuted both
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "The two fixes are
+refuted". The precondition check should have been the first thing run last turn and was not:
+**what does `prior22`'s own training data say?** It is fitted on the 8 curated genomes with the
+label *"is this reaction in the curated GEM"*, n = 50 832, and against that target both proposed
+defects are correct behaviour:
+
+| training behaviour | true rate | the panel's phenotype rate |
+| --- | --- | --- |
+| no evidence, reaction **common** in reference (>300 genes) | **0.398** | 0.105 |
+| DIAMOND hit at **≤30% identity** | **0.695** | precision 0.000 (n=4) |
+
+So the posterior is **well fitted and mis-read**. It estimates P(reaction ∈ a curated
+reconstruction of this genome); it was scored as P(phenotype). Changing the prior to close that
+gap would have been tuning on the validation set, so **neither fix was implemented** and last
+turn's "one-parameter fix identified" is withdrawn. Caveat that cuts the other way and is not
+resolvable here: the curated GEMs' own GPRs came from homology search, so the 0.695 is partly
+circular — which weakens the training number without rescuing the fix.
+
+**What was implemented is a target recalibration, and only its per-task form survives**
+(`compare/phenotype_calibrate.py`, 475 pooled validation cells; AUC is invariant under a monotone
+map, so Brier / log-loss / calibration gap are the measures).
+
+| | Brier | log-loss | \|mean P − rate\| | acc @0.5 |
+| --- | --- | --- | --- | --- |
+| as shipped | 0.231 | 0.839 | 0.136 | 0.673 |
+| **per-task shift, 1 parameter, held out by item** | **0.211** | **0.762** | **0.000** | **0.700** |
+| per-task shift + slope | 0.302 | 3.596 | 0.198 | 0.685 |
+| global shift, fitted on the other blocks | 0.245 | 0.906 | 0.179 | 0.679 |
+
+**A global recalibration is worse than shipping it raw, because the blocks need opposite
+shifts**: exchange under-predicts (mean P 0.354 against an observed 0.451 — a whole flux route
+has to work out) while the presence-like tasks over-predict (0.542 and 0.529 against 0.347 and
+0.414). **The sign of the target mismatch is task-dependent**, which is a stronger and more
+useful statement than the mismatch itself. Two parameters overfit at this n (log-loss 0.50 on
+enzyme against 4.23 on carbon).
+
+This separates cleanly from the previous entry's result. The AUC curve — presence 0.90, uptake
+0.73, secretion 0.59 — is about **ranking** and is a real composition effect. This is about
+**level**, and it is task-signed rather than monotone. Different failures, different remedies,
+and conflating them is what produced the refuted prescription.
+
+**Usefulness:**
+- **A (construction):** the operational rule, now measured — report the posterior as
+  P(reaction present) uncalibrated, or fit a one-parameter shift against the labels of the
+  specific task. Never globally; never a slope at this n.
+- **A:** three candidate fixes refuted in one pass, two of them before any code changed, by
+  reading the training data rather than the validation data. The prior needs no repair.
+- **Method (the durable one):** before "fixing" a calibration, check the model's own training
+  target. A number that looks miscalibrated against a new label set may be correctly calibrated
+  against the one it was fitted on, in which case the fix is a relabelling problem and changing
+  the model is fitting to the test set.
+- **By-product:** a pooled 475-cell validation table and a cross-task calibration harness that
+  will refute the next such proposal in seconds.
+- **Gap:** the circularity of the training label (curated GPRs came from homology search) is
+  unquantified and would need a GEM whose reactions were assigned without sequence evidence.
+  The 6 open disagreements and the shuffled-annotation null are untouched.

@@ -22,6 +22,92 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## The two fixes are refuted, and the posterior was never miscalibrated — 2026-12-19
+
+Asked to implement them. The precondition check — what does the model's **own training data**
+say — refutes both, and it should have been the first thing run.
+
+`prior22.py` fits on the 8 curated genomes with the label **"is this reaction in the curated
+GEM"**, n = 50 832. Against *that* target:
+
+| training behaviour | true rate |
+| --- | --- |
+| no evidence at all (no DIAMOND hit, no Pfam) | 0.161 |
+| ...of those, reaction rare in reference (≤30 genes) | 0.160 |
+| ...of those, reaction **common** (>300 genes) | **0.398** |
+| DIAMOND hit at **≤30% identity** | **0.695** |
+| DIAMOND hit at >70% identity | 0.950 |
+
+**Both "defects" are correct behaviour.** A widespread reaction with no evidence really is in the
+curated GEM 40% of the time, and a 30%-identity hit really does predict membership at 0.70. The
+posterior giving 0.346 and 0.768 for those cases is **well fitted**. The panel's 0.105 and 0.000
+are a **target mismatch**, not a calibration error: the training label is *reaction membership in
+a curated reconstruction*, the panel label is *a measured phenotype*, and a curated GEM carries
+reactions for network and biomass reasons that the organism does not display.
+
+**So implementing either fix would have been tuning the prior on the validation set.** Neither is
+implemented, and the previous turn's "one-parameter fix identified" is withdrawn. (One caveat
+that cuts the other way and cannot be resolved here: the curated GEMs' own gene–reaction
+assignments came from homology search, so "≤30% identity predicts membership at 0.70" is
+partly circular — the label is not independent of the feature. That weakens the *training*
+number without rescuing the proposed fix.)
+
+### What was implemented instead, and what survived
+
+A monotone recalibration from one target to the other — the move `cfs.surrogate.calibrate`
+already makes for Head A. `compare/phenotype_calibrate.py`, over all 475 scored validation cells.
+**AUC is invariant under a monotone map and cannot score this**; read Brier, log-loss and the
+calibration gap.
+
+| | n | observed rate | mean P |
+| --- | --- | --- | --- |
+| block `a` exchange | 162 | 0.451 | **0.354** — *under*-predicts |
+| blocks `b`+`d` carbon | 173 | 0.347 | **0.542** — over-predicts |
+| block `c` enzyme | 140 | 0.414 | **0.529** — over-predicts |
+
+**1. A global recalibration fails, because the blocks need opposite shifts.** Fitted on two
+blocks and tested on the third, pooled: Brier 0.231 → **0.245**, log-loss 0.839 → **0.906**,
+gap 0.136 → **0.179** — worse than shipping it raw. The exchange task under-predicts (a whole
+flux route has to work out) while the presence-like tasks over-predict (prevalence prior plus
+homology transfer), so no monotone map serves both. **The sign of the target mismatch is
+task-dependent**, which is a stronger statement than the mismatch itself.
+
+**2. A per-task one-parameter shift works**, holding out the whole metabolite or assay so no cell
+is scored on a map fitted to it:
+
+| | Brier | log-loss | \|mean P − rate\| | accuracy @0.5 |
+| --- | --- | --- | --- | --- |
+| as shipped | 0.231 | 0.839 | 0.136 | 0.673 |
+| **per-task shift (1 parameter)** | **0.211** | **0.762** | **0.000** | **0.700** |
+| per-task shift + slope (2 parameters) | 0.302 | 3.596 | 0.198 | 0.685 |
+| global shift, fitted on other blocks | 0.245 | 0.906 | 0.179 | 0.679 |
+
+It improves every block individually (Brier 0.288 → 0.280, 0.225 → 0.189, 0.180 → 0.165) and
+adds 2.7 accuracy points. **Two parameters overfit at this n** — log-loss 0.50 on the enzyme
+block and 4.23 on carbon, a fivefold spread — so the slope term is refuted alongside the rest.
+
+### What this means
+
+**The posterior is not miscalibrated; it answers a different question.** It estimates
+P(reaction ∈ a curated reconstruction of this genome), which is what it was fitted on and what
+it is good at. Reading it as P(phenotype) is the error, and the error's *direction* depends on
+how far the phenotype sits from reaction membership — over-predicting for presence-like
+observables, under-predicting for ones that need a flux route.
+
+That is a second, independent route to [[score-the-posterior-s-own-quantity]], and it separates
+cleanly from the discrimination result: the AUC curve (presence 0.90 → uptake 0.73 → secretion
+0.59) is about **ranking** and is a genuine composition effect; this is about **level**, and it is
+task-signed rather than monotone. The two are different failures with different remedies.
+
+**Practical rule, now measured: report the posterior as P(reaction present) with no calibration,
+or fit a one-parameter shift per task against that task's own labels. Never calibrate globally,
+and never fit a slope at this sample size.**
+
+Three candidate fixes refuted in one pass, two of them before any code was changed, by reading
+the training data instead of the validation data. The useful by-product is the pooled
+475-cell validation table and a cross-task harness that will refute the next such proposal in
+seconds.
+
 ## What is left to compare, and the answer is "almost nothing" — 2026-12-19
 
 Asked directly: is there a list of disagreements to resolve, or are more comparisons needed?
@@ -47,24 +133,24 @@ All 29 enzyme-block disagreements:
 
 | cause | n | status |
 | --- | --- | --- |
-| FP, weak homology ≤40% identity | 8 | **known defect, one-parameter fix identified** |
+| FP, weak homology ≤40% identity | 8 | correct for GEM membership, wrong as phenotype |
 | FN, no sequence hit, reaction rare in reference (≤30 genes) | 8 | reference coverage — the search had nothing to find |
 | FP, unexplained, 40–70% identity | 6 | **genuinely open** |
 | FP, strong hit >70% identity | 4 | reference GPR correctness — unresolvable from inside |
 | FN, no sequence hit, reaction common in reference | 2 | search sensitivity, not coverage |
-| FP, prevalence prior with no evidence at all | 1 | **known defect** |
+| FP, prevalence prior with no evidence at all | 1 | same — correct for its own target |
 
-So **9 of 29 are already explained by the two known defects, 10 more are the reference set's
-composition, and 6 are open.** More comparisons would add n to a conclusion already reached;
+So **9 of 29 are the target mismatch, 10 more are the reference set's composition, and 6 are
+open.** More comparisons would add n to a conclusion already reached;
 resolving disagreements one at a time would mostly re-derive the same bias.
 
 ### What to do instead, in order
 
-1. **Implement the two identified fixes and re-score.** Identity-weighted DIAMOND evidence, and
-   a prior that does not let reference prevalence stand in for a base rate. Both are small, both
-   have a ready test harness (three blocks, 450-odd scored cells, three scripts), and the
-   re-score is minutes. **This is the only item that changes the method rather than describing
-   it.** Nothing else on this list should be done first.
+1. ~~**Implement the two identified fixes and re-score.**~~ **DONE AND REFUTED — see the
+   section above.** Both behaviours are correct against the model's own training target, so
+   changing either would have been tuning the prior on the validation set. What replaced them:
+   a per-task one-parameter recalibration, which is implemented and validated; a global one is
+   refuted because the blocks need opposite shifts.
 2. **The six open cells, which is the whole useful disagreement list.** `6PGALSZ` on
    *C. aerofaciens* (P 0.65, 57.9% id, **1 reference gene**), `ALKP` on *C. perfringens* (P 0.98,
    **100.0% id**) and on *C. aerofaciens* (0.94, 51.4%), `LACZ` on *C. perfringens* (0.74, 42.1%),
@@ -89,9 +175,11 @@ resolving disagreements one at a time would mostly re-derive the same bias.
    matches the medium exactly.
 
 **What this says about the method, which is what was asked:** the comparison framework has done
-its job — it localised the defect to two calibration channels and one reference-composition bias,
-with a 29-row triage and a measured error-direction flip. Its remaining weakness is **no null
-model** (item 4) and small per-cell n. Neither is fixed by more literature.
+its job — it localised the gap and then, when asked to fix it, refuted its own prescription by
+checking the training data. **Revised reading: there is no calibration defect to fix**; there is
+a target mismatch whose sign depends on the task, plus a reference-composition bias that is
+correct behaviour for the target the model was fitted on. The framework's remaining weakness is
+**no null model** (item 4) and small per-cell n. Neither is fixed by more literature.
 
 ## Carbon-source use (blocks b + d): AUC 0.73, between the other two — 2026-12-19
 
@@ -199,8 +287,10 @@ reactions with ≤20 genes in the reference GPR set, mean P **0.110** against an
 | > 400 | 19 | 0.105 | **0.346** |
 
 **R_UREA has 574 genes across 164 reference models — the 97.5th percentile of all reactions.**
-So a widespread reaction with zero evidence in *this* genome lands near 0.35–0.45 where the base
-rate is ~0.10, and that is most of urease's 13 organisms. The other reactions in the >400 band
+So a widespread reaction with zero evidence in *this* genome lands near 0.35–0.45 where the
+*phenotype* base rate is ~0.10, and that is most of urease's 13 organisms. **The training data
+says 0.398 for that band**, so this too is the posterior correctly reporting GEM membership and
+being read as a phenotype. The other reactions in the >400 band
 are `R_ALKP`, `R_LACZ`, `R_GALS3` and `R_BGLA` — **the saturated assays from the block `c`
 table and the saturated sugars from the carbon table are the same reactions**, so one mechanism
 explains three separate "high in both classes" observations. *(The obvious suspect, a GPR
@@ -222,9 +312,10 @@ A 27% identity hit is twilight-zone — no evidence of shared function — and i
 **0.77**, which is where urease's *F. nucleatum*, *C. aerofaciens* and *C. saccharolyticum*
 calls come from. The validation n in the weak bands is small (4 and 12 cells) and cannot carry
 the claim alone; **the exposure is what matters — 2887 reaction calls in the panel sit at ≤30%
-identity with median P 0.77.** This is the most likely single cause of the "reliable when it
-says no, unreliable when it says yes" asymmetry, and it is a one-parameter fix: make the
-DIAMOND channel's contribution depend on identity rather than on hit/no-hit.
+identity with median P 0.77.** ~~a one-parameter fix: make the DIAMOND channel depend on
+identity.~~ **REFUTED the same day** — in the model's own training data a ≤30% identity hit
+predicts curated-GEM membership at a true rate of **0.695**, so the channel is correctly fitted
+and only mis-*read*. See "The two fixes are refuted" above.
 
 **3. The three *Bacteroides* are a different problem and may not be an error at all.** 93–98%
 identity, 573–598 bits — the gene really is there. The reference set contains nine
