@@ -89,6 +89,8 @@ Update an entry when a result moves it; never delete one, retract it.
 | **Probability annotation + D2 completion LP as a reconstruction arm** (`compare/build_prob.py`) | four-way comparison | A, C | **promising** | 2026-12-18: 22 genomes in minutes, posterior threshold + one prior-weighted completion LP, no unitless scores; ~50% more reactions than CarveMe's parsimony MILP (median 2,051 vs 1,384), Jaccard 0.44. Gaps: no GPRs attached, threshold unvalidated, CarveMe-GutMicrobes arm still running |
 | **M. smithii: both pipelines omit methanogenesis while Pfam sees it whole** | four-way comparison | A | **usable as knowledge** | 2026-12-18: 28 methanogenesis reactions, 0 with DIAMOND support, all Pfam-class `nofam`; CarveMe 1.6.6 keeps 7 and no MCR, the probability arm none. Pfam finds the complete MCR and Mtr complexes. Cause: `R_MCR` has a GPR in 1 of 650 reference models, below the ladder's 5-member threshold, so the family-to-reaction map — not Pfam — is the bottleneck |
 | **Pfam as a divergent-variant detector** (`pfam_evidence/distant.py`) | the idea's motivation | A | **refuted** | 2026-12-18: helps most where homology already works (+0.031 AUROC above 70% identity), nothing where there is none (+0.0007), harmful below 30% (-0.056). Interaction terms straddle zero (`call_far` -0.35 [-2.54, +1.72]). Closes 5.2% of the no-homology recall gap, at 0.76 precision — a ~43-reaction-per-genome gap-fill shortlist, not a prior |
+| **Archaeal labels on the reference side** (`pfam_evidence/ref_side.py`, `UNIV`) | the MCR blind spot | A | **usable** | 2026-12-19: reference training filtered the GPR table to the bacterial universe, deleting 353 archaea-only reactions (266 with a GPR, 28,817 gene rows) — `R_MCR` had 0 pure pairs at any n, so the previously recorded "below the 5-member threshold" mechanism is retracted. Fixed: candidates 6,001 -> 6,354, `R_MCR` 0 -> 8 pure pairs on the right families, ladder precision unchanged (0.797). Accuracy effect on the bacterial benchmark is nil by construction |
+| **Beta-Binomial family-to-reaction gate** (`pfam_evidence/prior_fit.py`, `pure()`) | replacing `NMIN` | A | **usable** | 2026-12-19: `NMIN=5` discarded 73.5% of pure (family, reaction) pairs and 1,208 reactions entirely, every one of them **unanimous** — it gated on curation depth, not evidence. Replaced by a posterior under an empirical-Bayes Beta(0.1065, 0.6933) fitted on families with n>=20. Both fixes: AUROC 0.8772 -> 0.8788, gene-less AP 0.4914 -> 0.4973, ECE 0.0217 -> 0.0195, and Pfam's margin over the no-Pfam control on gene-less rows +0.020 AP. `pf_lnfam` +0.212 [+0.044, +0.395] — the model learns the discount `NMIN` asserted. Gaps: `PMIN` picked on the precision/recall frontier, not downstream AUROC; MCR (n=1-2) still correctly uncalled |
 | **No-homology Pfam shortlist (gap-fill candidates)** (`pfam_evidence/unlabelled.py`) | by-product of the refutation | A, B | **promising** | 2026-12-18: ~43 reactions per genome with no homology support, scored precision 0.76 against curated models; the disputed calls are 82% enzyme, half present in >=4 of 7 other curated models, and fit the target network better than random, so true precision is plausibly 0.85-0.9. Recall of the gap stays 5-7%. Gap: needs non-curated evidence (TnSeq, Biolog) to settle |
 
 **Joins that would matter most** (A x B and A x C first tried 2026-12-18, see log): network posterior samples (A)
@@ -2247,3 +2249,481 @@ Scripts: `compare/{build_prob,annotate22,prior22,fourway}.py`, `compare/fourway_
 - **Method:** verify a pathway by its cofactors, not by reaction-id keywords. The keyword pass
   returned 77 "methanogenesis-like" reactions that were aminopeptidases and methylthioribose
   isomerase, and would have reported the pathway present.
+
+### 2026-12-19 — The MCR threshold, revisited: the recorded mechanism was wrong, and two fixes
+
+The previous entry recorded that `R_MCR` "has a GPR in 1 of the 650 reference models (iAF692, 3
+genes) ... needs >= 5 members for a call, so **MCR is permanently below the threshold**". That
+mechanism is **retracted**. Measured (`pfam_evidence/nmin.py`, no solves): `R_MCR` had **0 pure
+(family, reaction) pairs at any `n`, including n=1** — it never reached the member threshold,
+because it was deleted from the label set before any family was counted.
+
+**Defect 1 — the reference side trained on one domain of life.** `ref_side.py` filtered the GPR
+table to `universe_bacteria.txt`. `R_MCR` and `R_MCMMT` are archaea-only, so `isin(uni)` removed
+them outright. `R_MCMMT` has **54 GPR rows** — ample at any threshold — and was removed for the
+same reason. Scale: **353 archaea-only reactions, 266 carrying a GPR, 28,817 gene rows**, all
+invisible to reference-side training. Fixed: `UNIV` env var, default `bacteria+archaea`.
+
+**Defect 2 — `NMIN` gated on curation depth and called it evidence.** `pure()` emitted a
+reaction when `k/n >= TAU` and `n >= NMIN = 5`. Measured over clan/pf/arch:
+
+| | clan | pf | arch | total |
+| --- | --- | --- | --- | --- |
+| pure pairs kept (n >= 5) | 185 | 866 | 1673 | 2,724 |
+| **suppressed by `NMIN`** | 505 | 1298 | 5747 | **7,550** |
+
+**73.5% of pure pairs discarded, and 1,208 reactions unreachable at any `TAU`.** The decisive
+number: every suppressed pair has purity **exactly 1.0** (mean 1.0, min 1.0, at every n from 1
+to 4). `TAU` already removes mixed families; `NMIN` was removing **unanimous** ones. Three
+failures: a hard zero stands in for a wide interval, so a 3/3 family is reported identically to
+no evidence at all; "the family is mixed" and "I have seen three proteins" collapse onto one
+output; and **`n` counts proteins in the reference GPR table, which is curation depth, not
+biology** — MCR's n is 3 because BiGG holds one methanogen, not because the enzyme is doubtful.
+The bias is systematic and falls on the under-curated lineages. Telling detail: `TAU` was made
+sweepable and swept 0.7-1.0; **`NMIN` was hard-coded and never varied once.**
+
+**Fix 2: a Beta-Binomial posterior, prior estimated not asserted.** Moment-matched on families
+with n >= 20, where `k/n` is well measured: **Beta(0.1065, 0.6933)**, prior mean 0.1331, matching
+the pooled share (`prior_fit.py`). A unanimous family's posterior share is 0.615 / 0.752 /
+**0.818** / 0.856 / 0.881 at n = 1..5 and 0.967 at n = 20 — so the old cliff sat between n=4
+(0.856) and n=5 (0.881), **0.025 of posterior deciding whether a reaction could exist.** The
+posterior mean and `log n` of the calling family now go downstream as features.
+
+**Effect of fix 1 alone — a null on accuracy, and a prerequisite.** On the **same 48,008 rows**
+(the baseline's own reaction set): AUROC all 0.8772 -> **0.8775**, gene-less 0.7363 -> **0.7383**,
+AP gene-less 0.4914 -> **0.4932**, ladder precision **0.797 -> 0.797**. The unrestricted numbers
+read far better — AUROC 0.8820, ECE 0.0217 -> 0.0202 — and that is an artefact: **all 2,824 added
+rows are `true=False`**, archaea-only reactions scored against eight bacterial benchmark genomes,
+so prevalence falls 0.3495 -> 0.3301 and AUROC rises for free. Same trap as the retracted
+0.76-vs-0.16 headline. What it bought: candidates 6,001 -> 6,354, labelled proteins 58,484 ->
+59,943, and **`R_MCR` from 0 pure pairs to 8** — on the right families (PF02745/PF02249 MCR alpha,
+PF02241/PF02783 beta, PF02240 gamma) — at precision unchanged to three decimals.
+
+**Effect of fix 2 — `NMIN` was a point on a frontier it could not see.** Genus-held-out,
+coarse-first:
+
+| gate | called | precision | recall |
+| --- | --- | --- | --- |
+| `PMIN` 0.60 | 0.817 | 0.614 | 0.464 |
+| 0.70 | 0.682 | 0.699 | 0.422 |
+| 0.75 | 0.649 | 0.725 | 0.409 |
+| **0.80 (shipped)** | 0.573 | 0.764 | 0.374 |
+| 0.85 | 0.505 | 0.780 | 0.302 |
+| 0.90 | 0.398 | 0.832 | 0.233 |
+| **old `NMIN` = 5** | 0.466 | 0.797 | 0.307 |
+
+The old gate lies roughly *on* this curve near `PMIN` ~ 0.86. **Replacing it buys no accuracy by
+itself — it buys a sweepable knob and a continuous feature the model can price.**
+
+**Both fixes, on the fixed ruler:** AUROC all 0.8772 -> **0.8788**, gene-less 0.7363 ->
+**0.7397**, AP all 0.8518 -> **0.8532**, AP gene-less 0.4914 -> **0.4973**; ECE 0.0217 ->
+**0.0195**, slope 0.962, monotone. Small, positive on every metric, calibration intact. The
+meaningful one is **Pfam's margin over the no-Pfam control on gene-less rows: AP 0.4914 vs
+0.4750 before, 0.4959 vs 0.4759 after, i.e. +0.020** — in the regime the channel exists for.
+
+**The fitted effects confirm the diagnosis.** `pf_lnfam` **+0.212 [+0.044, +0.395], P(>0) =
+0.995** — the model learns the family-size discount `NMIN` asserted. `pf_post` is +0.785 with a
+CrI straddling zero [-1.687, +3.036], because thresholding at 0.8 leaves it only the 0.8-1.0
+range: **the evidence in a thin family is carried by how many members it has, not by the share.**
+
+**MCR is still not called, and that is the correct answer.** `R_MCMMT` (PF12176, n=3, posterior
+0.818) is now called; `R_MCR`'s families are n=1-2 (posterior 0.61-0.75) and are not. `PMIN`
+0.75 would admit its n=2 clan call at ladder precision 0.764 -> 0.725 — **not done**, because
+tuning a global threshold until one test case passes is the original error with its sign
+flipped. The posterior is behaving correctly: the reference set genuinely holds one to three MCR
+proteins, and **no recalibration of a reference-derived gate manufactures evidence that is not
+in it.** This is the gap the curated family-to-reaction map (KO / EC / Rhea) is for.
+
+**Transferable rule: a minimum-sample gate is a refusal to answer standing in for a posterior.**
+It is defensible only when the count it gates on measures evidence. Here `n` measured how many
+reference models happened to include the clade, and the gate silently converted that into a
+biological claim. Check what a filter's count actually measures before trusting its output.
+
+Scripts (`pfam_evidence/`): `nmin.py`, `prior_fit.py`, `ref_side.py` (`UNIV`, `GATE`, `PMIN`),
+`hier.py`. Baselines kept as `*.baseline.*`, arms as `hier_svi.fix{1,2}.json`.
+
+**Usefulness:**
+- **A:** the reference-side label set covers archaea for the first time — 353 reactions, 266 with
+  GPR evidence. Required for any archaeal draft, and free of accuracy cost.
+- **A:** the family-to-reaction call is now a probability with a measured prior instead of a
+  pass/fail, so it composes with the other evidence channels rather than pre-empting them.
+- **Method (the durable one):** two retractions in one pass, both from a filter whose count was
+  not measuring what its name implied. The population-change trap caught itself a second time —
+  quote metrics on a fixed row set, always.
+- **Gap:** MCR still needs an evidence source independent of reference GPRs; `PMIN` is chosen on
+  one frontier and not yet by downstream AUROC.
+
+### 2026-12-19 — The curated family-to-reaction channel: Pfam -> EC -> reaction, and MCR appears
+
+The previous entry closed with "MCR needs an evidence source independent of reference GPRs".
+Built (`pfam_evidence/curated_map.py`, `curated_eval.py`). Downloads: Swiss-Prot reviewed
+Pfam/EC (279,887 entries), MetaNetX 4.4 `reac_xref` + `reac_prop`, Rhea `rhea2ec` /
+`rhea2kegg_reaction`, KEGG `link/reaction/ko` + `list/ko`.
+
+**Stage 1, P(EC | Pfam family), is the strong half.** Swiss-Prot counts under the same
+empirical-Bayes estimator as the reference gate: prior **Beta(0.1031, 0.4029)** from 12,042
+pairs at n >= 20, 6,905 families, 17,029 (family, EC) pairs. For methyl-CoM reductase it gives
+**PF02745 / PF02249 at 0.970 and PF02783 / PF02241 / PF02240 at 0.965, on 11-13 entries each**
+— against n = 1-3 in the reference GPR table. The independent source has an order of magnitude
+more evidence for exactly the reaction the reference set is blind to. It also behaves sensibly
+where a family is promiscuous: PF00107 (ADH zinc-binding) scores 0.247 for EC 1.1.1.1 across
+691 entries, which is honest rather than a failure.
+
+**Stage 2 is where the identifier graph turns out to be broken, and that is a finding.**
+MetaNetX 4.4 splits one chemistry across three MNXR ids: **MNXR108956** (EC 2.8.4.1, RHEA
+12532-5, KEGG R04541, MetaCyc, seed rxn03127), **MNXR145558** (`biggR:MCR`) and **MNXR145559**
+(seed rxn10569). They differ in one or two metabolites — protonation and heterodisulfide
+variants. BiGG's own `R_MCR` xref points at **MNXR101423, which does not exist in 4.4**. So a
+single-namespace lookup returns nothing, which is why an earlier probe here recorded "KEGG
+R04541 maps to no BiGG reaction". **An identifier join is not a lookup; it needs several routes
+and a chemistry fallback.**
+
+Implemented as routes counted (`rhea`, `rhea2kegg`, `ko2kegg`, direct BiGG xref) plus an
+equation-similarity hop at MetaNetX metabolite level. Two details were load-bearing:
+**rarity weighting** — plain Jaccard is swamped by cofactors, since two unrelated 4-metabolite
+reactions sharing water and a proton already score 0.33, exactly what MCR scores against its own
+counterpart; IDF from the measured document frequency fixes it — and **one transitive hop**,
+because the splits chain (108956 -0.57- 145559 -0.59- 145558) where the direct link is 0.31.
+Path similarity is the product, so longer paths are penalised without asserting a cut-off. An
+exact inverted index over metabolites makes it ~1 s per EC.
+
+**Validation on the 8 curated genomes** (no holdout needed: Swiss-Prot and the identifier
+databases are independent of the models being predicted). 44,007 (genome, reaction) calls over
+5,623 reactions, and **the provenance hierarchy is real and measured**:
+
+| route | n | precision | AP |
+| --- | --- | --- | --- |
+| **direct identifier xref** | 5,463 | **0.595** | 0.633 |
+| chemistry route only | 38,544 | 0.311 | 0.351 |
+| base rate | — | 0.347 | — |
+
+**As a channel in the hierarchical fit it is null on this benchmark** — fixed ruler (48,008
+rows) AUROC 0.8788 -> **0.8790**, gene-less AP 0.4973 -> **0.5000** — for the third time with
+the same bound: on 8 well-curated bacteria, homology already explains nearly everything. The
+fitted effects are the useful part:
+
+| feature | log-odds, 95% CrI | P(>0) |
+| --- | --- | --- |
+| `cur_sim` (equation match) | **+0.882 [+0.404, +1.361]** | 1.00 |
+| `cur_lroutes` (routes agreeing) | **+0.605 [+0.245, +1.004]** | 0.998 |
+| `cur_direct` (a direct xref exists) | -0.276 [-0.806, +0.215] | 0.12 |
+| `cur_call` (a call exists at all) | -0.054 [-0.205, +0.114] | 0.25 |
+
+**How well the chemistry matches and how many independent routes agree carry real signal; the
+bare existence of a curated call carries none,** and `cur_direct` adds nothing once similarity
+is in the model. So provenance should enter as continuous agreement, not as discrete tiers — the
+tiering above is a description of the data, not a design to hard-code.
+
+**The test case it was built for passes.** On *M. smithii*, 1,565 Pfam families give 3,649
+curated calls into the archaeal universe, and **25 of the 28 methanogenesis reactions are
+proposed, `R_MCR` among them** (score 0.324, via PF02249 / EC 2.8.4.1 on the chemistry route;
+`R_MCMMT` scores 0.732 on a direct xref). Both CarveMe pipelines omit MCR entirely and the
+learned ladder cannot reach it at any threshold.
+
+**Read the scores as candidates, not as calls.** 0.32 is low, and the chemistry route's measured
+precision is 0.311 — barely above the 0.347 base rate. The right consumer is a posterior over
+networks under a phenotype constraint ("this organism makes methane"), not a P >= 0.5 cut: a
+threshold deletes exactly the evidence that recovers the organism.
+
+**Operational note, costly twice:** two jobs died with zero output and no traceback. The box has
+24 GB and was down to ~137 MB free with the 66 MB MetaNetX tables, jax and a carve MILP resident
+at once. **An empty log plus a vanished process is OOM, not a crash** — the same class as the
+"a background job is not dead because it stopped printing" rule already on file.
+
+Scripts: `pfam_evidence/{curated_map,curated_eval}.py`, `curated_calls.tsv.gz`,
+`curated_eval.json`, `hier_svi.fix3.json`.
+
+**Usefulness:**
+- **A (the one that matters):** a reaction-proposal channel that does not inherit the reference
+  set's taxonomic bias. It recovers the defining pathway of a panel member that both production
+  pipelines omit — the end goal's annotation-uncertainty clause, on a real failure.
+- **A:** `P(EC | family)` from Swiss-Prot is reusable on its own: 6,905 families with calibrated
+  EC posteriors, independent of any GEM.
+- **Method:** identifier databases disagree with themselves. Route count and chemistry
+  similarity are measurable and worth fitting; a namespace join on its own is not trustworthy.
+- **Gap:** precision on the chemistry route is near the base rate, so this needs the phenotype
+  constraint to be useful; and it is validated on bacteria while its value is on archaea.
+
+### 2026-12-19 — D2 screen: each 20HM member against M. smithii, with methane required
+
+*M. smithii*'s P >= 0.5 draft **grows but cannot make methane** (max `EX_ch4_e` = 0 in all three
+probability arms) even though `MCR` is now in it: MCR has no substrate, because the other 25
+pathway reactions sit below threshold. A threshold deletes exactly the evidence that defines the
+organism, which is what D2 plus a phenotype constraint is for.
+
+**Phenotype completion.** `EX_ch4_e >= 0.1` and growth `>= 0.1` as constraints, excluded
+universe reactions opened at log-odds-against: **51 reactions added, max CH4 305.7, growth
+16.959 -> 16.958** — methane costs essentially nothing once the pathway closes. `HDR`
+(heterodisulfide reductase, p = 0.391) and `MEOHtex` are in the completion.
+
+**The route is wrong for the organism, and that changes the screen.** Left free, the completion
+takes the cheapest route by prior, which is **methylotrophic** (methanol -> MCMMT -> MCR -> HDR)
+— valid chemistry, wrong organism: *M. smithii* is hydrogenotrophic. Blocking the methyl donors
+and re-completing still routes through an internally-made methanol and **secretes** CO2 rather
+than fixing it, so the true Wolfe cycle is not reachable from this universe at these priors.
+What it does require absolutely is **H2** (blocking H2 uptake gives CH4 = 0), which is the real
+syntrophic currency, so the screen is meaningful on that axis even with the route imperfect.
+**Check which route a phenotype completion picked before reading any interaction off it.**
+
+**Demand, by D2 dual.** On an inorganic medium *M. smithii* makes no methane; opening uptake
+bounds at a cost and minimising gives **methanol and H2, 0.1 each, dual +1.0000 on both** — both
+strictly required, nothing else.
+
+**Supply.** Maximising each member's secretion subject to growth >= 0.1 of its own maximum:
+**7 of 21 can secrete methanol** (to 1000), **0 of 21 can secrete H2**.
+
+**The interaction, priced in annotation uncertainty.** D2 applied to the supplier: open each
+member's excluded reactions at log-odds-against, require it to secrete the metabolite while
+growing, and report the cost **over and above the cost of growing alone**. Ranked by total:
+
+| member | methanol | H2 | total | H2 rests on |
+| --- | --- | --- | --- | --- |
+| CP001820.1 | **0.000** | 0.178 | **0.178** | `HADPCOADH` (0.14) |
+| CP002109.1 | **0.000** | 0.185 | 0.185 | `H2tex` (0.37); `HADPCOADH` (0.21) |
+| CP027002.1 | 0.000 | 0.206 | 0.206 | `H2tex` (0.34); `HADPCOADH` (0.19) |
+| CP070062.1 | 0.003 | 0.217 | 0.220 | `H2tex` (0.33); `HADPCOADH` (0.19) |
+| ABFX02 | 0.000 | 0.221 | 0.221 | `H2tex` (0.33); `HADPCOADH` (0.18) |
+| GCA_000164675.2 (worst) | 0.237 | 0.290 | 0.527 | — |
+
+**The whole canonical syntrophy rests on one or two poorly-supported reactions.** For every
+member the H2 handover needs only `HADPCOADH` (3-hydroxyadipyl-CoA dehydrogenase, posterior
+**0.14-0.21**) plus H2 transport `H2tex` (0.33-0.37). Methanol is **free** for five members —
+zero extra reactions.
+
+**And the universe cannot represent gut H2 production.** No genome has any homology support for
+`H2ASE_syn` (DIAMOND **0 of 22**, posterior 0.041-0.080), and the bacterial universe's only
+general H2-producing reactions are that NADPH hydrogenase plus `HADPCOADH`/`DHPACCOAHIT`. Real
+gut anaerobes make H2 with a **ferredoxin** FeFe-hydrogenase coupled to pyruvate:ferredoxin
+oxidoreductase, which is not in this universe. So "no member can secrete H2" is a statement
+about the reconstruction resource, not about the organisms.
+
+**Two self-inflicted bugs worth the rule they give.** `EX_ch4_e` was in the list of bounds the
+D2 probe reopens, so the reopen loop **erased the phenotype constraint** and the LP reported
+that methane needs nothing — now asserted. And the supplier growth floor was first set from
+*universe*-max growth rather than each member's own, which made the cost measure
+distance-from-universe-max: methanol and H2 came out with near-identical costs on every genome,
+which is how it announced itself. **A marginal cost needs its own baseline subtracted** — the
+reaction attribution had the same defect until differenced against the growth-only completion,
+and before that it named generic biosynthesis reactions for both currencies.
+
+Scripts: `compare/{methanogen,pair_screen,pair_d2}.py`, `pair_screen.json`, `pair_d2.tsv`.
+
+**Usefulness:**
+- **A x B (the join this thread wants):** an interaction screen whose output is a *price in
+  annotation uncertainty* — which reaction, at what posterior, the handover depends on. That is
+  interaction potential with error bars from annotation, on a real community.
+- **A:** the phenotype constraint recovers a pathway a threshold deletes, at no growth cost.
+  Methane goes from impossible to 305 flux for 51 reactions the prior already ranked.
+- **B:** a ranked, testable shortlist — `HADPCOADH` and `H2tex` in CP001820.1 / CP002109.1 are
+  the two reactions to check first if the H2 syntrophy matters.
+- **Gap:** the completion's route is methylotrophic where the organism is hydrogenotrophic, and
+  the universe has no ferredoxin hydrogenase, so the H2 arm is a lower bound on what is really
+  there. Fixing it needs universe reactions, not better priors.
+
+### 2026-12-19 — Universe audit: one tracked modification, and four refuted hypotheses
+
+After the D2 screen found no member could secrete H2, four universe additions were proposed —
+ferredoxin hydrogenase, PFOR, Fmd/Fwd, Mch. **All four were wrong.** The useful output of this
+round is the refutation and the method that produced it.
+
+**The unbiased census.** Rather than looking for the reactions a pathway hypothesis predicts,
+enumerate every reaction the curated Pfam -> EC -> reaction chain reaches from each genome's own
+domains and report those the universe lacks. Rule declared before looking: P(EC|family) >= 0.50,
+**direct** identifier xref only (the tier measured at precision 0.595), reaction absent, ranked
+by prevalence; no pathway privileged. It took four passes:
+
+| pass | coverage test | reactions | what it got wrong |
+| --- | --- | --- | --- |
+| 1 | reaction id absent | 885 | top ranks all eukaryotic compartment duplicates (`PGKm`, `ENO_h`, `CYTK1n`) |
+| 2 | EC absent | 116 | too coarse |
+| 3 | **chemistry** absent (IDF equation similarity) | 227 | alternative ids for covered chemistry (`PGI3` where `PGI` is present) |
+| 4 | + prokaryotic source | 81 | still carried `r0###` Recon duplicates |
+| **final** | **passes 2 AND 4** | **49** | — |
+
+**The conjunction was the fix, and I had both halves and used them separately.** EC-level alone
+keeps alternative ids; chemistry-level alone keeps same-EC duplicates whose equations differ in
+detail. Intersecting removes ~half of each list: 1,078 and 864 rows -> **469**.
+
+**What survives** (49 reactions, 46 ECs, >= 12 of 22 genomes) is coherent and peripheral:
+quinone methyltransferases (`DMQMT`, `OHPHM`, `OMBZLM`), LPS (`KDOPS`), dTDP-rhamnose
+(`TDPDRE/R`), cobalamin (`ADOCBLS`, `CBIAT`, `CCGS`), galactofuranose (`UDPGALM`), lipid A
+modification (`UDPKAAT`), glycerol-1-phosphate dehydrogenase (`G1PDH`). Cell-envelope and
+cofactor chemistry — where a curated universe thins out. **Not verified per item**, and given
+this round's hit rate nothing in it should be acted on without the same three checks.
+
+**The four refutations, each a distinct failure mode:**
+
+| proposed | reality |
+| --- | --- |
+| PFOR | present as `POR_syn`, selected in the drafts at p = 0.746 |
+| Mch | present as `R_MTSPC`; I searched the id `MTSPCT`, which does not exist |
+| Fmd/Fwd | **no BiGG reaction and no Pfam family** for EC 1.2.99.5 — adding it would be writing chemistry |
+| ferredoxin hydrogenase | present — it **is** `FNRR3`, equation similarity **1.000** to BiGG `R_HYDA` |
+
+Also retracted: that pass 2's EC filter was a false negative hiding `HYDA`. It was not; `FNRR3`
+genuinely is that enzyme. The filter was right and the pathway intuition wrong, three times.
+
+**The real cause, fully traced on `ABCC02`.** Every piece is present — `FNRR3` (p=0.805),
+`POR_syn` (0.746), `H2tpp` (0.827), `EX_h2_e` (0.939), ferredoxin producers — and max H2 is 0.
+Two things block it and **both are needed**: `H2tex` (p = **0.413**, below our 0.5 threshold)
+and `FNRR3`'s bounds. as built 0 / +`H2tex` 0 / +`H2tex` + reversible `FNRR3` **1000**.
+
+**The one modification, and why it is an override rather than a fix.** `FNRR3`
+(`fdxo_2_2_c + h2_c --> fdxrd_c + 2 h_c`) is bounded `(0, 1000)`: H2-consuming only, so
+syntrophic H2 production is structurally impossible for every genome at any confidence.
+Relaxed to `(-1000, 1000)` on enzymology (reversibility *is* the mechanism of interspecies H2
+transfer), with PF02906 in 16/21, PF02773 in 20/21, PF00037 in 19/21. **Result: 4 of 21 members
+now secrete H2, from 0** — and exactly those with `H2tex`; every genome without it stays at 0
+regardless. So the remaining gate is our threshold, not the universe.
+
+**A systematic bounds audit was run and is a negative result.** Comparing every shared reaction
+against `bigg_universe.xml` flags **6,399** reactions as one-way in the domain builds — until
+one checks the source, which is **100% `(-1000, 1000)` across all 25,348 reactions**. It carries
+no directionality at all, so the domain universes are *adding* curation (63% of
+`universe_bacteria` irreversible), not stripping it. **`FNRR3`'s bound was chosen, not
+defaulted**, which changes the upstream message from "a bug" to "a question". Only `FNRR3` was
+touched; no claim is made about the other 6,398. **Lesson: before reporting a systematic defect,
+check whether the baseline encodes the property at all.**
+
+**Everything is tracked.** `universe_modifications.tsv` / `.json` records each change with its
+evidence, whether it overrides curation, and three FLAG rows for defects that are *ours* —
+`H2tex` and `FMFTSPFT_b` (0.499, misses by 0.001) are threshold artefacts, and the eukaryotic
+contamination was in our candidate space, not their universes. Originals are never edited;
+patched copies live in `universe_patched/` and `build_prob._universe()` prefers them.
+`universe_feedback.md` is the upstream report, including the four refutations, since each is a
+mistake another user of the universe could repeat.
+
+Scripts: `compare/{universe_gaps,gap_filter,gap_filter2,gap_filter3,bounds_audit,universe_mods}.py`,
+`_domains.py`; `universe_gaps_final_ranked.tsv`, `universe_feedback.md`.
+
+**Usefulness:**
+- **A:** H2 syntrophy is representable for the first time — the binding constraint was one
+  reaction bound, not annotation and not reaction content.
+- **A:** a vetted 49-reaction candidate-gap list, with a four-pass method whose failure modes
+  are documented, reusable on any genome set against any universe.
+- **Method (the durable one):** an id-level gap search is dominated by namespace artefacts; a
+  chemistry-level one by alternative ids; only the conjunction is usable. And a hypothesis-led
+  search for missing reactions had a 1-in-4 hit rate against a census that cost less.
+- **Upstream:** a reproducible report for the CarveMe authors that distinguishes their issue
+  (one bound) from ours (two thresholds, one contaminated candidate space).
+- **Gap:** the 49 are unverified per item; the *M. smithii* methylotrophy question is unresolved
+  and was deliberately not "fixed" by adding reactions.
+
+### 2026-12-19 — VFA interactions, and a systematic bounds review that half works
+
+The interaction screen was pointed at methane because that was the question asked, then at
+folate/menaquinone/haem when the vitamin census found producer/recipient structure. Both were
+hypothesis-testing one metabolite at a time. The user's objection -- "why do I need to point at
+anything?" -- is correct and the census is cheap unpointed, so the work below is the unpointed
+version plus what it exposed about the universe's bounds.
+
+**Vitamin synthesis is covered in the reference set**, which separates this cleanly from the
+earlier gap hunts: the bacterial universe makes 9 of 10 de novo (cobalamin's `adocbl_c` is
+absent entirely). On the panel, B3/B6 have 21 producers, B1 20, B2 16, B5 15 -- so the gap-fill
+importing thiamine transport was filling a gap the organism could close itself. The scarce ones
+are **folate (9 producers), menaquinone (3), haem (3), biotin (0 despite the universe being
+capable)**. So the interaction space is not thin; it was not where I was looking.
+
+**The handover census, unpointed.** Two LPs per (genome, metabolite): can it be exported while
+the organism grows (donor), and does allowing its uptake raise growth (consumer). The first
+version used "is it REQUIRED" as the recipient test, which only applies to what the medium
+supplies -- so VFAs, succinate and lactate all read "not required" **by construction**, and the
+question could not be asked. Replacing it with uptake-benefit tripled the table, 10 -> 30
+metabolites, and **nucleobases dominate**: uracil 20x18, guanine 17x13, thymine/inosine/adenine
+17x10 each. Purine/pyrimidine salvage is a real and well-documented gut cross-feeding axis, and
+it was invisible before because mGAM does not supply nucleobases.
+
+**The VFAs needed three separate fixes and each was a correction to something I had just
+reported.** (i) "VFA transporters score below threshold" -- **wrong**, `ACtex` is 0.825 and in
+the draft; I checked four hand-picked ids and generalised. (ii) "acetate cannot be exported by
+this universe" -- **wrong**, it can; the draft missed the inner-membrane step (`ACt2rpp` 0.22,
+`ACt4pp` 0.48). Acetate is a reconstruction problem; butyrate and propionate were the universe
+problem, and I conflated them. (iii) "the threshold is the problem for VFAs" -- wrong for
+butyrate and propionate, where **no** threshold change helps because no outward route existed.
+
+**The transport survey is the measurement that should have come first.** 583 exchangeable
+metabolites: **250 import-only, 0 export-only, 67 with no diffusion route at all.** A universe
+that can absorb but not excrete. Butyrate, propionate, D-lactate, hexanoate and octanoate are
+import-only -- two of the three major gut SCFAs. SCFAs cross membranes by non-ionic diffusion of
+the protonated acid, and an ion symporter is thermodynamically reversible anyway, so this makes
+the dominant cross-feeding currency of a gut community unrepresentable.
+
+**Independent of any biochemistry, the identifiers contradict the bounds.** In BiGG the trailing
+`r` in `*t2r` / `*t2rpp` / `*tr` / `*trpp` denotes a reversible transporter. **129 of the 141
+reactions so named are set (0, 1000) -- 91%.** And L-lactate can be exported while D-lactate
+cannot, which is not a defensible asymmetry between enantiomers.
+
+**Full relaxation of those 129 is safe and substantial.** With every exchange closed, biomass
+and `atp_c, nadh_c, nadph_c, accoa_c, pyr_c, glu__L_c, f6p_c, but_c, ppa_c, ac_c, lac__D_c` are
+all 0 before and after -- zero probes worsen -- while **38 of the 250 import-only metabolites
+become exportable**, including butyrate, propionate, hexanoate and twelve peptides.
+`universe_modifications.tsv` now carries 8 applied modifications and 4 flags.
+
+**Corrected flag:** the universe does NOT generate ATP from nothing. `h_p` (periplasmic proton
+pool) reaches 1000 with all exchanges closed; `atp_c` is 0. An earlier note here said ATP and
+overstated it -- the probe returning 1000 was ATPM, whose flux the proton pool supports without
+net ATP synthesis. Present before any modification and unchanged by all of them.
+
+**The VFA axis is now measurable, from the posterior.** Sampling each genome's network from its
+posterior over the patched universe with no gap-fill (`gibbs_networks`, 30 samples): panel means
+**L-lactate 0.68 > succinate 0.61 > propionate 0.40 > D-lactate 0.28 > acetate 0.27 > H2 0.23 >
+formate 0.19 > butyrate 0.12**. Butyrate discriminates best -- *C. bolteae* 0.77, *Coprococcus*
+0.30, eight organisms at 0.00 -- and *V. parvula* at propionate 0.73 / succinate 0.93 /
+butyrate 0.03 is right for a succinate-pathway propionate producer. These are **capability
+probabilities under annotation uncertainty, not fluxes**.
+
+**One clear prediction failure, traced.** *R. intestinalis* is a canonical butyrate producer and
+scores 0.03. Cause is NOT the pathway -- it carries `ACOAD1fr` 0.918, `T2ECR` 0.760, `ACOAD1`
+0.553, better than *C. bolteae* on two of three. It is (a) **`BUTCT`**, butyryl-CoA:acetate
+CoA-transferase and the dominant butyrate-FORMING route in the gut, written
+`accoa_c + but_c --> ac_c + btcoa_c` and irreversible, so the universe can only CONSUME butyrate
+by it, while `BUTKr` (the alternative route to the same product) is reversible -- and (b) the
+transporter, `BUTt2r` 0.186 against *C. bolteae*'s 0.708, leaving only a two-step chain at
+0.35 x 0.29 ~ 0.10. Relaxing `BUTCT` moved it 0.03 -> 0.07: **a real defect, not the binding
+one.** Third instance of this class after `FNRR3` and the symporters, and the first in a
+metabolic enzyme rather than a transporter -- so the problem is not confined to transport.
+
+**Hence a systematic review, which half works.** Four criteria, each from files already on disk:
+
+| criterion | flagged | recovers the 12 hand-found cases? |
+| --- | --- | --- |
+| C1 identifier encodes reversibility, bounds disagree | 129 | 4 |
+| C2 identical MetaNetX chemistry, bounds disagree with a reversible sibling | 157 (140 groups) | 1 |
+| C3 directionality-created dead-end metabolites | 16 | 0 |
+| C4 minimal relaxation that unlocks an export | 268 | 6 |
+| **union** | **526** | **8 of 12** |
+
+**C2 is the find I did not anticipate and the strongest for an upstream report**: 157 reactions
+chemically *identical* to a reversible sibling in the same universe, judged with no biochemistry
+at all. Pure self-inconsistency, independent of the naming argument.
+
+**C4 took three iterations and the first two were wrong.** (1) count any flux in the fully
+relaxed model -> 250/250 metabolites flagged and **78 "unlocks" attributed to the biomass
+reaction**, which was the tell. (2) count flux in the forbidden direction -> still 2,171 of
+3,810 (57%): relaxing everything at once lets the LP use reverse flux wherever convenient, not
+only where needed. (3) **charge forbidden-direction flux and minimise it** subject to export
+happening -> 268 reactions, one metabolite each, which is the signature of a correct minimal
+attribution.
+
+**And it still misses `FNRR3` and `BUTCT`, explicably.** C4 probes one consequence only --
+export of an import-only metabolite. `FNRR3` enables H2 *production* and H2 was never
+import-only; `BUTCT` is cytosolic chemistry that changes no metabolite's export class. **A
+review ranked by consequence needs more than one consequence probe**; production and
+growth-on-a-medium probes are the missing two.
+
+Scripts (`compare/`): `vitamins.py`, `handover_census.py`, `transport_survey.py`,
+`full_relax.py`, `vfa_posterior.py`, `census_posterior.py`, `but_recheck.py`,
+`bounds_review.py`, `universe_mods.py`; `universe_modifications.tsv`, `universe_feedback.md`.
+
+**Usefulness:**
+- **A x B:** the VFA and nucleobase cross-feeding axes are measurable for the first time, as
+  posterior capability probabilities rather than binary draft properties.
+- **A:** a 526-reaction bounds-review shortlist with two criteria (C1, C2) needing no
+  biochemical judgement, reusable against any universe.
+- **Upstream:** 250/583 import-only, 0 export-only; 129/141 naming contradictions; 157
+  same-chemistry inconsistencies; and a corrected EGC statement.
+- **Method (the durable one):** I diagnosed from hand-picked reaction ids and generalised, three
+  times running, and was wrong each time while the survey was cheap and right. Also: when a
+  ranking attributes anything to the biomass reaction, the attribution is broken.
+- **Gap:** C4 needs production and growth probes; `R. intestinalis` butyrate is still wrong and
+  is an annotation problem no bounds change reaches.
