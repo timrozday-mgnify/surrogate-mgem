@@ -2727,3 +2727,61 @@ Scripts (`compare/`): `vitamins.py`, `handover_census.py`, `transport_survey.py`
   ranking attributes anything to the biomass reaction, the attribution is broken.
 - **Gap:** C4 needs production and growth probes; `R. intestinalis` butyrate is still wrong and
   is an annotation problem no bounds change reaches.
+
+### 2026-12-19 — Scored against an experimental dataset, and the answer depends on which quantity you score
+
+Detail and tables: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md). The
+comparator turned out to be a supplementary table rather than an artefact: AGORA2's Table S4c
+lists **experimentally observed** uptake, secretion and enzyme activity per strain (NJC19,
+BacDive, Madin) already scored for six reconstruction tools including CarveMe. Europe PMC
+serves it openly; the 7,302 models are behind a form and would only have produced another
+model to agree or disagree with.
+
+**The posterior scores 0.59 on exchange phenotypes and 0.90 on reaction presence.** Same
+panel, same `p_cur` posterior, same day. On block `a` (NJC19 exchange, 18 of 21 species)
+n-weighted mean AUC is **0.586** with nothing significant, landing on CarveMe's published
+accuracy with better specificity and 0.25 accuracy points below curated AGORA2. On block `c`
+(BacDive enzyme activity, 430 rows, 13 genomes) it is **0.897**, and it **beats the CarveMe
+draft it was built from** on identical cells — accuracy 0.791 vs 0.687, sensitivity 0.825 vs
+0.596 at equal specificity, right on 29 of 44 disagreements across 8 of 13 assays. Robust to
+prior arm (0.872–0.897), leave-one-assay-out (0.877–0.917) and threshold (flat 0.5–0.9).
+
+So **the failure is the composition, not the posterior.** Reaction presence is what this
+project fits and it is in decent shape; predicting an exchange phenotype routes it through
+presence → FBA → flux → exchange, and that is where 0.3 AUC goes. Any accuracy claim here has
+to name which of the two it measured.
+
+**Two error classes that no amount of sampling reaches.** (i) The positive direction of a "can
+make" claim: urease mean P **0.63** on 13 organisms none of which show the activity, haem
+predicted producible for *B. fragilis* and *B. theta* when haem auxotrophy is the clade's
+defining requirement, MK-8 predicted not producible when it is measured leaving the cell.
+Negative calls are reliable (8 of 9 cofactors), positive ones are not. (ii) **Universe
+content**: four assayed activities — generic β-glucuronidase, α-fucosidase, β-mannosidase,
+N-acetyl-β-glucosaminidase — have no representing reaction at all, and **curated AGORA2 misses
+every observed fucosidase and NAG-ase identically**. These are the mucin- and
+glucuronide-foraging activities that structure gut ecology, so it is a blind spot of the
+reconstruction literature rather than of CarveMe.
+
+Retracted the same day: the earlier "the butyrate posterior carries no information". NJC19
+independently picks out the same five butyrate secretors the literature column did and gives
+AUC 0.66 — the ranking is weakly right and the **level** is wrong (0.12 on a canonical
+producer). An export number right in rank and an order of magnitude low is a score, not a
+probability.
+
+Scripts (`compare/`): `njc19_score.py`, `enzyme_map.py`, `enzyme_score.py`;
+`njc19_panel.tsv`, `njc19_observed.tsv`, `enzyme_score.tsv`.
+
+**Usefulness:**
+- **A (construction):** first direct evidence that sampling over annotation-consistent
+  networks *adds* information to the draft rather than smoothing it — but only on reaction
+  presence, measured against experiment, not against another model.
+- **A x B:** the composition presence → exchange is now the located defect, with a 0.3 AUC
+  price tag, which is where effort should go rather than into the posterior.
+- **Upstream:** a universe-content gap list (four assayed hydrolase activities + `adocbl_c`)
+  that curation does not close, and an EC-based assay→reaction map reusable for any BacDive
+  panel.
+- **Method (the durable one):** score the posterior's own quantity. Scoring it through a
+  simulation measured the simulation, and the two readings differ by more than every
+  model-side intervention in this thread put together.
+- **Gap:** blocks `b` (255 BacDive exchange rows) and `d` (10 Madin uptake) unmined; `b` would
+  say whether 0.59 is the exchange task's ceiling or NJC19's particular media.
