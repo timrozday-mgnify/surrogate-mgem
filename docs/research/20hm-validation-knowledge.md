@@ -22,6 +22,77 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## What is left to compare, and the answer is "almost nothing" — 2026-12-19
+
+Asked directly: is there a list of disagreements to resolve, or are more comparisons needed?
+Triaging every disagreement already on disk (`prevalence_prior.py` section 2b/2c) says **neither
+is the bottleneck**, because the disagreements have one shape.
+
+**The error direction is set by the reference set, not by the organism.** Binning the 140 enzyme
+cells by how many genes the binding reaction has in the reference GPR set:
+
+| the reaction in the reference | n | observed rate | **false-negative rate** | **false-positive rate** |
+| --- | --- | --- | --- | --- |
+| rare, ≤30 genes | 57 | 0.28 | **0.500** | 0.073 |
+| mid, 31–300 | 17 | 0.41 | 0.000 | 0.100 |
+| common, >300 | 66 | 0.53 | 0.057 | **0.484** |
+
+A near-perfect flip: a reaction the reference barely represents is missed half the time, a
+reaction it represents heavily is asserted wrongly half the time. **Urease, the saturated
+phosphatase and sugar columns, and the ten enzyme false negatives are all this one bias**, seen
+from its two ends. It is not a per-organism or per-pathway phenomenon and no amount of further
+literature comparison will change the diagnosis.
+
+All 29 enzyme-block disagreements:
+
+| cause | n | status |
+| --- | --- | --- |
+| FP, weak homology ≤40% identity | 8 | **known defect, one-parameter fix identified** |
+| FN, no sequence hit, reaction rare in reference (≤30 genes) | 8 | reference coverage — the search had nothing to find |
+| FP, unexplained, 40–70% identity | 6 | **genuinely open** |
+| FP, strong hit >70% identity | 4 | reference GPR correctness — unresolvable from inside |
+| FN, no sequence hit, reaction common in reference | 2 | search sensitivity, not coverage |
+| FP, prevalence prior with no evidence at all | 1 | **known defect** |
+
+So **9 of 29 are already explained by the two known defects, 10 more are the reference set's
+composition, and 6 are open.** More comparisons would add n to a conclusion already reached;
+resolving disagreements one at a time would mostly re-derive the same bias.
+
+### What to do instead, in order
+
+1. **Implement the two identified fixes and re-score.** Identity-weighted DIAMOND evidence, and
+   a prior that does not let reference prevalence stand in for a base rate. Both are small, both
+   have a ready test harness (three blocks, 450-odd scored cells, three scripts), and the
+   re-score is minutes. **This is the only item that changes the method rather than describing
+   it.** Nothing else on this list should be done first.
+2. **The six open cells, which is the whole useful disagreement list.** `6PGALSZ` on
+   *C. aerofaciens* (P 0.65, 57.9% id, **1 reference gene**), `ALKP` on *C. perfringens* (P 0.98,
+   **100.0% id**) and on *C. aerofaciens* (0.94, 51.4%), `LACZ` on *C. perfringens* (0.74, 42.1%),
+   `BGLA` on *C. aerofaciens* (0.81, 53.4%, 2 genes), `CAT` on *C. saccharolyticum* (0.90,
+   68.3%). The alkaline phosphatase cell is the sharpest: a protein **100% identical** to a
+   reference ALKP gene, in an organism that assays negative. Each is one `hits22.tsv` lookup —
+   which reference gene, in which organism, and is that reference model's own GPR defensible.
+3. **The three *Bacteroides* ureases need a genome check, not literature.** Europe PMC has
+   nothing either way. The question is whether `ureDEFG` and a nickel transporter are present —
+   structural subunits without the activation machinery give apo-enzyme, which would make the
+   posterior right about the gene and the assay right about the activity. One `hmmsearch` over
+   three proteomes.
+4. **A shuffled-annotation control, which nothing here has.** Every AUC in this document is
+   against the question "is this better than chance", and chance has never been measured: run
+   the whole posterior on permuted gene→reaction assignments and re-score. It costs one
+   permutation and it is the only thing that would price the 0.73 and 0.90 properly. The
+   nucleobase section already asks for this and it has never been run.
+5. **More comparison, last and narrowly.** The one gap worth filling is *balance*, not volume:
+   8 of the 10 assays with both classes have n ≤ 13, and the folate column (8 producers vs 13
+   non-producers) is still the best-balanced untested split in the census. But a monoculture VFA
+   panel on the modelled mGAM remains worth more than any further table-mining, because it
+   matches the medium exactly.
+
+**What this says about the method, which is what was asked:** the comparison framework has done
+its job — it localised the defect to two calibration channels and one reference-composition bias,
+with a 29-row triage and a measured error-direction flip. Its remaining weakness is **no null
+model** (item 4) and small per-cell n. Neither is fixed by more literature.
+
 ## Carbon-source use (blocks b + d): AUC 0.73, between the other two — 2026-12-19
 
 **Correction to the note below: block `b` is not the same exchange task as block `a`.** It is
