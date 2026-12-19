@@ -22,6 +22,153 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## Carbon-source use (blocks b + d): AUC 0.73, between the other two — 2026-12-19
+
+**Correction to the note below: block `b` is not the same exchange task as block `a`.** It is
+almost entirely *uptake* of sugars — the classic "acid from X" / "grows on X" panel, which
+BacDive assays in a rich basal medium — plus indole and acetoin secretion. Block `d` (Madin,
+10 rows) is the same thing. 25 of their 30 metabolites map into the bacterial universe.
+
+Two probes per (genome, metabolite), both on networks sampled from the annotation posterior by
+`gibbs_networks` exactly as `vfa_posterior.py` samples them (30 samples, `p_cur`, patched
+universe, viability a sampled property). `compare/carbon_score.py`, scored by
+`compare/carbon_report.py`:
+
+- **capability** — with X supplied and the rest of the medium intact, can the network take X up
+  (secrete it, for the secretion rows) while growing? The analogue of the VFA export test.
+- **benefit** — does opening X raise growth above the same medium without it? `handover_census.py`'s
+  recipient test.
+
+| metabolite | n obs | n not | mean P obs | mean P not | AUC |
+| --- | --- | --- | --- | --- | --- |
+| L-arabinose | 2 | 7 | 0.94 | 0.09 | **1.00** |
+| lactose | 5 | 4 | 0.55 | 0.16 | **1.00** |
+| trehalose | 4 | 4 | 0.94 | 0.47 | **1.00** |
+| D-xylose | 3 | 4 | 1.00 | 0.22 | **1.00** |
+| rhamnose | 1 | 6 | 0.38 | 0.17 | 0.92 |
+| raffinose | 7 | 7 | 0.71 | 0.38 | 0.87 |
+| nitrate | 2 | 12 | 0.88 | 0.62 | 0.85 |
+| maltose | 6 | 3 | 0.75 | 0.50 | 0.81 |
+| indole (secretion) | 3 | 11 | 0.67 | 0.38 | 0.79 |
+| mannose | 7 | 7 | 0.75 | 0.82 | **0.39** |
+| cellobiose | 2 | 4 | 0.38 | 0.47 | **0.38** |
+| D-glucose | 4 | 3 | 0.81 | 0.88 | **0.38** |
+| sucrose | 6 | 3 | 0.81 | 0.88 | **0.33** |
+| salicin | 2 | 5 | 0.06 | 0.12 | **0.30** |
+| glycerol / mannitol / sorbitol | 0 | 6 / 8 / 9 | — | 0.62 / 0.33 / 0.49 | degenerate |
+
+**n-weighted mean AUC 0.725** over the 134 two-class cells, pooled 0.781 over all 173. As a
+classifier on the 162 cells where the draft also has a call:
+
+| | accuracy | sensitivity | specificity |
+| --- | --- | --- | --- |
+| posterior capability, threshold 0.5 | **0.673** | 0.911 | 0.547 |
+| posterior capability, threshold 0.7 | 0.679 | 0.607 | 0.717 |
+| **CarveMe draft** (same cells) | 0.512 | 0.750 | 0.387 |
+
+1. **It lands between the other two blocks, and that is the point.** Reaction presence 0.90,
+   carbon-source uptake **0.73**, exchange secretion 0.59 — on the same posterior, scored the
+   same day. Uptake is presence plus a transporter and a catabolic route; secretion is presence
+   plus a whole flux distribution and its direction. **Accuracy decays monotonically with how
+   far the scored observable sits from the fitted quantity**, which is a sharper version of the
+   block `c` finding than block `c` alone could give.
+2. **It beats the draft again** (+0.16 accuracy, +0.16 sensitivity, +0.16 specificity — all
+   three this time), so the block `c` result was not a property of enzyme assays.
+3. **The five inversions are all common sugars, and they are saturated, not wrong.** Glucose
+   0.81 vs 0.88, sucrose 0.81 vs 0.88, mannose 0.75 vs 0.82 — both classes high, so the AUC
+   reads below 0.5 on a few cells' noise. Every network can take up glucose; the assay
+   nonetheless records strains that do not ferment it. **A metabolite whose P is high in both
+   classes should be reported and not concluded from** — the same rule the acetate column and
+   alkaline phosphatase already earned, now with a third instance and a shared cause (next
+   section).
+4. **Sorbitol is a second urease**: 0 of 9 organisms use it, mean P 0.49, invisible to AUC.
+   Glycerol likewise at 0.62 on 6.
+5. **The benefit probe ranks as well and cannot be thresholded.** AUC 0.713 / pooled 0.728,
+   indistinguishable from capability — but mean P is 0.19 against 0.05, so sensitivity collapses
+   to 0.302 at a 0.3 threshold and 0.132 at 0.5. On a rich medium almost nothing raises growth.
+   **Changing the probe moved the calibration and not the ranking**, which is the same split as
+   the butyrate column: these numbers are usable as scores and not as probabilities.
+
+### Five more activities the universe cannot express
+
+Glycogen (`glygn2`), inulin, pullulan and starch (`strch1`) have **no exchange in the bacterial
+universe**, plus D-tagatose. Four of the five are polysaccharides — which is *Bacteroides*'
+defining capability, the polysaccharide utilisation loci being the reason the genus dominates
+the gut. Together with the α-fucosidase / NAG-ase / β-glucuronidase gap from the enzyme block,
+**every one of the universe's blind spots found so far is in extracellular polymer and glycan
+foraging.** That is one coherent gap rather than six scattered ones, and it is the capability
+class this panel's most abundant organisms are selected for.
+
+## Why urease is called: a prevalence prior and twilight-zone homology — 2026-12-19
+
+Urease scored mean P 0.63 on 13 organisms none of which show the activity. Tracing it needed no
+solves (`compare/prevalence_prior.py`) and splits into three mechanisms, two of which generalise
+far past urease.
+
+| genome | DIAMOND | p_cur |
+| --- | --- | --- |
+| 16 genomes with no DIAMOND hit and no Pfam | — | **0.38–0.55** |
+| *F. nucleatum* | 54 bits, **26.2%** id | 0.857 |
+| *C. aerofaciens* | 50 bits, **27.6%** id | 0.859 |
+| *C. saccharolyticum* | 47 bits, **29.9%** id | 0.902 |
+| *B. fragilis* | 573 bits, 92.9% id | 0.981 |
+| *B. uniformis* | 598 bits, 96.6% id | 0.980 |
+| *B. thetaiotaomicron* | 594 bits, 98.0% id | 0.983 |
+
+**1. A prevalence prior overrides absence of evidence.** With no sequence evidence at all the
+posterior should fall back to a base rate; measured on the enzyme cells it mostly does — for
+reactions with ≤20 genes in the reference GPR set, mean P **0.110** against an observed rate of
+**0.143**, which is good calibration. But P tracks reference prevalence instead of the base rate:
+
+| reference genes for the reaction | n cells | observed rate | mean P |
+| --- | --- | --- | --- |
+| ≤ 20 | 42 | 0.143 | **0.110** |
+| 21–100 | 4 | 0.500 | 0.172 |
+| 101–400 | 9 | 0.000 | **0.342** |
+| > 400 | 19 | 0.105 | **0.346** |
+
+**R_UREA has 574 genes across 164 reference models — the 97.5th percentile of all reactions.**
+So a widespread reaction with zero evidence in *this* genome lands near 0.35–0.45 where the base
+rate is ~0.10, and that is most of urease's 13 organisms. The other reactions in the >400 band
+are `R_ALKP`, `R_LACZ`, `R_GALS3` and `R_BGLA` — **the saturated assays from the block `c`
+table and the saturated sugars from the carbon table are the same reactions**, so one mechanism
+explains three separate "high in both classes" observations. *(The obvious suspect, a GPR
+parsing artefact inflating the gene count, was checked and refuted: `M. populi`'s 483 urease
+rows are gene × protein pairs, 20 unique genes, which is a plausible operon plus paralogues.)*
+
+**2. Twilight-zone homology is priced like real homology.** Across every DIAMOND-supported call
+in the panel, P barely moves with identity while precision moves a great deal:
+
+| identity | n calls | median p_cur | precision of calls at P ≥ 0.5 (enzyme cells) |
+| --- | --- | --- | --- |
+| ≤ 30% | 2887 | 0.768 | **0.000** (n = 4) |
+| 30–40% | 7085 | 0.833 | 0.667 (n = 12) |
+| 40–50% | 5364 | 0.893 | 0.833 (n = 6) |
+| 50–70% | 7787 | 0.945 | 0.706 (n = 17) |
+| > 70% | 4212 | 0.987 | **0.852** (n = 27) |
+
+A 27% identity hit is twilight-zone — no evidence of shared function — and it carries median P
+**0.77**, which is where urease's *F. nucleatum*, *C. aerofaciens* and *C. saccharolyticum*
+calls come from. The validation n in the weak bands is small (4 and 12 cells) and cannot carry
+the claim alone; **the exposure is what matters — 2887 reaction calls in the panel sit at ≤30%
+identity with median P 0.77.** This is the most likely single cause of the "reliable when it
+says no, unreliable when it says yes" asymmetry, and it is a one-parameter fix: make the
+DIAMOND channel's contribution depend on identity rather than on hit/no-hit.
+
+**3. The three *Bacteroides* are a different problem and may not be an error at all.** 93–98%
+identity, 573–598 bits — the gene really is there. The reference set contains nine
+*Bacteroides*/*Parabacteroides* models asserting urease, **including *Bacteroides ureolyticus***,
+named for exactly this activity. So the homology is to a genuine *Bacteroides* urease and the
+posterior is reporting it correctly; BacDive measures no activity. Three readings are open and
+this document cannot choose between them: the reference GPRs transferred an annotation nobody
+measured, or the structural genes are present without the nickel accessory machinery that
+activates them, or the assay conditions do not elicit it. **A literature pass found nothing
+either way** — Europe PMC has no paper addressing urease presence or activity in *B. fragilis*,
+*B. thetaiotaomicron* or *B. uniformis* (searched 2026-12-19; the hits are all *H. pylori*).
+**What is certain is the limit: no posterior over a reference set can tell a correct reference
+GPR from a wrong one.** That is the same ceiling the exchange scoring found, reached from the
+sequence side instead of the simulation side.
+
 ## Scored on reaction presence instead: AUC 0.90, and it beats the draft it came from — 2026-12-19
 
 Block `c` of the same AGORA2 table is **BacDive enzyme activities** — chromogenic whole-cell
@@ -79,7 +226,9 @@ exchange.** As a classifier on the 134 cells where the CarveMe draft also has a 
    Zero of 13 organisms show urease activity, mean P **0.63**, three at 0.99 — invisible above
    because with no positive class there is no AUC. The CarveMe draft over-calls it too (5 FP),
    so this is inherited rather than introduced. **A degenerate assay needs its own one-sided
-   report**; `enzyme_score.py` now prints one.
+   report**; `enzyme_score.py` now prints one. **Traced — see the urease section above**: a
+   prevalence prior plus twilight-zone homology, and the same mechanism explains why alkaline
+   phosphatase is saturated here and glucose/sucrose/mannose are saturated in the carbon table.
 5. **Catalase inverts (AUC 0.33) on n = 2 vs 3.** Noted, not interpreted.
 
 ### Four activities the universe cannot express at all
@@ -410,11 +559,10 @@ thing scored for cross-feeding, not the marginal export table.
   true" rather than "does this agree with that".
   Extracted for the panel in `compare/njc19_panel.tsv` (block `a` = NJC19 metabolite exchange,
   `b` = BacDive exchange, `c` = BacDive enzyme activity, `d` = Madin uptake).
-  **Block `c` is now mined** (430 rows — see the reaction-presence section, which is the
-  strongest result in this document). **Blocks `b` and `d` are still unmined** — 255 BacDive
-  exchange rows and 10 Madin uptake rows. `b` is the natural next one: it is the same
-  exchange task as `a` on an independent curation, so it would say whether the 0.59 is the
-  task's ceiling or NJC19's particular media.
+  **All four blocks are now mined**: `a` exchange (AUC 0.59), `b` + `d` carbon-source use
+  (0.73), `c` enzyme activity (0.90). The guess recorded here that `b` was "the same exchange
+  task as `a` on an independent curation" was **wrong** — it is sugar uptake, a third task, and
+  reading its `direction` column first would have shown that.
 - **VMH / Virtual Metabolic Human** — hosts AGORA, with per-organism metabolite profiles.
 - **Jennie et al. 2022, "Metabolic Synergy between Human Symbionts Bacteroides and
   Methanobrevibacter"** — directly relevant to the *Bacteroides*/*M. smithii* syntrophy this
@@ -466,8 +614,14 @@ comparison will drift:
   still be a mass false positive — urease scored mean P 0.63 on 13 organisms that all lack it,
   invisible in the AUC table.
 - **Check what the universe can express before scoring a miss.** Four of the 21 enzyme assays
-  have no representing reaction, so a false negative there is a universe gap and not a
-  prediction error. Curated AGORA2 misses the same ones.
+  and five of the 30 carbon sources have no representing reaction, so a false negative there is
+  a universe gap and not a prediction error. Curated AGORA2 misses the same ones.
+- **Read a column's direction before choosing a probe.** Block `b` was recorded here as an
+  exchange task and is a sugar-uptake task; one look at its `direction` column settles it.
+- **Do not conclude from a metabolite whose P is high in both classes.** Glucose 0.81/0.88,
+  sucrose 0.81/0.88, alkaline phosphatase 0.95/0.86 — the AUC then reads below 0.5 on noise.
+  These share one cause (the prevalence prior), so treat saturation as a known artefact rather
+  than as evidence about that metabolite.
 - **Score a coupled transfer as a pair, not as two marginals.** `BUTCT` consumes acetate and
   exports butyrate in one step; two independent P(export) numbers cannot be right or wrong
   about it together.
@@ -479,7 +633,7 @@ comparison will drift:
 
 ## Usefulness
 
-Three passes, and each corrected the one before — which is the argument for doing all of them.
+Four passes, and each corrected the one before — which is the argument for doing all of them.
 
 The **literature column** cost a handful of searches and produced the panel-level reading of
 the *Roseburia* miss, two localisable targets (*E. bolteae*'s false-positive butyrate path,
@@ -509,12 +663,28 @@ sampling nor curation touches — four assayed activities (α-fucosidase, NAG-as
 β-glucuronidase, β-mannosidase) that **no reaction in the universe expresses**, which curated
 AGORA2 misses identically. Fix the universe or declare them out of scope; nothing else will.
 
+The **carbon-source and urease passes** then turned two readings into one curve and one cause.
+Scoring blocks `b` + `d` put carbon-source uptake at **AUC 0.73**, between reaction presence
+(0.90) and exchange secretion (0.59) — so accuracy decays monotonically with how far the scored
+observable sits from the fitted quantity, which no single block could have shown. And tracing
+urease found **why** the positive direction is unreliable: with no sequence evidence the
+posterior falls back to the reaction's *reference prevalence* rather than to a base rate (574
+genes over 164 models for urease, the 97.5th percentile, giving P 0.38–0.55 where the measured
+rate is ~0.10), and a DIAMOND hit at ≤30% identity — 2887 calls in this panel — is priced at
+median P 0.77 like a hit at 90%. **One mechanism, three symptoms**: urease, the saturated
+alkaline phosphatase assay, and the saturated glucose/sucrose/mannose columns are the same
+over-prevalent reactions. It is also the first defect found here with a concrete one-parameter
+fix — make the DIAMOND channel depend on identity, not on hit/no-hit.
+
 For GCMM construction specifically: **the error budget is split, and the split is now measured.**
 Reaction presence is in decent shape (0.90, better than the draft). What is not: the composition
 to an exchange phenotype, the positive direction of any "can make" claim (urease mean P 0.63 on
 13 organisms that lack it; haem on the *Bacteroides*), and universe content.
 Previously stated here and now narrowed: **the error budget is in the reconstruction, not in the
-posterior over it.** CarveMe recovers a median 0.45 of these organisms' observed exchange
+posterior over it.** And the universe's blind spots have turned out to be one coherent class
+rather than scattered: α-fucosidase, N-acetyl-β-glucosaminidase, generic β-glucuronidase,
+glycogen, inulin, pullulan, starch — **extracellular polymer and glycan foraging**, which is the
+capability the panel's most abundant genus is selected for. CarveMe recovers a median 0.45 of these organisms' observed exchange
 phenotypes and 0.00 of *E. lenta*'s, and the model's cofactor calls are reliable in the negative
 direction (8 of 9) and unreliable in the positive one. So the useful direction is curation-like
 evidence applied per clade — the *Bacteroides* haem/menaquinone pair is one concrete instance —
@@ -522,8 +692,10 @@ rather than more sampling or a better-calibrated head over the same universe —
 exchange task, and **not** of reaction presence, where sampling is measurably earning its keep.
 By-products kept even though the butyrate headline did not survive: a reusable NJC19 extraction
 for the panel, an EC-based assay→reaction map (`compare/enzyme_map.py`) reusable for any BacDive
-panel, a scoring rule that has now caught two of its own overstatements, and the knowledge that
-the comparator worth having was a supplementary table and not 7,302 models.
+panel, a sampled carbon-source utilisation probe (`compare/carbon_score.py`) that works for any
+genome and medium, a feature-level tracer for any suspicious call (`compare/prevalence_prior.py`,
+no solves), a scoring rule that has now caught three of its own overstatements, and the knowledge
+that the comparator worth having was a supplementary table and not 7,302 models.
 
 Sources added 2026-12-19:
 [Heinken et al. 2023, AGORA2 (Table S4c is the comparator)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497413) ·
