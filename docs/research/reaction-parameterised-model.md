@@ -3060,3 +3060,51 @@ for 0.0002 AUROC is not worth it; recorded for the next rebuild.
   once you check how different the thing you substituted actually was (r=0.39, not r=0.99).
 - **By-product:** the leave-one-genome-out harness. `prior22` had none, so its headline numbers had
   never been held out at all.
+
+### 2026-12-20 — Urease resolved: no urease gene at all, and the placeholder finding is retracted
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "Urease resolved".
+
+**1. The apo-enzyme hypothesis is refuted and the answer is stronger.** `hmmsearch --cut_ga` of
+nine Pfam families (InterPro HMMs, self-validated by their `NAME` line) over 21 panel genomes and
+14 reference proteomes asserting `R_UREA`: *B. thetaiotaomicron*, *B. fragilis* and *B. uniformis*
+score **zero against all nine** — no structural subunits to activate, let alone UreDEFG. The
+controls work: iIT341 (*H. pylori*) returns αβγ + UreD/UreF/UreE_N/UreE_C.
+
+**2. The 93–98% hits are to proteins that are not ureases.** Each genome hits six reference
+subjects (`B. faecis_MAJ27.57` at 98.0%, `B. fluxus.365` at 96.6%, four more) and **zero real
+ureases**. Those six sequences are **294–296 aa with 0 hits to all nine families** (urease α is
+~570 aa). Six *Bacteroides* reconstructions assign a real ~294 aa protein to `R_UREA`; the query
+genomes hit it because they are close relatives; they inherit the call; they assay negative,
+correctly. **So the posterior is wrong about the gene, not mis-read as a phenotype** — urease is
+the "reference GPR correctness" class, the one FP class with no defence.
+
+**3. RETRACTION — the previous entry's placeholder finding was a `groupby` artefact.** **619 of the
+650 reference models name genes by a model-local protein index** (`G_<n>` = n-th protein of *that*
+model); only 30 use locus tags. Pooling `groupby("gene")` across models made one id denote a
+different protein in 524 models and summed their reactions. Per `(model, gene)` — the correct unit
+— `G_195`'s median is **1 reaction**, global median 1, p99 27. So: "96.7% of rows are not genes" is
+wrong; "`R_UREA` is 75 real genes + 499 placeholders" is wrong (it is **814 distinct (model, gene)
+pairs over 164 models**, so `nunique(gene)`'s 574 *undercounts*); "`G_195` carries hexokinase and
+two others at once" is three proteins in three models; and the FP-rate-by-placeholder-share result
+is withdrawn as prevalence under a mislabelled variable. The numbering is sound — `B. faecis`'s ids
+run 2–901 against exactly 901 proteins in `refs.faa` — so the hit→reaction join is **not** a
+mis-join. **The real-locus-tag refit being null stands**, with a clearer reason: `log_genes`
+collapses ids across models, a mild undercount, r=0.93 with `log_models`, hence inert.
+
+What survives: **80% of the panel's hit→reaction links, and 99.2% of those at ≥90% identity, run
+through numerically-named genes**, which cannot be audited by name — the protein has to be checked.
+For urease that check fails. How often it fails in general is unmeasured.
+
+**Usefulness:**
+- **A (construction):** the urease FP is fully explained and is a reference-annotation error, not a
+  prior artefact. Reference GPR assignments are checkable against Pfam, cheaply, and at least one
+  is wrong across six sibling models.
+- **A:** `ure_accessory.py` generalises — give it any reaction's Pfam families and it audits the
+  reference assignment behind a call.
+- **Method, and the expensive one:** a `groupby` on a non-unique key produced a confident,
+  quantified, wrong finding that survived two commits because every follow-up measurement was
+  internally consistent. Check the grouping key's uniqueness before believing an aggregate.
+  See [[group-by-the-key-that-is-unique]].
+- **Gap:** how often reference GPR assignments disagree with Pfam, across reactions rather than
+  this one.

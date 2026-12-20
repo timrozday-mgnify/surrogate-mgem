@@ -22,6 +22,82 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## Urease resolved: the three *Bacteroides* have no urease gene at all — 2026-12-20
+
+The open question was whether the three *Bacteroides* carry urease **structural** subunits without
+the **UreDEFG** activation complex — apo-enzyme would make the posterior right about the gene and
+the assay right about the phenotype. `hmmsearch --cut_ga` of nine Pfam families
+(`compare/ure_accessory.py`, HMMs fetched from InterPro and self-validated by their `NAME` line)
+against 21 panel genomes and 14 reference proteomes whose models assert `R_UREA`:
+
+| genome | kind | α | β | γ | UreD | UreF | UreE_N | UreE_C | HypA |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **B. thetaiotaomicron** | test | **0** | **0** | **0** | 0 | 0 | 0 | 0 | 0 |
+| **B. fragilis** | test | **0** | **0** | **0** | 0 | 0 | 0 | 0 | 0 |
+| **B. uniformis** | test | **0** | **0** | **0** | 0 | 0 | 0 | 0 | 0 |
+| iIT341 (*H. pylori*) | control | 1 | 1 | 1 | **1** | **1** | **1** | **1** | 0 |
+| iJN1463 / iYS854 | control | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
+| iEK1008 (*M. tuberculosis*) | control | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 |
+| iCN718 / iYL1228 / iYO844 | control | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 6 reference *Bacteroides* asserting `R_UREA` | control | **0** | **0** | **0** | 0 | 0 | 0 | 0 | 0 |
+| the other 18 panel genomes | background | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0–2 |
+
+**The apo-enzyme hypothesis is refuted, and the real answer is stronger.** There are no structural
+subunits to activate: all three have **zero hits to any of the nine families**. The controls show
+the search works — *H. pylori* returns the textbook αβγ + UreD/UreF/UreE_N/UreE_C.
+
+### The 93–98% identity hits are to proteins that are not ureases
+
+Traced through `hits22.tsv`. Each of the three hits six reference subjects — `B. faecis_MAJ27.57`
+at 98.0%, `B. fluxus_YIT_12057.365` at 96.6%, `B. oleiciplenus.115`, `B. clarus.396`,
+`B. nordii.135`, `B. salyersiae.142` — and **zero hits to any reference protein that is a real
+urease**. Pulling those six sequences out of `refs.faa`: they are **294–296 aa and score 0 against
+all nine families** (urease α alone is ~570 aa).
+
+So the chain is: six *Bacteroides* reference reconstructions assign a real ~294 aa protein to
+`R_UREA`; the three query genomes hit that protein at 93–98% because they are close relatives that
+share it; they inherit a urease call for a protein that is not a urease; and they assay negative,
+**correctly**.
+
+**This retracts the earlier reading.** The urease section below said these were "genuine 93–98%
+identity hits to real *Bacteroides* ureases" and treated them as the posterior being right about
+the gene. The hits are genuine; the proteins are not ureases. **The posterior is wrong about the
+gene here, not merely mis-read as a phenotype** — so urease is the "reference GPR correctness"
+class after all, not the prevalence class, and it is the one FP class where the model has no
+defence.
+
+### Retraction: the "placeholder gene id" finding was a pooling artefact
+
+The dig that produced it is withdrawn. `G_195` is **not** a non-gene spanning 1673 reactions:
+**619 of the 650 reference models name their genes by a model-local protein index** (`G_<n>` = the
+n-th protein of *that* model), and only 30 use locus tags. I pooled `groupby("gene")` **across
+models**, so one id denoted a different protein in each of 524 models and its reaction counts were
+summed. Per `(model, gene)` — the correct unit — `G_195`'s median is **1 reaction**, and the
+global median is 1 with p99 27.
+
+| claim | status |
+| --- | --- |
+| "96.7% of GPR rows are placeholder rows / not genes" | **wrong** — they are genes under a numeric naming convention |
+| "`R_UREA`'s 574 genes is 75 real + 499 placeholders" | **wrong** — it is **814 distinct (model, gene) pairs over 164 models**; the 75 are just the 8 locus-tag models' share |
+| "`G_195` carries hexokinase, acetoacetyl-CoA transferase and fatty-acyl-CoA ligase at once" | **wrong** — three different proteins in three different models |
+| "placeholder share predicts FPs (0.050 vs 0.351)" | **withdrawn** — it was re-measuring prevalence under a mislabelled variable |
+| the real-locus-tag refit is a null | **stands**, and the reason is now clear: `nunique(gene)` collapses ids across models, so `log_genes` reads 574 where the honest count is 814 — a mild undercount, r=0.93 with `log_models`, hence inert |
+
+Numbering integrity checked directly: `B. faecis_MAJ27`'s ids run 2–901 and it has exactly **901
+proteins in `refs.faa`**, so the index is sound and the hit→reaction join is **not** a mis-join.
+`G_57` maps to `R_UREA` and nothing else in that model. The defect is the assignment itself.
+
+**What survives, and it is the useful part:** 80% of the panel's hit→reaction links, and **99.2% of
+those at ≥90% identity**, run through numerically-named genes, which cannot be audited by name —
+you have to check the protein. For urease that check fails. How often it fails in general is
+unmeasured and is the open question this leaves.
+
+**Usefulness:** the urease FP is fully explained, and it is a reference-annotation error rather
+than anything about the prior — the one class the model cannot be defended on. The cost was a
+self-inflicted detour: a `groupby` on a non-unique key produced a confident, quantified, wrong
+finding that survived two commits because every follow-up measurement was consistent *with itself*.
+See [[group-by-the-key-that-is-unique]].
+
 ## The real-locus-tag refit is a null, and `log_genes` should be deleted rather than fixed — 2026-12-20
 
 The placeholder finding left one testable modelling question: does the prior improve if its
@@ -68,6 +144,10 @@ durable by-products are the leave-one-genome-out harness (`prior22` had none, so
 numbers had never been held out at all) and a concrete deletion to make at the next rebuild.
 
 ## The six open cells are two known classes, and the reference "gene counts" are 97% not genes — 2026-12-20
+
+> **Its second half is RETRACTED (2026-12-20): the placeholder finding was a cross-model
+> `groupby` artefact.** The six-cell decomposition stands; everything about "placeholder gene
+> ids" does not. See "Urease resolved" above.
 
 The triage left six enzyme-assay false positives at 40–70% identity that neither the prevalence
 prior nor the weak-homology band explained. Dug in. **They are not one class and not a new
@@ -495,8 +575,9 @@ reactions with ≤20 genes in the reference GPR set, mean P **0.110** against an
 | > 400 | 19 | 0.105 | **0.346** |
 
 **R_UREA has 574 genes across 164 reference models — the 97.5th percentile of all reactions.**
-(**Corrected 2026-12-20: 499 of those 574 are placeholder ids, so it is 75 real genes.** The count
-is a model-prevalence proxy, not a gene count — see the placeholder section above.)
+(**Corrected twice, 2026-12-20.** An intermediate note claiming 499 of these are "placeholders" is
+itself retracted; the honest count is **814 distinct (model, gene) pairs over 164 models**, since
+`nunique(gene)` collapses model-local ids. The percentile stands.)
 So a widespread reaction with zero evidence in *this* genome lands near 0.35–0.45 where the
 *phenotype* base rate is ~0.10, and that is most of urease's 13 organisms. **The training data
 says 0.398 for that band**, so this too is the posterior correctly reporting GEM membership and
