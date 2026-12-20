@@ -1038,3 +1038,49 @@ concrete gain is that formate, ethanol and H2 — the three commonest fermentati
 acetate — can now be asked "who can dispose of this", which is half of a cross-feeding question. The
 transferable half is that a credit applied to one clade and recorded as done had never been applied
 to the other twenty genomes: a recorded decision is not a shipped one.
+
+#### Seed 1, and the noise floor this block never had (2026-12-20)
+
+Both arms re-run at `SEED=1` (`run_seed1.sh`, 44/44 jobs, 0 failures). Two reasons it was needed: a
+stale single-process run of the gas arm — declared dead on a 0-byte log and an empty `ps`, and alive
+for another 12 minutes — overwrote `vfa_posterior_gas.tsv` after it had been scored, and nothing on
+this block had ever measured its own seed-to-seed scatter.
+
+**The contamination was harmless, and checking cost nothing.** The merged file was deleted and
+rebuilt from the intact per-genome shards (mtimes 22:55-22:58 against the stale run's 23:10:24), and
+the two are **bit-identical, 0 of 198 cells differing** — `vfa_posterior.py` seeds
+`default_rng(SEED)` per genome, so invocation shape is irrelevant. Every number above stands.
+**But two runs at one seed are the same computation, not a replicate**, so they measure nothing.
+
+| recall on observed secretions | seed 0 | seed 1 | replicates |
+| --- | --- | --- | --- |
+| live, `P>=0.5` | 0.712, null 0.693, p=0.303 | 0.658, null 0.635, p=0.275 | fails its null in both |
+| **gas, `P>=0.5`** | **0.918, null 0.856, p=0.009** | **0.904, null 0.845, p=0.015** | **yes** |
+| live, `P>=0.25` | 0.877, p=0.063 | 0.836, p=0.105 | — |
+| gas, `P>=0.25` | 0.986, p=**0.006** | 0.959, p=**0.096** | **no** |
+
+1. **The decisive test replicates and the second threshold does not.** `P>=0.5` clears its null on
+   both seeds; `P>=0.25` moves p = 0.006 -> 0.096. **Quote the `P>=0.5` result only.** Overall recall
+   itself shifts 0.054 (live) and 0.014 (gas) between seeds, against a credit effect of +0.206 and
+   +0.246 — the effect is far above the scatter, the significance of the weaker threshold is not.
+2. **The credit is sharply targeted.** Per-genome |delta| median, seed-change against credit-change:
+   `P_for` **0.000 vs 0.733**, `Ptoh` 0.050 vs **0.567**, `P_h2` 0.067 vs **0.200**, and `P_ac`
+   **0.000 in both** (saturated, shares no credited reaction).
+3. **RETRACTION OF A RETRACTION.** The entry above explained butyrate's median falling 0.93 -> 0.83
+   as sampler noise; I then retracted that, reasoning that a chain deterministic at a fixed seed
+   cannot produce noise from a prior change, and proposed electron-sink competition (H2/formate as
+   alternative sinks to butyrate) instead. **The original claim was right.** For `P_but` the
+   credit-change distribution is *identical* to the seed-change distribution — median 0.034 both,
+   p90 0.100 both — and the same holds for `P_ppa`. The chain is deterministic **given** a seed and
+   **chaotic in the prior**: changing the prior changes which reactions are sampled and so reseeds
+   the trajectory for every product off the credited route. **A deterministic sampler still produces
+   noise-like differences under an input change; "no RNG difference" does not imply "no scatter".**
+   The electron-sink hypothesis is unsupported and should not be carried: it predicts a *consistent*
+   sign, and only DACTBY01 shows one (-0.10 at both seeds, which is at the seed floor's own p90 and
+   would need more seeds to call).
+
+**Usefulness.** The block has a noise floor for the first time, so a future per-product change can be
+read against it for the price of one extra seed, and one of the two thresholds this arm was credited
+on turns out not to survive. The transferable half is point 3: determinism at a fixed seed was
+mistaken for insensitivity to the input, and the fix — run the other seed before attributing anything
+to noise *or* to mechanism — costs minutes.
