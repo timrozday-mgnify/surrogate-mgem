@@ -581,38 +581,74 @@ EC count and is what any new mapping should be screened against.
 **Usefulness:** both universes leak-free; methane recovered in 77-82 of 90 networks from 0; and the annotation gap is
 re-diagnosed as mostly a cheap mapping fix, which redirects effort away from building families that already exist.
 
-## Next session starts here — rewritten 2026-12-20, after step 1
+## Next session starts here — rewritten 2026-12-20, after the universe fixes
 
-**State.** The last open question is answered: low `P` is neither the objective nor the sampler. It is the
-evidence for a few specific reactions, mostly transporters and one terminal enzyme, plus one missing reaction
-for methane. See the last log entry.
-
-**1. Map the existing Pfam transporter families to transport reactions by substrate** — 50 of the 80 blocked
-reactions, all 22 genomes, and the families are already in Pfam with hits everywhere. Screen any mapping against
-`compare/pfam_ec_breadth.tsv` so a promiscuous family is not trusted. Pin the diffusion reactions open and drop the
-invented ethanol symporters at the same time. Yardstick: mean `P` on observed pairs against the shared-permutation null,
-and the recall-at-threshold table, both already in `compare/transport_score.py`. See
+**State.** Both universes are leak-free and the phenotype blocks are re-run on them. The annotation question is
+re-diagnosed: low `P` is not the objective, not the sampler, and mostly not a missing protein family either — it is
+that the EC -> Pfam route cannot reach a reaction with no EC number. See the last two log entries and
 [`hmm-targets-20hm.md`](hmm-targets-20hm.md).
 
-**2. Decide what a transporter's prior should mean.** A product transporter at p 0.15-0.35 in every genome
-says "unknown", but the sampler reads it as "probably absent". Options: pin the pure transporters of the
-assayed products on, or report `P` given transport. Yardstick: mean `P` on observed pairs against the
-shared-permutation null (`compare/transport_score.py`), **named in advance this time**, since recall at
-P ≥ 0.25 saturates near 0.97. Then drop products that reach 1.00 everywhere from the headline.
+**Closed since the last rewrite:** the ATP leak in both domains; `MVHHDR`; methanogenesis evidence (methane 0 ->
+77-82 of 90); `BUTCT` evidence (stopgap cut-off, see step 3); and the question of whether a route move would help
+(it would not).
 
-**3. Give `BUTCT` evidence.** Map PF02550/PF13336 to it by score or by similarity to known butyryl-CoA
-transferases, not by presence, which six non-producers also have. Fix the cut-off on genomes outside this
-panel: five producers here cannot both set it and test it.
+**1. Map the existing Pfam transporter families to transport reactions by substrate.** 50 of the 80 blocked
+reactions, all 22 genomes, and the families are already in Pfam with hits in every genome (`SCFA_trans`,
+`Form_Nir_trans`, `Lactate_perm`, `DcuA_DcuB`, `DcuC`, `SDF`, `SSF`). Screen any mapping against
+`compare/pfam_ec_breadth.tsv` so a promiscuous family is not trusted — this is the same trap as `BUTCT`. Pin the
+six diffusion reactions open (ethanol, H2: no protein exists to find) and drop the three invented ethanol
+symporters at the same time. **Yardstick, stated in advance:** mean `P` on observed pairs against the
+shared-permutation null in `compare/transport_score.py`, plus the recall-at-threshold table; report both, and drop
+products that reach 1.00 everywhere from the headline. This supersedes the old step 2 ("decide what a transporter's
+prior should mean") — the measurement showed the prior is not wrong about transporters, the *mapping* is missing.
 
-**4. Propose the Mvh/Hdr reaction for the archaeal universe** (`compare/rescue_check.py` has the equation), with
-`CH4t`. Needs approval, and a reference to confirm *M. smithii* lacks methanophenazine. It also needs the core
-methanogenesis steps raised from p 0.38-0.66, which is an evidence question like 3.
+**2. Sub-family HMMs, where a family spans several functions.** The user is assembling sequence collections.
+PF13336 is the worked case: four EC numbers, so five *Bacteroides* genomes carry it and none makes butyrate.
+Each collection needs positives several genera apart, the **sister functions in the same family** as near
+negatives, and a held-out positive from a genus in neither set. `pfam_ec_breadth.tsv` ranks all 6905 families by
+EC count; the 10 "BUILD AN HMM" rows of `hmm_targets.tsv` are the reaction-side targets, but **check each for a
+missing EC first** — `CODHr`, `DHORD7`, `POR2`, `POR3` and `ALDD4` all have families in Pfam already
+(`CdhC`/`CdhD`/`CO_dh`, `DHO_dh`, `IOR_mid`, `Aldedh`) and would be fixed by recording the EC instead.
 
-**Do not spend effort on**: a route-level or correlated sampler (measured, last entry); a different FBA objective or
-product inhibition (`P` is already a maximum over feasible fluxes); strain mismatch (unmeasurable here);
-the mucin/glucuronide and bile-acid columns (content gap); an AUC against NJC19 secretion (presence-only).
+**3. Replace the `BUTCT` cut-off once a collection exists.** It is currently 48.0% identity, set midway between
+the least similar reference positive pair (54.1%) and the closest other-function relative (41.8%), from UniProt
+reference proteins only. Five producers in this panel cannot both set a threshold and test it, so this is a
+stopgap, not a result.
 
-**Loose ends, none blocking.** Head B's secretion regime under inhibition (worst R2 0.791); `CP048433.1`
-carbon-use cells; the `*_pre_electron` backups in the run directory (534 MB, disk at 3.9 GiB free).
+**4. Re-read stage 3' of M16 (§13.11).** Every product-inhibition number was taken at `c^eq` = 0.1 mM, which the
+later work showed starves 13 of 21 organisms. The conclusions may stand; they have not been re-checked at 1.0 mM.
 
-**Usefulness:** four ordered steps, each with its yardstick or its blocker, and one more excluded direction.
+**Do not spend effort on**: a route-level or correlated sampler (measured); a different FBA objective or product
+inhibition for `P` (already a maximum over feasible fluxes); strain mismatch (unmeasurable with this panel); the
+mucin/glucuronide and bile-acid columns (content gap); an AUC against NJC19 secretion (presence-only); the
+archaeal ferredoxin-pool repair (not needed — protecting the six CO2-fixing directions was enough); building
+families that Pfam already has (step 1's whole point).
+
+### State of the run directory (`~/Documents/surrogate-mgems_runs/compare/`, not in git)
+
+**Live and current:** `universe_patched/` (both universes leak-free; archaea carries `MVHHDR`),
+`universe_modifications.{tsv,json}` (15 modifications, 4 flags; the "ATP is clean" flag is corrected),
+`prior22.tsv.gz` (with `BUTCT` and methanogenesis evidence; `reference_evidence.py` is idempotent and is now
+called at the end of `prior22.py`), `prob_{cur,with,no}_0.5/` (22 drafts each, all grow),
+`vfa_posterior{,_nullA,_nullB}.tsv`, `carbon_score{,_nullA,_nullB}.tsv`, `carbon_transport.tsv`,
+`route_gap/` (bacterial transport seeds and archaeal methane re-run).
+
+**Backups, ~1.1 GB in total, reclaimable:** `*_pre_atp` (before the bacterial closures), `*_pre_arch` (before the
+archaeal ones), `*_pre_butct` / `*_pre_methane` (prior before each evidence addition), `*_pre_electron` (older).
+Disk was at **2.8 GiB free**, so clear `*_pre_electron` first if a run needs room.
+
+**The nulls were deliberately left unmodified** — the marker override is exactly the "right evidence, right
+reaction" link null A exists to break. Secretion block quoted both ways: AUC 0.577 all genomes, 0.565 bacteria
+only. If a future evidence addition touches many genomes, re-check that it does not carry the block.
+
+**New scripts this session** (none solves more than a few LPs unless noted): `hmm_targets.py` (the HMM/mapping
+survey, no solves), `reference_evidence.py` (`BUTCT` + methanogenesis evidence; `PRIOR_TSV` is **not** honoured —
+it edits `prior22.tsv.gz`), `mvhhdr.py`, `egc_fix_v4.py` (archaeal closure solver with `CO2FIX` protected),
+`carbon_transport.py` (carbon-use with the probed compound's transporters on), `verify_atp.py`,
+`rebuild_atp_check.py`, `arch_check.py`, `hmm_targets.tsv`, `pfam_ec_breadth.tsv`, `atp_closures_{bacteria,archaea}.tsv`,
+and the drivers `rebuild_bacteria.sh` (225 jobs, ~45 min) / `run_archaea.sh` (24 jobs, ~3.5 min) /
+`run_butct.sh`. New reference data: `reference/uniprot_coa_transferases/` (79 sequences + hits) and
+`reference/methanogenesis_markers/` (19 Pfam markers + per-genome hits).
+
+**Usefulness:** four ordered steps with yardsticks named in advance, five excluded directions, and the
+run-directory state a fresh session needs to pick any of them up.
