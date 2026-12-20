@@ -24,6 +24,23 @@ with an inconvenient consequence. **Validation has to come from outside the mode
 
 ## The strain caution was wrong, and the benchmark has a worse defect — 2026-12-20
 
+> **Corrected later the same day.** (a) Point 1's retraction is itself withdrawn: the observation is
+> species-level and copied across strain rows, so zero disagreement is true by construction and says
+> nothing about strain mismatch, which this panel cannot measure. (b) Point 2 holds for the nine
+> fermentation products; over the whole secretion block 2 of 142 cells are tested negatives (indole
+> and urea at `AAXE02`). (c) Point 3's baseline dropped all 13 L-lactate pairs through an identifier
+> mismatch (`lac__L` against `lac_L`). Corrected values, 73 pairs, with a null that permutes genomes
+> within each metabolite:
+>
+> | threshold | recall | null mean [95%] | rate on unlisted pairs |
+> | --- | --- | --- | --- |
+> | P ≥ 0.5 | 37.0% | 36.1% [30.1, 41.1] | 30.3% |
+> | P ≥ 0.25 | 63.0% | 62.3% [56.2, 68.5] | 50.6% |
+> | P ≥ 0.1 | 94.5% | 88.2% [83.6, 93.2] | 79.8% |
+>
+> Recall at the two main thresholds is indistinguishable from the null, so quote it only beside the
+> null. Script: `compare/recall_null.py`.
+
 Before tuning FBA methodology against the secretion benchmark, I wanted to know how much of its
 0.586 was strain mismatch rather than FBA error. `compare/strain_match.py`, no solves: the observed
 phenotype is recoverable from the TP/FN/TN/FP labels, which say what was measured regardless of

@@ -3340,6 +3340,11 @@ plausible `PF01148` from 31 139 proteins) are the strongest candidate real findi
 
 ### 2026-12-20 — The strain caution was wrong; NJC19 is presence-only, so score recall not AUC
 
+> **Corrected later the same day:** the recall baseline below dropped 13 L-lactate pairs; over 73
+> pairs it is 37.0% / 63.0% / 94.5%, and the first two do not beat a base-rate null (36.1% / 62.3%).
+> Zero strain disagreement is true by construction, so strain mismatch is untestable here, not zero.
+> See [`fba-methodology-20hm.md`](fba-methodology-20hm.md), items 2 and 4.
+
 Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "The strain caution was
 wrong". Done first, as the direction entry asked, before any FBA work.
 
