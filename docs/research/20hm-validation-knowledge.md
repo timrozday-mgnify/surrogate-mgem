@@ -22,6 +22,65 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## Can the mucin/glucuronide activities be added? Nothing is lacking but the universe — 2026-12-20
+
+The four unexpressible enzyme activities are one capability class (mucin and glucuronide foraging),
+so this asks what each would need. Four resources, checked one at a time.
+
+**1. Gene evidence: present, abundant, and in exactly the right organisms.** `hmmsearch --cut_ga`
+over the panel's 73 060 proteins:
+
+| family | activity | proteins | genomes |
+| --- | --- | --- | --- |
+| `PF01120` Alpha_L_fucos (GH29) | α-L-fucosidase | 41 | 10/22 |
+| `PF00728` Glyco_hydro_20 | β-N-acetylhexosaminidase | 60 | 9/22 |
+| `PF02838` Glyco_hydro_20b | (GH20 accessory) | 69 | 8/22 |
+| `PF00703`/`PF02836` Glyco_hydro_2 | β-glucuronidase, β-mannosidase | 151 / 142 | 16/22 |
+
+**All three *Bacteroides* — *B. thetaiotaomicron*, *B. fragilis*, *B. uniformis* — carry both GH29
+and GH20.** Those are precisely the organisms whose α-fucosidase column reads TP 0 / FN 6. So the
+capability is detectable from sequence; nothing about the genomes is missing.
+
+**2. Hydrolase reactions: in BiGG, but human.** Searching BiGG by *name* rather than EC — the EC
+search returns 0 for fucosidase and 6 by name, the same one-field mistake as the carbon sources —
+gives 6 α-fucosidase reactions (`FUCASEe`, `FUCASE2e`), 82 hexosaminidase (`AHEXASE3`), 35
+mannosidase (`B_MANNASEly`) and 141 glucuronidase. Most are Recon-derived and sit in lysosomal or
+hepatic compartments, so they need re-compartmentalising to bacterial extracellular/periplasm, not
+inventing.
+
+**3. Substrates: in BiGG, and zero here.** Fucosylated glycans 9, HMO cores 10, mucin glycans 16
+(`core2_g` among them), glucuronide conjugates 158 — **all absent from this universe**. This is the
+actual gap, and it is the same gap as `core2` appearing in the exchange panel's absent-from-both
+list.
+
+**4. Downstream monomers: already here.** L-fucose, N-acetyl-D-glucosamine, D-glucuronate and
+D-mannose all have exchanges and catabolic routes, so a hydrolase would deliver its product
+somewhere useful rather than into a dead end.
+
+### So nothing essential is lacking — and the cost is not the curation
+
+Every piece exists; the work is assembling them. Two real difficulties, neither a missing resource:
+
+- **The substrate is a class, not a molecule.** Mucin O-glycans are heterogeneous, so representing
+  them means choosing representatives — the same judgement as starch's structure indices, where
+  `strch1`, `strch2` and generic `starch` coexist. A model answer about "mucin foraging" is only as
+  meaningful as that choice.
+- **Adding an exchange invalidates the frozen index, and that is the dominant cost.** The index is
+  **444 exchanges (365 shared / 79 private)** built from the carved GEMs, and every label root,
+  both heads and every number in the design spec are keyed to it. Because the gene evidence *is*
+  present, CarveMe would place these reactions in the GEMs, so the index would move and all 21
+  organisms would need relabelling (~1 h/organism/root). The curation is a day; the relabel is the
+  bill.
+
+**Priority, if it is spent:** β-glucuronidase has 158 substrates waiting in BiGG and bears directly
+on drug deconjugation; α-fucosidase and GH20 are the *Bacteroides* mucin axis and have the cleanest
+gene evidence (all three carry both). Bile acids remain the larger gap at 567 panel rows and need no
+new chemistry beyond import.
+
+**Usefulness:** converts "the universe cannot express this" from a dead end into a costed task, with
+the gene evidence verified present rather than assumed, and names the real blocker — the frozen
+index, not the curation.
+
 ## State of play: the predictions capture capability, not phenotype — 2026-12-20
 
 Pulling every validation on this panel into one answer to "do the predictions capture well-established
