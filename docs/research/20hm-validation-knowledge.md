@@ -97,6 +97,16 @@ well-posed baseline (25% / 55% recall, median P 0.300) with its failing cells na
 
 ## The roster-wide disagreement distribution: 87.3% over 816 reactions — 2026-12-20
 
+> **Corrected later the same day: 89.3%, not 87.3%.** 89 families had no HMM at InterPro's endpoint
+> and were dropped from the expected set, so their proteins counted as misses (point 5 said the
+> opposite). 88 of them are in the local Pfam 39 release; scanning those gives **817 reactions, 75 770
+> assignments, 89.3% pooled, median 0.98**, 50 reactions below 0.50 (was 64), and 90.0% without
+> deprecated-EC reactions. No reaction fell. **Point 4's "strongest candidate real finding" was this
+> artefact:** the six `R_DASYN*` listed, and `R_DASYN141`, go from 0.00 to 0.99-1.00. Point 5's "lower
+> bound" is also too strong: the 0.5% UniProt threshold admits accessory domains, which inflates
+> agreement, so the share is an estimate with error in both directions. `R_ALKP` is auditable (its
+> bare `3.1.3` is a prefix of its own full ECs) and reads 0.93. Script: `compare/audit_missing.py`.
+
 The hand-curated 14-reaction panel generalised, using `ec2pfam.json` (families derived from each
 reaction's own ECs out of UniProt, which knows nothing about this GPR) instead of hand lists. 685
 ECs → 1507 families, 1418 with an HMM, one `hmmsearch --cut_ga` pass of all of them over the whole
@@ -216,7 +226,7 @@ what the organism does poorly**, and the two are separated by about 0.3 AUC on t
 | is this reaction in the GEM | reaction presence | — | **AUC 0.90** | — |
 | does this organism have this enzyme activity | block `c`, BacDive | 111 cells | **AUC 0.897** | **yes, +0.32 / +0.45** |
 | can it use this carbon source | blocks `b`+`d` | 173 cells | AUC 0.755 | beats chance, **not the prior** |
-| does it secrete this metabolite | block `a`, NJC19 | 475 cells | **AUC 0.587** | **neither null** |
+| does it secrete this metabolite | block `a`, NJC19 | listed vs unlisted | **AUC 0.587** | **neither null** |
 | does it export this fermentation product | VFA posterior | 18 genomes | **AUC 0.586** | — |
 
 **1. At the capability level the predictions are good, and the annotation is doing the work.**

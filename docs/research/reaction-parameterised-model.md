@@ -3306,6 +3306,9 @@ can reach.
 
 ### 2026-12-20 — Roster-wide GPR-vs-Pfam: 87.3% over 816 reactions, and annotation suitability is settled
 
+> **Corrected later the same day: 89.3% over 817 reactions**, median 0.98. 88 families missing from
+> InterPro's endpoint were scored as absent; see `20hm-validation-knowledge.md`.
+
 Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "The roster-wide
 disagreement distribution". The hand panel generalised: families derived per EC from UniProt (685
 ECs -> 1507 families, 1418 with an HMM), one `hmmsearch --cut_ga` pass over the whole 85 094-protein

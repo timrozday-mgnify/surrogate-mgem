@@ -36,11 +36,12 @@ On one posterior, scored three ways, the same predictions give:
 | does it secrete this metabolite | 142 cells | **0.587** | **neither null** |
 | does it export this fermentation product | 18 genomes | **0.586** | — |
 
-**The loss is in the composition through FBA, not in the annotation.** The shuffled-annotation
-null shows the sequence evidence is load-bearing for capability and inert for secretion, and the
-roster-wide Pfam audit puts reference GPR consistency at **87.3% over 816 reactions** (median
-0.97; 88.1% excluding reactions whose ECs are deprecated transporter numbers). So annotation is
-settled enough to stop being the suspect, and more sequence evidence is the wrong spend.
+**Working hypothesis: the loss is in the composition through FBA, not in the annotation.** The
+shuffled-annotation null shows the sequence evidence is load-bearing for capability and not
+detectably so for secretion, and the roster-wide Pfam audit puts reference GPR consistency at
+**89.3% over 817 reactions** (median 0.98). It is a hypothesis because the rows above use different
+truth sets, and the last two use an unmeasured negative class and are near-duplicates of one
+benchmark.
 
 ---
 
@@ -95,9 +96,9 @@ exchanges. The comparison stays species-level and different-strain. Never treat 
 **5. Two ceilings no FBA method can lift**, because the universe cannot express them:
 - the mucin/glucuronide class — α-fucosidase, NAG-ase, generic β-glucuronidase, β-mannosidase.
   Gene evidence **is** present (GH29 in 10/22 genomes, GH20 in 9/22, and all three *Bacteroides*
-  carry both), BiGG has the reactions and the substrates, this universe has neither. Blocker is
-  the frozen **444-exchange index**, which a new exchange moves, forcing a relabel of all 21
-  organisms.
+  carry both), BiGG has the reactions and the substrates, this universe has neither. Adding them moves the
+  frozen **444-exchange index** and so forces a surrogate relabel, but it does not block this thread:
+  additions can be tested in direct FBA and `gibbs_networks`.
 - **nine bile-acid exchanges, 567 panel rows**, absent entirely and importable from
   `reference/bigg_universe.xml` with no new chemistry.
 
@@ -139,7 +140,7 @@ index relabel). Costed in `20hm-validation-knowledge.md`.
 - **Do not trust a single field to resolve an identifier.** EC-only lookup returns 0 reactions for
   α-fucosidase where a name lookup returns 6; the one-rule `_D` → `__D` translation published
   three carbon sources as universe gaps when starch, glycogen and D-tagatose are all representable
-  with complete catabolic routes.
+  by metabolite and exchange (routes read from stoichiometry, not tested by FBA).
 - **Check whether a low number is the question rather than the answer.** Four times now a low
   agreement share turned out to be a deprecated EC, an incomplete hand list, or a reaction
   annotated with a bare EC sub-subclass.

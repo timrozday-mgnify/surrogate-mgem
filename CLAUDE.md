@@ -18,8 +18,8 @@
 >
 > **Active thread (from 2026-12-20): FBA methodology for the 20HM's known metabolic
 > behaviours.** Plan: [`docs/research/fba-methodology-20hm.md`](docs/research/fba-methodology-20hm.md).
-> Opened because annotation suitability is now established — reference GPR is **87.3% Pfam-consistent
-> over 816 reactions**, and the shuffled-annotation null shows the sequence evidence load-bearing for
+> Opened because annotation suitability is now established — reference GPR is **89.3% Pfam-consistent
+> over 817 reactions**, and the shuffled-annotation null shows the sequence evidence load-bearing for
 > enzyme capability (+0.32/+0.45 AUC) and **inert for secretion** — so the loss sits in the FBA
 > composition, not the annotation (presence 0.90 → uptake 0.755 → secretion 0.587 on one posterior).
 > Targets: *Roseburia* butyrate at 3% of networks, *M. smithii* as an obligate methylotroph,
