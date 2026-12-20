@@ -282,9 +282,8 @@ by pairing a faulty reaction that makes electrons with one that destroys them.
 | 80 formate | 80 | **20** | 4 : 1 |
 
 So the archaeal universe does contain a correct hydrogenotrophic route, and *M. smithii*'s missing
-methane is a matter of which reactions its networks keep. The fix lives in the run directory as an option
-(`ELECTRON_GUARD=1`); `universe_patched/` is unchanged, because edits to it have been made on the
-user's say-so.
+methane is a matter of which reactions its networks keep. The fix began as a run option
+(`ELECTRON_GUARD=1`) and has since been applied to `universe_patched/`; see the last entry.
 
 **Usefulness:** yields from any GEM built on these universes are overstated until this is applied: the
 growth ceiling drops by 30-36% on the rich medium. That bears on every GCMM, not only this thread.
@@ -310,3 +309,16 @@ sampled networks keep.
 
 **Usefulness:** separates two questions that had been run together. *Can it secrete this* depends on the
 network prior; *how much* depends on the universe's electron balance, which is now correct in this option.
+
+### 2026-12-20 — Electron fix applied to the patched universes
+
+Approved by the user and added as the last step of `compare/universe_mods.py`, so a rebuild keeps it.
+Both files were rebuilt from the published universes. `compare/verify_patch.py` finds no difference from
+the previous files beyond the fix: bacteria 11 ferredoxin repairs and 52 directions closed, archaea 13
+directions closed. Re-applying it changes nothing. The previous files are in
+`compare/universe_patched_pre_electron/`.
+
+**Not re-run yet:** the carbon-source scores and any stored yield or growth number that came from the
+old files. The export posterior was compared with and without the fix (previous entry).
+
+**Usefulness:** every later run on these files is electron-balanced by default.
