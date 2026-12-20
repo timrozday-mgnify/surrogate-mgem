@@ -22,11 +22,13 @@
 > over 817 reactions**, and the shuffled-annotation null shows the sequence evidence load-bearing for
 > enzyme capability (+0.32/+0.45 AUC) and **inert for secretion** — the working hypothesis is
 > that the loss is in composing it (presence 0.90, uptake 0.755, secretion 0.598, on different truth sets).
-> **D4 is answered: the export routes are missing from the sampled
-> networks, so changing the objective cannot raise `P`; the open question is whether independent
-> per-reaction sampling is why, and the plan's closing section says how to test it.** The universes
-> are now electron-balanced (they made reduced products from CO2 with no donor), with the drafts,
-> nulls and both phenotype blocks re-run on them. Targets: *Roseburia* butyrate in 2 of 30
+> **D4 is answered: the export routes are missing from the sampled networks, and it is weak links, not
+> the sampler.** Butyrate-failing networks lack mostly 1-2 reactions (`BUTCT`, transporters); methane lacks
+> a median of 5-6, nearly always `CH4t` and `F4NH`. The chain already mixes, and correlated sampling would not help: do not build
+> a route move. With product transporters on, mean `P` beats its null (0.904 vs 0.855, p = 0.0003), though
+> the pre-stated yardstick did not (p = 0.06). **Both universes make ATP from nothing (`NTP9`, `ACOAH`, more),
+> and the *M. smithii* networks depend on it: close that first** (plan, *Next session starts here*).
+> The universes are electron-balanced, with drafts, nulls and both phenotype blocks re-run. Targets: *Roseburia* butyrate in 2 of 30
 > networks, *M. smithii* methane in 0 of 30, *V. parvula* methanol in 7 of 30. **Score recall-at-threshold on observed secretions beside its
 > base-rate null, never an AUC: NJC19 is presence-only for these products** (73 pairs: 38% at P>=0.5
 > against a null of 37%, 64% at P>=0.25 against 63%, so the baseline shows no genome-specific skill). The validation record behind all

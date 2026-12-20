@@ -128,7 +128,8 @@ change of objective cannot raise `P` as defined, which is already a maximum over
 distribution over networks, which is where the "3% of networks" number comes from. State: in use.
 **Answered 2026-12-20: it is network sampling.** `P` already maximises export over all feasible
 fluxes, so a zero means that the sampled network has no route at that growth level, not that the
-route is idle. See the log.
+route is idle. **Which reactions are missing is also answered:** transporters and single terminal steps, not
+long routes. See the last log entry.
 
 **D5 — Universe content.** Bile acids first (import only), mucin/glucuronide second (needs the
 index relabel). Costed in `20hm-validation-knowledge.md`.
@@ -363,50 +364,118 @@ footing. **Rule: check what an arm was built from before comparing arms.**
 **Usefulness:** the three validation blocks, the drafts and the nulls now share one universe and one
 prior, so a later change moves one thing at a time.
 
+### 2026-12-20 — Step 1 answered: weak links, not independent dropout; step 2 is dropped
+
+**Question.** In networks that fail to export a known product, does one step recur or do different steps
+drop out? `compare/route_gap.py`, 3 seeds x 30 networks per target, same sampler and seeds as the stored
+table (seed 0 reproduces 2/30, 0/30, 0/30 and 22/30; the 66-run re-sample matches it exactly). For each failing
+network: an inclusion-minimal, prior-weighted set of absent reactions that restores export. The sets come
+from a reweighted LP, so they are minimal but not proven cheapest. No unresolved LPs.
+
+| target | exports of 90 | reactions missing per failing network | what recurs (p; share of failing networks) |
+| --- | --- | --- | --- |
+| butyrate, *R. intestinalis* `ABYJ02` | 8 | 1-2, always | `BUTCT` (0.21; 41%), `BUTt2r` (0.19; 35%), `BUTtex` (0.35; 28%) |
+| butyrate, *E. rectale* `GCA_000209935.1` | 7 | 1-3, median 2 | `BUTCT` (0.18; 45%), `BUTt2r` (0.16; 45%), `BUTtex` (0.31; 27%) |
+| propionate, *V. parvula* `CP001820.1` | 70 | 1 in 19 of 20 | `PPAtex` (0.78; 70%) |
+| methane, *M. smithii*, both assemblies | 0, 0 | 2-10, median 5-6 | `CH4t` (0.03-0.05; 96%), `F4NH` (0.03-0.05; 93%) |
+
+**The butyrate route does not fail along its length.** Its upstream steps sit at p 0.88-0.98. It fails at
+the end: the terminal enzyme and the transporters.
+
+**Step 2 (a route-level Gibbs move) is dropped, for two reasons.** It keeps the target distribution, so it
+can change `P` only if the chain mixes badly, and it mixes completely: mean lag-1 autocorrelation is 0.00
+over 3 471-5 133 free reactions. And making presence *correlated* would not help either. With every reaction
+tied to one shared draw and marginals unchanged, `P` is the largest cut-off at which the network still
+exports (`route_gap.py ceiling`). It gives butyrate at most 0.26 in *Roseburia* and methane 0.01-0.02, and
+over the panel mean `P` on observed pairs is 0.358 against a null of 0.355 (growth requirement dropped, the generous case). This is not a strict upper bound
+(parallel routes can exceed it), but it shows no skill waiting to be released by correlation.
+
+**Transporter priors were hiding genome-specific skill.** Yardstick, set before running: give every genome
+the pure transporters of all nine products; if recall at P ≥ 0.25 clears its own null, they are the problem.
+
+| 73 observed pairs, 90 networks | as sampled | null | p | transporters on | null | p |
+| --- | --- | --- | --- | --- | --- | --- |
+| recall, P ≥ 0.25 (**the yardstick**) | 0.699 | 0.643 | 0.07 | 0.973 | 0.939 | **0.06** |
+| recall, P ≥ 0.5 | 0.370 | 0.350 | 0.33 | 0.918 | 0.883 | 0.07 |
+| mean `P`, no threshold | 0.400 | 0.384 | 0.15 | **0.904** | 0.855 | **0.0003** |
+
+The null is stricter than before: one genome permutation shared by all products. **The stated yardstick is
+missed** (p = 0.06; at 97% recall it has almost no room left). Mean `P`, which `guard_compare.py` already
+reported, does clear it, and does so whichever product is left out (p ≤ 0.004). Read it as good evidence, not as the
+pre-stated test. Acetate, succinate and formate reach 1.00 for every genome, listed or not, so they carry no
+information; the signal is in propionate, butyrate, L-lactate and H2.
+
+**Butyrate: an evidence-mapping gap.** `BUTCT` has no Pfam family mapped in any of the 22 genomes and a
+DIAMOND hit in one, so its prior is flat (0.14-0.24, *F. nucleatum* 0.80) whoever makes butyrate. The
+proteins are there: PF13336 scores 203 and 197 in the two producers, 236 in *F. nucleatum*, 207 in `ABCC02`
+(not listed) and 139-153 in six others, mostly *Bacteroides*. Presence of the family is therefore not specific; the
+score might be. Switching on transporters and `BUTCT` takes export from 8 to **90 of 90** and 7 to **87 of 90**;
+either alone gives 15-28.
+
+**Methane: partly a universe gap.** `HDR` and `F4NH` both run on methanophenazine, the cytochrome-containing
+pathway. *M. smithii* is not known to have it (literature, not tested here), so a low p on `F4NH` is probably right. Its own
+route couples H2 to heterodisulfide and ferredoxin (Mvh/Hdr), and no such reaction exists in the universe.
+Both assemblies have the MvhD domain (PF02662, score 190). Adding that reaction in memory, with `CH4t` and the
+eight core steps on, gives **86 and 87 of 90**; the same without it gives 0 and 1. Without the core steps it
+gives 1-2, so methane also needs the core at p 0.38-0.66 raised. The added reaction makes no CH4 or H2 from
+CO2 and water and keeps the 4 H2 : 1 CH4 limit.
+
+**Found on the way: both universes make ATP from nothing.** With every exchange shut, ATP production is
+unbounded in the current and pre-electron files; the published files carry the same reversible bounds on the
+reactions of the smallest loop (read, not solved). The smallest loops run a hydrolysis
+backwards: `NTP9` (dTTP from dTDP and phosphate) and `ACOAH` (acetyl-CoA from acetate and CoA). Larger loops
+remain after those are closed, and a greedy search for the rest wrongly cut ATP synthase, so there is no
+complete fix yet. It can only raise `P` and growth.
+
+**Today's results survive closing the four smallest loops** (`ATP_GUARD=1`, in memory; 66 + 12 runs repeated):
+transporters-on mean `P` 0.910 against 0.860 (p = 0.0003), the yardstick still p = 0.06, the same missing
+reactions, and the same rescues (butyrate 90 and 87 of 90, methane 86 and 87). **But the growth evidence does
+not survive.** Of the 90 networks sampled per target before closing them, those that still grow at the
+(recomputed) threshold are 66 and 83 for the butyrate producers and only **13 and 1** for *M. smithii*. The sampled
+methanogen networks were living on free ATP. A first reading of this arm looked like the methane rescue
+failing (87 to 13, 86 to 1); it was networks that no longer grew. **Rule: report how many networks grow beside
+how many export.**
+
+**Decision.** Work on the evidence for specific reactions, not on the sampler. Nothing in the universe files
+or the prior was changed today.
+
+**Usefulness:** replaces a sampler project with three named, checkable fixes, and gives the first evidence
+on this panel that the annotation carries genome-specific secretion signal once transporters are set aside.
+
 ---
 
-## Next session starts here — written 2026-12-20
+## Next session starts here — rewritten 2026-12-20, after step 1
 
-**State.** Five of the directions below are now closed or excluded as the cause of low secretion
-recall. The thread's own metric and its baseline have been corrected, the universes are
-electron-balanced, and the drafts, nulls and both phenotype blocks have been re-run on them, so every
-number in this file now comes from one universe and one prior.
+**State.** The last open question is answered: low `P` is neither the objective nor the sampler. It is the
+evidence for a few specific reactions, mostly transporters and one terminal enzyme, plus one missing reaction
+for methane. See the last log entry.
 
-**The open question, and the only one left of the original five.** Low `P` is a *network sampling*
-result: the route is absent from the sampled networks, not idle within them. `gibbs_networks` draws
-each reaction independently given the growth evidence, so a route of `k` steps survives a sample only
-if all `k` do. Under independence a 5-step route at `p = 0.5` a step is present in 3% of networks — the
-*Roseburia* butyrate figure exactly. **This is the leading explanation and it is untested.**
+**1. Close the ATP leak first; everything else is sampled on top of it.** Both universes make ATP with every
+exchange shut, and the *M. smithii* networks depend on it. `NTP9`, `RE0577C`, `ACOAH` and `ACChex` are clear
+(`compare/atp_guard.py`, `SMALL`). The rest need judgement: the next loops pass through `PPAAFDOR`/`VOR1b`
+(archaea) and through sulfite/thiosulfate cycling and proton translocation (bacteria). **Do not extend the
+greedy search: it cut ATP synthase.** Yardstick: closed-universe ATP = 0 in both, and all 22 genomes still grow
+on the medium. Then re-run the drafts, nulls and phenotype blocks. Changing the universe files needs approval.
 
-**Step 1, and it needs no new method (half a day).** List what is missing, rather than assuming.
-For each named target — butyrate in `ABYJ02` and `GCA_000209935.1`, methane in both *M. smithii*
-assemblies, propionate in `CP001820.1` — take the networks that fail to export and record which
-reactions of the known route are absent, with their `p_cur`. Two outcomes, and they point different
-ways: *one low-probability step recurs* (the route fails on a single weak link, so the fix is
-evidence or the prior on that reaction), or *different steps are missing each time* (independent
-sampling is the cause, so the fix is the sampler). `compare/target_check.py` already samples and
-probes; it needs the per-sample absent set recorded instead of discarded.
+**2. Decide what a transporter's prior should mean.** A product transporter at p 0.15-0.35 in every genome
+says "unknown", but the sampler reads it as "probably absent". Options: pin the pure transporters of the
+assayed products on, or report `P` given transport. Yardstick: mean `P` on observed pairs against the
+shared-permutation null (`compare/transport_score.py`), **named in advance this time**, since recall at
+P ≥ 0.25 saturates near 0.97. Then drop products that reach 1.00 everywhere from the headline.
 
-**Step 2, conditional on step 1 showing independent dropout.** Sample routes rather than reactions:
-make presence correlated along a pathway. The cheapest honest version is a Gibbs step over a
-*route* — propose adding or removing a known route's whole reaction set at once, accepting by the
-same posterior — which leaves the target distribution unchanged and only changes mixing. Note the
-LP-free monotonicity facts the sampler relies on (`network_posterior` docstring) hold for a set move
-as they do for a single reaction, since the feasible set is still up-closed.
+**3. Give `BUTCT` evidence.** Map PF02550/PF13336 to it by score or by similarity to known butyryl-CoA
+transferases, not by presence, which six non-producers also have. Fix the cut-off on genomes outside this
+panel: five producers here cannot both set it and test it.
 
-**Yardstick, state it before running.** Recall at P ≥ 0.25 against its *own* base-rate null, on 3 seeds
-x 30 networks (noise sd of one cell is 0.07; `compare/recall_null.py`, `guard_compare.py`). A change
-that raises recall and its null equally has done nothing. Also re-read the named targets: an aggregate
-hid them once already.
+**4. Propose the Mvh/Hdr reaction for the archaeal universe** (`compare/rescue_check.py` has the equation), with
+`CH4t`. Needs approval, and a reference to confirm *M. smithii* lacks methanophenazine. It also needs the core
+methanogenesis steps raised from p 0.38-0.66, which is an evidence question like 3.
 
-**Do not spend effort on**, with the reason: a different FBA objective or product inhibition (`P` is
-already a maximum over feasible fluxes, so neither can raise it); strain mismatch (unmeasurable with
-this panel); the mucin/glucuronide and bile-acid columns (content gap, not method); an AUC against
-NJC19 secretion (presence-only).
+**Do not spend effort on**: a route-level or correlated sampler (measured, last entry); a different FBA objective or
+product inhibition (`P` is already a maximum over feasible fluxes); strain mismatch (unmeasurable here);
+the mucin/glucuronide and bile-acid columns (content gap); an AUC against NJC19 secretion (presence-only).
 
-**Loose ends, none blocking.** Head B's secretion regime under inhibition (worst R2 0.791);
-`CP048433.1` carbon-use cells; the `*_pre_electron` backups in the run directory, which can go once
-nobody wants the comparison (534 MB, and the disk is at 4.1 GiB free).
+**Loose ends, none blocking.** Head B's secretion regime under inhibition (worst R2 0.791); `CP048433.1`
+carbon-use cells; the `*_pre_electron` backups in the run directory (534 MB, disk at 3.9 GiB free).
 
-**Usefulness:** a new session can start on the one open question with a stated yardstick, a noise
-floor, four excluded directions and the scripts that already do most of step 1.
+**Usefulness:** four ordered steps, each with its yardstick or its blocker, and one more excluded direction.
