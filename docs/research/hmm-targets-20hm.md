@@ -134,3 +134,42 @@ that carry it and make no butyrate.
 `ALDD4` blocks butyrate in both producers at p 0.22 but `Aldedh` is already in Pfam, so **record the EC first**;
 same for `CODHr`, `DHORD7`, `POR2/3` on the methane side. That leaves `HBRCH` and `BDH`, one genome each. Only
 worth a collection if steps 1 and 2 are done and butyrate still fails in that genome.
+
+## Point 1 is done — the collection is built (2026-12-20)
+
+`reference/butct_phenotype/`, method recorded in
+[`butct-phenotype-reference.md`](butct-phenotype-reference.md). Summary of what replaced the ask
+above: rather than >= 10 positives found by homology to the three, the collection is built by
+**loose search then a phenotype gate**, iterated over three rounds, with the phenotype — measured
+butyrate by GC plus assayed CoA-transferase activity in 38 isolates (Louis et al. 2004) — as the only
+thing that admits a sequence. The shipped profile `butct_r3.hmm` has 74 sequences over 14 genera and
+`GA/TC/NC = 553 / 698.3 / 407.7`, a **291-bit** separation against negative controls chosen to carry
+the confusable enzymes. On the held-out 22-genome panel it credits exactly the two observed butyrate
+producers that use this route and no Bacteroidetes.
+
+## Point 3, checked rather than built: a stand-in EC fixes the mapping and not the identification
+
+The six BUILD-AN-HMM reactions with no EC (`CODHr`, `ALDD4`, `DHORD7`, `POR2`, `POR3`, `HBRCH`) all
+read `pfam = nofam` in `features22.tsv.gz` for every genome, so the Pfam channel contributes nothing
+and the prior rests on the DIAMOND and level channels alone. A stand-in EC would route them to a
+family. **Screening the candidate families against `pfam_ec_breadth.tsv` first — which is the rule
+this file already states — splits them in two:**
+
+| reaction | stand-in family | ECs that family carries | verdict |
+| --- | --- | --- | --- |
+| `CODHr` | PF02882 `THF_DHG_CYH_C` | 4 | mappable |
+| `DHORD7` | PF01180 `DHO_dh` | 5 | mappable |
+| `POR2`, `POR3` | PF01558 `POR` / PF01855 `POR_N` | 9 | marginal |
+| `HBRCH` | PF00903 `Glyoxalase` | 13 | marginal |
+| **`ALDD4`** | **PF00171 `Aldedh`** | **60** | **not usable** |
+
+**The one that matters is the one that cannot be done this way.** `ALDD4` is the only butyrate-side
+reaction in the set and blocks the phenotype in both producers at p 0.22, and `Aldedh` is the
+third-broadest family in the whole screen — mapping to it would credit nearly every genome, which is
+[[family-presence-cannot-identify-a-function]] and the PF13336 failure again, one reaction over.
+
+So: `CODHr` and `DHORD7` are worth a stand-in EC, and both are methane-side, where methane already
+reaches 77-82 of 90 sampled networks — the cheapest change with the least to gain. `ALDD4` needs a
+sub-family profile built the same way `BUTCT` just was, with butanal-dehydrogenase activity as the
+gate. Not built: changing the Pfam channel moves the live prior and costs a 126-job re-score of every
+block, which is not worth spending on the marginal half of this table.
