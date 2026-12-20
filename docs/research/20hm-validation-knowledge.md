@@ -24,6 +24,10 @@ with an inconvenient consequence. **Validation has to come from outside the mode
 
 ## The strain caution was wrong, and the benchmark has a worse defect — 2026-12-20
 
+> **Superseded baseline:** every VFA number in this file came from a posterior older than the patched
+> universe. The re-run changes butyrate only; current values are in
+> [`fba-methodology-20hm.md`](fba-methodology-20hm.md).
+
 > **Corrected later the same day.** (a) Point 1's retraction is itself withdrawn: the observation is
 > species-level and copied across strain rows, so zero disagreement is true by construction and says
 > nothing about strain mismatch, which this panel cannot measure. (b) Point 2 holds for the nine

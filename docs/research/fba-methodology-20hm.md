@@ -49,11 +49,11 @@ benchmark.
 
 **1. The target behaviours currently missed.**
 
-| organism | established behaviour | current prediction |
+| organism | established behaviour | current prediction (30 networks, re-run 2026-12-20) |
 | --- | --- | --- |
-| *Roseburia intestinalis* | canonical butyrate producer | butyrate in **3% of networks** |
-| *M. smithii* | hydrogenotrophic methanogen | obligate **methylotroph** |
-| *V. parvula* | lactate-utilising propionate producer | secretes **methanol** |
+| *Roseburia intestinalis* | canonical butyrate producer | butyrate in **2 of 30** networks (was 1 of 30) |
+| *M. smithii* | hydrogenotrophic methanogen | methane in **0 of 30** on both assemblies, with or without methanol |
+| *V. parvula* | lactate-utilising propionate producer | propionate in 22 of 30; methanol in **7 of 30** |
 
 None was caught by held-out fit, calibration or any LP residual. **Validation has to come from
 outside the model.**
@@ -69,23 +69,23 @@ pairs (`compare/recall_null.py`):
 
 | threshold | recall | null mean [95%] | rate on unlisted pairs |
 | --- | --- | --- | --- |
-| P ≥ 0.5 | 37.0% | 36.1% [30.1, 41.1] | 30.3% |
-| P ≥ 0.25 | 63.0% | 62.3% [56.2, 68.5] | 50.6% |
-| P ≥ 0.1 | 94.5% | 88.2% [83.6, 93.2] | 79.8% |
+| P ≥ 0.5 | 38.4% | 36.5% [31.5, 42.5] | 30.3% |
+| P ≥ 0.25 | 64.4% | 62.7% [57.5, 68.5] | 50.6% |
+| P ≥ 0.1 | 95.9% | 88.9% [84.9, 93.2] | 80.9% |
 
-Median P is 0.367 on listed pairs and 0.267 on unlisted. **At P ≥ 0.5 and P ≥ 0.25 recall is
-indistinguishable from the null**; only P ≥ 0.1 beats it (p = 0.004, uncorrected for three
+Median P is 0.400 on listed pairs and 0.267 on unlisted. **At P ≥ 0.5 and P ≥ 0.25 recall is
+indistinguishable from the null**; only P ≥ 0.1 beats it (p = 0.002, uncorrected for three
 thresholds). So the baseline is mostly each product's base rate, not genome-specific skill.
 
 `P` here is the fraction of sampled networks whose **maximum feasible** export is non-zero with
 growth held at ≥ 10% of the full universe's. It is not flux at the growth optimum.
 
 *Corrected 2026-12-20:* this first read 25.0% / 55.0% / 93.3% over 60 pairs, median 0.300. The
-scorer looked for `lac__L` where the truth file writes `lac_L`, dropping all 13 L-lactate pairs.
+scorer looked for `lac__L` where the truth file writes `lac_L`, dropping all 13 L-lactate pairs. The table is the re-run on the patched universe and
+current prior; the older file gave 37.0% / 63.0% / 94.5%.
 
-**3. The named targets**, which an aggregate did not give: butyrate at `ABYJ02` 0.033,
-`GCA_000209935.1` 0.033, `GCA_000007325.1` 0.100 — the *Roseburia* class on three further
-genomes — plus H2 at 0.033–0.100 on `CP048433.1`, `CP001820.1`, `DACTBY01`, `GCA_000169235.1`.
+**3. The named targets**, which an aggregate did not give: butyrate at `ABYJ02` 0.067 (which is
+*R. intestinalis* itself) and `GCA_000209935.1` 0.100 — plus H2 at 0.033–0.100 on `CP048433.1`, `CP001820.1`, `DACTBY01`, `GCA_000169235.1`.
 
 **4. Strain mismatch is untestable with this panel**, not absent. The observation is recorded per
 species and copied to AGORA2 strain rows (**12.8x**, 1813 rows → 142 cells), so "strains disagree in
@@ -106,8 +106,8 @@ exchanges. The comparison stays species-level and different-strain. Never treat 
 
 ## Directions (open lines of work)
 
-**D1 — Uptake and secretion bounds.** The largest single effect found so far: the bounds review
-is what moved *Roseburia*. State: the per-genome survey exists and recovered every hand-found
+**D1 — Uptake and secretion bounds.** Necessary but not sufficient: on the re-run the bounds
+patch moved *Roseburia* butyrate only from 1 to 2 networks of 30. State: the per-genome survey exists and recovered every hand-found
 case once run per genome. Next: re-run it against the recall metric rather than by inspection.
 
 **D2 — Thermodynamic product inhibition.** §13.11's `ub = Vmax max(0, 1 - c/c^eq)` is already
@@ -122,9 +122,9 @@ change of objective cannot raise `P` as defined, which is already a maximum over
 
 **D4 — Posterior rather than point prediction.** `gibbs_networks` already makes a prediction a
 distribution over networks, which is where the "3% of networks" number comes from. State: in use.
-Open question: is low recall a *network sampling* problem (the butyrate route is present in few
-sampled networks) or an *FBA* problem (present but carrying no flux)? **Decide this first — it
-splits D1/D3 from D4, and it is answerable from runs already on disk.**
+**Answered 2026-12-20: it is network sampling.** `P` already maximises export over all feasible
+fluxes, so a zero means that the sampled network has no route at that growth level, not that the
+route is idle. See the log.
 
 **D5 — Universe content.** Bile acids first (import only), mucin/glucuronide second (needs the
 index relabel). Costed in `20hm-validation-knowledge.md`.
@@ -190,3 +190,31 @@ The strain claim is withdrawn to "untestable here" (item 4). No solves.
 
 **Usefulness:** a later gain in recall can now be told apart from a uniform rise in every
 organism's predicted secretions, which the first baseline would have scored as progress.
+
+### 2026-12-20 — D4 answered: the routes are missing from the sampled networks
+
+**The published posterior was stale.** `vfa_posterior.tsv` predated both the patched universe
+(`BUTCT` made reversible) and the refitted prior. Re-run on current inputs at the same seed and
+sample count, **only butyrate changes**, in 10 of 22 genomes: *F. nucleatum* 0.10 → 0.50,
+*V. parvula* 0.03 → 0.13, *R. intestinalis* 0.03 → 0.07. Recall still does not beat its null at
+P ≥ 0.25 or 0.5. The shuffled-annotation comparison had mixed old and new universes; on matched ones
+secretion AUC is 0.598 (was 0.587) and beats neither null: +0.048 [-0.10, +0.19] and
+-0.047 [-0.20, +0.10]. The null priors were still built before the last prior refit.
+
+**Why it is sampling.** `P` counts networks whose maximum feasible export is non-zero. Every one of
+the nine products is exportable in some genome, so the universe has the routes. Methane is the sharp
+case (`compare/target_check.py`, `ch4_control.py`): the full archaeal universe exports **372** on
+H2 + CO2 without methanol, and **0 of 60** sampled networks export any, on four media. All of them
+still grow, so the growth evidence does not hold the route in place. "Obligate methylotroph"
+described an earlier completed GEM, not this posterior.
+
+**What follows.**
+- **D3 cannot raise `P`.** A different objective picks among feasible fluxes. It matters only for a
+  flux-level score, which does not exist yet.
+- **D2 cannot raise `P` either**: product inhibition only tightens bounds.
+- **The network prior is the place to work.** `gibbs_networks` draws each reaction independently given
+  growth, so a long route survives only if every step does. That is the leading explanation and it is
+  **not tested**: the missing steps have not been listed.
+
+**Usefulness:** rules two of the five directions out of fixing recall before any were built, and
+replaces a stale target table with measured ones.

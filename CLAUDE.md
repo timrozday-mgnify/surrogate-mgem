@@ -20,12 +20,13 @@
 > behaviours.** Plan: [`docs/research/fba-methodology-20hm.md`](docs/research/fba-methodology-20hm.md).
 > Opened because annotation suitability is now established — reference GPR is **89.3% Pfam-consistent
 > over 817 reactions**, and the shuffled-annotation null shows the sequence evidence load-bearing for
-> enzyme capability (+0.32/+0.45 AUC) and **inert for secretion** — so the loss sits in the FBA
-> composition, not the annotation (presence 0.90 → uptake 0.755 → secretion 0.587 on one posterior).
-> Targets: *Roseburia* butyrate at 3% of networks, *M. smithii* as an obligate methylotroph,
-> *V. parvula* secreting methanol. **Score recall-at-threshold on observed secretions beside its
-> base-rate null, never an AUC: NJC19 is presence-only for these products** (73 pairs: 37% at P>=0.5
-> against a null of 36%, 63% at P>=0.25 against 62%, so the baseline shows no genome-specific skill). The validation record behind all
+> enzyme capability (+0.32/+0.45 AUC) and **inert for secretion** — the working hypothesis is
+> that the loss is in composing it (presence 0.90, uptake 0.755, secretion 0.598, on different truth sets).
+> **D4 is answered: the export routes are missing from the sampled
+> networks, so changing the objective cannot raise `P`.** Targets: *Roseburia* butyrate in 2 of 30
+> networks, *M. smithii* methane in 0 of 30, *V. parvula* methanol in 7 of 30. **Score recall-at-threshold on observed secretions beside its
+> base-rate null, never an AUC: NJC19 is presence-only for these products** (73 pairs: 38% at P>=0.5
+> against a null of 37%, 64% at P>=0.25 against 63%, so the baseline shows no genome-specific skill). The validation record behind all
 > of it is [`docs/research/20hm-validation-knowledge.md`](docs/research/20hm-validation-knowledge.md).
 >
 > **Previous thread (from 2026-12-18): the reaction-parameterised model, `mu(u, z)`
