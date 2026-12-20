@@ -22,6 +22,69 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## The shuffled-annotation null: the enzyme result is real, the other two are mostly prior — 2026-12-20
+
+Every AUC in this file answered "better than chance?" with chance never measured. Now measured.
+`compare/shuffle_null.py` refits nothing differently — same training data, same seed, same betas,
+same reaction effects, **and the refit reproduces the shipped posterior at r = 1.0000** — it
+permutes *which reaction each genome's evidence attaches to* and re-applies the model:
+
+- **null A** permutes the evidence block (DIAMOND, Pfam, curated channel) within a genome across
+  reactions. Reaction identity, reaction-level provenance and the genome's total evidence budget
+  all survive; only the pairing is destroyed. **This is the informative arm** — it separates
+  "the evidence points at the right reaction" from "this reaction is usually present".
+- **null B** permutes the whole row including reaction identity. Chance.
+
+| block | real | null A | null B | **real − null A** | null A − null B |
+| --- | --- | --- | --- | --- | --- |
+| c enzyme activity | 0.897 | 0.582 | 0.453 | **+0.316** | +0.129 |
+| b+d carbon-source use | 0.755 | 0.632 | *not obtained* | **+0.123** | — |
+| a exchange secretion | 0.587 | 0.549 | *not obtained* | **+0.038** | — |
+
+(n-weighted, the same grouping the published figures use. Pooled: 0.821 / 0.607 / 0.589,
+0.782 / 0.641, 0.589 / 0.570. Enzyme accuracy at threshold 0.5 falls 0.791 → 0.560 → 0.537.)
+
+**1. The enzyme result survives decisively.** 0.897 against 0.582 with the evidence scrambled and
+0.453 at chance. Of the 0.44 it sits above chance, **+0.13 is the reaction prior and +0.32 is a
+genome's own evidence being attached to the right reaction.** Nothing else in this file has that
+margin.
+
+**2. The curve is far steeper against the null than against chance, and this is the finding.**
+Read as raw AUC the three blocks are 0.90 / 0.76 / 0.59 — a gentle decline. Read as *what the
+annotation buys* they are **+0.32 / +0.12 / +0.04**, an eight-fold spread. So the earlier
+"accuracy decays monotonically with distance from the fitted quantity" is right in direction and
+badly understated in degree: most of what the carbon and exchange blocks were scoring is the
+reaction prior, not the genome.
+
+**3. Block `a` is close to fully explained by the prior.** 0.587 real against 0.549 scrambled —
++0.038 on 162 cells. That is a sharper statement than "near chance", because it says *what* the
+residual 0.59 is made of: knowing which reactions are usually present, not knowing anything about
+this genome. Treat the exchange arm as carrying almost no genome-specific signal until this is
+beaten.
+
+**4. Run the null before quoting any future AUC.** `shuffle_null.py` writes
+`prior22_null{A,B}.tsv.gz`; both scorers now take `PRIOR_TSV` and `RUN_TAG`, so a null arm can
+never overwrite a baseline — the lesson from the carbon correction below. Re-scoring the enzyme
+block is seconds; the FBA-backed blocks cost one re-sample each.
+
+### Null B did not finish on the two FBA-backed blocks
+
+Both hung at **99% CPU with a frozen log for 7 h**, each on the genome after its last logged one
+(carbon: 6 of 15; exchange: 9 of 22), where every preceding genome took 90–117 s. That is the
+GLPK degenerate-cycling failure `CLAUDE.md` already records, and **null B is the arm most likely
+to provoke it** — a fully scrambled annotation builds near-degenerate networks. Killed, not
+waited out.
+
+Not re-run, because null B buys little here: a fully scrambled score has an expected AUC of
+**0.5 by construction**, and the one block where it was measurable reads 0.453 on 111 cells,
+consistent with that. The `real − null A` column needs null A only and is unaffected. A re-run
+would want a per-solve time limit on the LP path first, and the hang would likely just move to
+another genome.
+
+**Usefulness:** the one number this validation effort lacked. It converts "0.90 beats 0.59" into
+"the annotation is worth +0.32 here and +0.04 there", which is what decides where the method is
+usable, and it is reusable on any future block for the cost of one re-sample.
+
 ## The two fixes are refuted, and the posterior was never miscalibrated — 2026-12-19
 
 Asked to implement them. The precondition check — what does the model's **own training data**
@@ -163,11 +226,10 @@ resolving disagreements one at a time would mostly re-derive the same bias.
    structural subunits without the activation machinery give apo-enzyme, which would make the
    posterior right about the gene and the assay right about the activity. One `hmmsearch` over
    three proteomes.
-4. **A shuffled-annotation control, which nothing here has.** Every AUC in this document is
-   against the question "is this better than chance", and chance has never been measured: run
-   the whole posterior on permuted gene→reaction assignments and re-score. It costs one
-   permutation and it is the only thing that would price the 0.73 and 0.90 properly. The
-   nucleobase section already asks for this and it has never been run.
+4. ~~**A shuffled-annotation control, which nothing here has.**~~ **DONE 2026-12-20 — see the
+   section above.** Null A on all three blocks, null B on the enzyme block (it hangs the LP on
+   the other two). It repriced the whole comparison: the annotation is worth **+0.32** on enzyme
+   activity, **+0.12** on carbon-source use and **+0.04** on exchange secretion.
 5. **More comparison, last and narrowly.** The one gap worth filling is *balance*, not volume:
    8 of the 10 assays with both classes have n ≤ 13, and the folate column (8 producers vs 13
    non-producers) is still the best-balanced untested split in the census. But a monoculture VFA
@@ -179,9 +241,20 @@ its job — it localised the gap and then, when asked to fix it, refuted its own
 checking the training data. **Revised reading: there is no calibration defect to fix**; there is
 a target mismatch whose sign depends on the task, plus a reference-composition bias that is
 correct behaviour for the target the model was fitted on. The framework's remaining weakness is
-**no null model** (item 4) and small per-cell n. Neither is fixed by more literature.
+~~**no null model** (item 4)~~ — now run, and it was worth more than any of the
+comparisons it priced — and small per-cell n. Neither is fixed by more literature.
 
-## Carbon-source use (blocks b + d): AUC 0.73, between the other two — 2026-12-19
+## Carbon-source use (blocks b + d): AUC 0.76, between the other two — 2026-12-19
+
+> **Corrected 2026-12-19, and the correction is a process failure worth more than the numbers.**
+> Every figure in this section was first published from the **8-sample pilot**, not the
+> 30-sample run, because the 30-sample job was launched with `nohup … &` — the wrapper exited
+> immediately, fired a completion notification, and the real work ran on while I scored the
+> file still on disk. Caught by the shuffled-annotation null, when `carbon_report.py` run on
+> the same path gave different per-metabolite AUCs than it had printed. A tagged regeneration
+> is **bit-identical on all 173 cells** to the file now on disk, so the file was never corrupt
+> and the *published* numbers were wrong. The headline moves 0.725 → **0.755** and one
+> conclusion is withdrawn (sucrose). See [[a-background-wrapper-is-not-the-job]].
 
 **Correction to the note below: block `b` is not the same exchange task as block `a`.** It is
 almost entirely *uptake* of sugars — the classic "acid from X" / "grows on X" panel, which
@@ -200,51 +273,53 @@ universe, viability a sampled property). `compare/carbon_score.py`, scored by
 
 | metabolite | n obs | n not | mean P obs | mean P not | AUC |
 | --- | --- | --- | --- | --- | --- |
-| L-arabinose | 2 | 7 | 0.94 | 0.09 | **1.00** |
-| lactose | 5 | 4 | 0.55 | 0.16 | **1.00** |
-| trehalose | 4 | 4 | 0.94 | 0.47 | **1.00** |
-| D-xylose | 3 | 4 | 1.00 | 0.22 | **1.00** |
-| rhamnose | 1 | 6 | 0.38 | 0.17 | 0.92 |
-| raffinose | 7 | 7 | 0.71 | 0.38 | 0.87 |
-| nitrate | 2 | 12 | 0.88 | 0.62 | 0.85 |
-| maltose | 6 | 3 | 0.75 | 0.50 | 0.81 |
-| indole (secretion) | 3 | 11 | 0.67 | 0.38 | 0.79 |
-| mannose | 7 | 7 | 0.75 | 0.82 | **0.39** |
-| cellobiose | 2 | 4 | 0.38 | 0.47 | **0.38** |
-| D-glucose | 4 | 3 | 0.81 | 0.88 | **0.38** |
-| sucrose | 6 | 3 | 0.81 | 0.88 | **0.33** |
-| salicin | 2 | 5 | 0.06 | 0.12 | **0.30** |
-| glycerol / mannitol / sorbitol | 0 | 6 / 8 / 9 | — | 0.62 / 0.33 / 0.49 | degenerate |
+| L-arabinose | 2 | 7 | 0.90 | 0.15 | **1.00** |
+| lactose | 5 | 4 | 0.58 | 0.17 | **1.00** |
+| trehalose | 4 | 4 | 0.89 | 0.53 | **1.00** |
+| D-xylose | 3 | 4 | 1.00 | 0.33 | **1.00** |
+| rhamnose | 1 | 6 | 0.53 | 0.16 | 0.92 |
+| raffinose | 7 | 7 | 0.61 | 0.32 | 0.86 |
+| indole (secretion) | 3 | 11 | 0.69 | 0.37 | 0.83 |
+| maltose | 6 | 3 | 0.80 | 0.53 | 0.78 |
+| nitrate | 2 | 12 | 0.80 | 0.65 | 0.77 |
+| sucrose | 6 | 3 | 0.82 | 0.73 | 0.72 |
+| cellobiose | 2 | 4 | 0.45 | 0.48 | 0.50 |
+| mannose | 7 | 7 | 0.78 | 0.80 | **0.46** |
+| D-glucose | 4 | 3 | 0.88 | 0.90 | **0.42** |
+| salicin | 2 | 5 | 0.07 | 0.13 | **0.20** |
+| glycerol / mannitol / sorbitol | 0 | 6 / 8 / 9 | — | 0.75 / 0.33 / 0.47 | degenerate |
 
-**n-weighted mean AUC 0.725** over the 134 two-class cells, pooled 0.781 over all 173. As a
+**n-weighted mean AUC 0.755** over the 134 two-class cells, pooled 0.782 over all 173. As a
 classifier on the 162 cells where the draft also has a call:
 
 | | accuracy | sensitivity | specificity |
 | --- | --- | --- | --- |
-| posterior capability, threshold 0.5 | **0.673** | 0.911 | 0.547 |
-| posterior capability, threshold 0.7 | 0.679 | 0.607 | 0.717 |
+| posterior capability, threshold 0.5 | **0.679** | 0.911 | 0.557 |
+| posterior capability, threshold 0.7 | 0.667 | 0.589 | 0.708 |
 | **CarveMe draft** (same cells) | 0.512 | 0.750 | 0.387 |
 
 1. **It lands between the other two blocks, and that is the point.** Reaction presence 0.90,
-   carbon-source uptake **0.73**, exchange secretion 0.59 — on the same posterior, scored the
+   carbon-source uptake **0.76**, exchange secretion 0.59 — on the same posterior, scored the
    same day. Uptake is presence plus a transporter and a catabolic route; secretion is presence
    plus a whole flux distribution and its direction. **Accuracy decays monotonically with how
    far the scored observable sits from the fitted quantity**, which is a sharper version of the
    block `c` finding than block `c` alone could give.
 2. **It beats the draft again** (+0.16 accuracy, +0.16 sensitivity, +0.16 specificity — all
    three this time), so the block `c` result was not a property of enzyme assays.
-3. **The five inversions are all common sugars, and they are saturated, not wrong.** Glucose
-   0.81 vs 0.88, sucrose 0.81 vs 0.88, mannose 0.75 vs 0.82 — both classes high, so the AUC
-   reads below 0.5 on a few cells' noise. Every network can take up glucose; the assay
-   nonetheless records strains that do not ferment it. **A metabolite whose P is high in both
+3. **Three inversions, all common sugars, and they are saturated rather than wrong.** Glucose
+   0.88 vs 0.90, mannose 0.78 vs 0.80, salicin 0.07 vs 0.13 — the first two have both classes
+   high, so the AUC reads below 0.5 on a few cells' noise. Every network can take up glucose; the
+   assay nonetheless records strains that do not ferment it. (**Sucrose was listed here from the
+   pilot at 0.33 and is withdrawn** — it reads 0.72 on the full run. Cellobiose is exactly 0.50,
+   i.e. no information, not an inversion.) **A metabolite whose P is high in both
    classes should be reported and not concluded from** — the same rule the acetate column and
    alkaline phosphatase already earned, now with a third instance and a shared cause (next
    section).
-4. **Sorbitol is a second urease**: 0 of 9 organisms use it, mean P 0.49, invisible to AUC.
-   Glycerol likewise at 0.62 on 6.
-5. **The benefit probe ranks as well and cannot be thresholded.** AUC 0.713 / pooled 0.728,
+4. **Sorbitol is a second urease**: 0 of 9 organisms use it, mean P 0.47, invisible to AUC.
+   Glycerol likewise at 0.75 on 6.
+5. **The benefit probe ranks as well and cannot be thresholded.** AUC 0.771 / pooled 0.788,
    indistinguishable from capability — but mean P is 0.19 against 0.05, so sensitivity collapses
-   to 0.302 at a 0.3 threshold and 0.132 at 0.5. On a rich medium almost nothing raises growth.
+   to 0.151 at a 0.3 threshold and 0.057 at 0.5. On a rich medium almost nothing raises growth.
    **Changing the probe moved the calibration and not the ranking**, which is the same split as
    the butyrate column: these numbers are usable as scores and not as probabilities.
 
@@ -826,7 +901,7 @@ sampling nor curation touches — four assayed activities (α-fucosidase, NAG-as
 AGORA2 misses identically. Fix the universe or declare them out of scope; nothing else will.
 
 The **carbon-source and urease passes** then turned two readings into one curve and one cause.
-Scoring blocks `b` + `d` put carbon-source uptake at **AUC 0.73**, between reaction presence
+Scoring blocks `b` + `d` put carbon-source uptake at **AUC 0.76**, between reaction presence
 (0.90) and exchange secretion (0.59) — so accuracy decays monotonically with how far the scored
 observable sits from the fitted quantity, which no single block could have shown. And tracing
 urease found **why** the positive direction is unreliable: with no sequence evidence the

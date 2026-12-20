@@ -2795,12 +2795,12 @@ sampled by `gibbs_networks` exactly as `vfa_posterior.py` samples them, 173 cell
 genomes.
 
 **The three blocks form a curve, not three results.** Reaction presence **0.90** → carbon-source
-uptake **0.725** (pooled 0.781) → exchange secretion **0.59**, same posterior, same panel.
+uptake **0.755** (pooled 0.782) → exchange secretion **0.59**, same posterior, same panel.
 Uptake is presence plus a transporter and a catabolic route; secretion is presence plus a whole
 flux distribution and its direction. **Accuracy decays monotonically with distance from the
 fitted quantity.** Uptake beats the CarveMe draft on all three of accuracy, sensitivity and
 specificity (+0.16 each), so the block-`c` win was not a property of enzyme assays. The
-growth-benefit probe ranks identically (0.713) and cannot be thresholded — mean P 0.19 against
+growth-benefit probe ranks identically (0.771) and cannot be thresholded — mean P 0.19 against
 0.05 on a rich medium — so **the probe choice moves calibration and not ranking**.
 
 **Urease traced, and it explains the whole positive-direction asymmetry** (`prevalence_prior.py`,
@@ -2906,3 +2906,58 @@ and conflating them is what produced the refuted prescription.
 - **Gap:** the circularity of the training label (curated GPRs came from homology search) is
   unquantified and would need a GEM whose reactions were assigned without sequence evidence.
   The 6 open disagreements and the shuffled-annotation null are untouched.
+
+### 2026-12-20 — The shuffled-annotation null, and it reprices the whole validation
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "The shuffled-annotation
+null". Every AUC in that document answered "better than chance?" with chance unmeasured.
+`compare/shuffle_null.py` refits nothing differently — same training data, seed, betas and
+reaction effects, **refit reproduces the shipped posterior at r = 1.0000** — and permutes which
+reaction each genome's evidence attaches to. Null A keeps reaction identity and the genome's
+evidence budget, destroying only the pairing; null B permutes everything (chance).
+
+| block | real | null A | null B | **real − null A** |
+| --- | --- | --- | --- | --- |
+| c enzyme activity | 0.897 | 0.582 | 0.453 | **+0.316** |
+| b+d carbon-source use | 0.755 | 0.632 | *hung* | **+0.123** |
+| a exchange secretion | 0.587 | 0.549 | *hung* | **+0.038** |
+
+**The enzyme result survives decisively** — of the 0.44 above chance, +0.13 is the reaction prior
+and **+0.32 is the genome's own evidence landing on the right reaction**.
+
+**And the three-block curve is eight times steeper than it read.** As raw AUC: 0.90 / 0.76 / 0.59,
+a gentle decline. As *what the annotation buys*: **+0.32 / +0.12 / +0.04**. The previous entry's
+"accuracy decays with distance from the fitted quantity" is right in direction and badly
+understated in degree — most of what the carbon and exchange blocks scored is the reaction prior.
+**Block `a` is close to fully explained by it** (+0.038 on 162 cells), which is a sharper claim
+than "near chance" because it names what the residual consists of.
+
+Null B hung on both FBA-backed blocks at 99% CPU with a frozen log for 7 h — the GLPK
+degenerate-cycling failure `CLAUDE.md` records, which a fully scrambled annotation provokes
+readily. Killed. Not re-run: a scrambled score's expected AUC is 0.5 by construction, the one
+measurable block reads 0.453, and the `real − null A` column needs null A only.
+
+**Also this pass: a published number of mine was wrong.** The carbon figures were taken from the
+8-sample pilot, because the 30-sample job was launched with `nohup … &` — the wrapper exited,
+fired a completion notification, and I scored the file still on disk. Caught when the null made
+`carbon_report.py` print different per-metabolite AUCs from the same path; a tagged regeneration
+is **bit-identical on all 173 cells**, so the file was fine and the numbers were not. n-weighted
+AUC **0.725 → 0.755**, benefit probe 0.713 → 0.771, and **sucrose is withdrawn as an inversion**
+(0.33 → 0.72; three inversions, not five). Both scorers now take `PRIOR_TSV` and `RUN_TAG` so a
+variant cannot overwrite a baseline.
+
+**Usefulness:**
+- **A (construction):** the number the validation lacked. "The annotation is worth +0.32 on
+  presence-like observables and +0.04 on secretion" is what decides where to use the posterior;
+  "0.90 vs 0.59" was not.
+- **A:** the enzyme arm is now the one validated use, against a measured floor rather than an
+  assumed one.
+- **Method:** a null that preserves everything *except* the association under test separates a
+  model's two contributions — here prior vs evidence — where a chance baseline cannot.
+- **Method:** `nohup … &` inside a backgrounded call reports success when the wrapper exits, not
+  when the work ends; see [[a-background-wrapper-is-not-the-job]]. Regenerate under a distinct
+  tag and diff before publishing a number.
+- **By-product:** `shuffle_null.py` plus `PRIOR_TSV`/`RUN_TAG` on three scorers — any future
+  block gets its null for one re-sample.
+- **Gap:** null B on the FBA blocks needs a per-solve LP time limit. The six open 40–70%-identity
+  cells and the *Bacteroides* urease `hmmsearch` are still untouched.
