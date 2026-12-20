@@ -3190,3 +3190,35 @@ finding, not an error.
   (catalase 0.58 → 1.00). Stop widening when the EC itself spans unrelated classes and report those
   reactions separately rather than tuning the list toward a nicer number.
 - **Gap:** unchanged — only 2 953 of this panel's ~11 000 assignments have sequences at all.
+
+### 2026-12-20 — Widening the two stragglers: one was my error, one is unanswerable as posed
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "Widening the two
+stragglers". Tested in **nested** tiers — tier 1 = families carrying that reaction's own EC, tier 2
+= tier 1 plus the whole InterPro function class (178 GH / 126 phosphatase families, 149 / 81 with an
+HMM), deliberately over-broad as an upper bound.
+
+| reaction | tier 0 | tier 1 | tier 2 | saturated? |
+| --- | --- | --- | --- | --- |
+| `R_MALT` α-glucosidase | 0.32 | **0.91** | 0.95 | **yes, at tier 1** |
+| `R_ALKP` phosphatase | 0.49 | 0.73 | **0.83** | **no** |
+
+**`R_MALT`'s 0.32 was my incomplete list, and GH97 explains it**: `PF10566` alone covers 196 of 329
+assignments and is the *Bacteroides* α-glucosidase clan. At tier 1 it reads **0.91**; tier 2's extra
++0.04 is GH38 α-mannosidase, not an α-glucosidase, i.e. the over-broad part behaving as designed.
+It joins the core panel, which becomes **2104 of 2443 = 86.1%**, median 0.86.
+
+**`R_ALKP` does not saturate, and that is the finding.** It carries EC 3.1.3.1, 3.1.3.2 **and a bare
+`3.1.3`** — an entire EC sub-subclass — so "the expected family" is not well defined and 0.83 is a
+lower bound, not an error rate. Reclassified from "suspicious" to "unanswerable as posed"; it stays
+out of the core rate.
+
+**Usefulness:**
+- **A:** one straggler closed at 0.91, the other reclassified. The ~15% headline is unchanged.
+- **A:** a reaction annotated with a bare EC sub-subclass cannot be audited this way at all, and
+  `R_ALKP` will not be the only one — worth checking the EC's specificity before trusting a low share.
+- **Method:** tiers must nest. The first design took tier 2 from InterPro's text search alone, which
+  does not return every hand-named family, so `R_ALKP` reported tier 2 *below* tier 1 — impossible
+  for a saturation curve, and the only reason I noticed was the monotonicity invariant.
+- **Method:** InterPro has no HMM for 74 of 304 class accessions, and a silently skipped family
+  deflates a share; missing files are now counted and reported rather than passed to `hmmsearch`.

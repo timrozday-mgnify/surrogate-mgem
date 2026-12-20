@@ -22,6 +22,54 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## Widening the two stragglers: `R_MALT` was my error, `R_ALKP` is an ill-posed question — 2026-12-20
+
+I argued the audit's two low reactions (`R_ALKP` 0.49, `R_MALT` 0.32) were incomplete family lists
+rather than bad annotation. Tested by widening in **nested tiers** — tier 0 the list in use, tier 1
+the families that specifically carry that reaction's EC, tier 2 tier 1 **plus the entire function
+class** enumerated from InterPro (178 glycosyl-hydrolase and 126 phosphatase families; 149 and 81
+of them have an HMM). Tier 2 is deliberately over-broad, so it is an upper bound.
+`compare/widen_audit.py` also prints each family's contribution, so the gain can be judged family by
+family rather than taken on the total.
+
+| reaction | tier 0 | tier 1 (its own EC) | tier 2 (whole class) | saturated? |
+| --- | --- | --- | --- | --- |
+| `R_MALT` α-glucosidase | 0.32 | **0.91** | 0.95 | **yes, at tier 1** |
+| `R_ALKP` phosphatase | 0.49 | 0.73 | **0.83** | **no** |
+
+**1. `R_MALT`'s 0.32 was entirely my error, and one family explains it.** EC 3.2.1.20 is carried by
+GH13, GH31, GH63, GH97 or GH122; I had tested GH13 and GH31's TIM barrel only. **GH97 (`PF10566`)
+alone covers 196 of the 329 assignments** — it is the *Bacteroides* α-glucosidase clan, exactly the
+organisms this panel is made of. At tier 1 the reaction reads **0.91**, in line with the rest.
+Tier 2's extra +0.04 is **GH38 α-mannosidase**, which is *not* an α-glucosidase, so that increment
+is the over-broad part behaving as designed. **0.91 is the answer; `R_MALT` now joins the core
+panel.**
+
+**2. `R_ALKP` does not saturate, and that is the result rather than a missing family.** 0.49 → 0.73
+→ 0.83 and still climbing, with the tier-2 gain coming from calcineurin-like phosphoesterase
+(`PF00149`, 35) and others. The cause is in the reaction's own annotation: it carries EC 3.1.3.1 and
+3.1.3.2 **and a bare `3.1.3`** — phosphoric monoester hydrolases, an entire EC sub-subclass spanning
+hundreds of families. "The expected family" is not well defined for it, so **0.83 is a lower bound
+on agreement, not an error rate**, and it stays out of the core panel. That was the original reason
+for excluding it and the widening confirms it.
+
+**Core panel is now 2104 of 2443 = 86.1%** over nine reactions (EC-grounded, n ≥ 10, excluding
+`R_ALKP`), median 0.86 — up from 85.3% once `R_MALT` is scored against a defensible list. The
+~15%-disagreement headline is unchanged.
+
+**3. Two self-inflicted errors in getting here, both caught by an invariant rather than by the
+numbers looking wrong.** The first tier design was **not nested** — InterPro's text search does not
+return every family I had named by hand, so `R_ALKP` reported tier 2 (0.62) *below* tier 1 (0.73),
+which is impossible for a saturation curve; tier 2 is now the union. And `gpr_pfam_audit.py` passed
+missing HMM files straight to `hmmsearch`: InterPro has no HMM for 74 of the 304 class accessions,
+and a silently skipped family deflates a share, so missing files are now counted and reported
+(`R_ALKP` 2, `R_MALT` 1).
+
+**Usefulness:** one of the two stragglers is closed at 0.91 and the other is reclassified from
+"suspicious" to "unanswerable as posed", which is worth more than a number — a reaction annotated
+with a bare EC sub-subclass cannot be audited this way at all, and `R_ALKP` is not the only such
+reaction in the universe. The tiered harness generalises to any reaction whose share looks low.
+
 ## How often reference GPR assignments disagree with Pfam: ~15%, on all 14 assays — 2026-12-20
 
 Urease showed one wrong reference assignment. This measures the rate.
@@ -39,17 +87,20 @@ take every assigned reference protein that **has a sequence** (only 75 of the GP
 | `R_GALS3` | α-galactosidase | 199 | 156 | **0.78** | 303 |
 | `R_RAFGH` | raffinose galactohydrolase | 188 | 147 | **0.78** | 295 |
 | `R_ACP1_FMN` | acid phosphatase | 17 | 10 | 0.59 | 11 |
-| `R_ALKP` | alkaline phosphatase | 494 | 242 | 0.49 | 277 |
-| `R_MALT` | α-glucosidase | 329 | 105 | 0.32 | 400 |
+| `R_ALKP` ‡ | alkaline phosphatase | 494 | 362 | 0.73 | 277 |
+| `R_MALT` | α-glucosidase | 329 | 301 | **0.91** | 400 |
 | `R_TRPAS2` / `R_ARGDI` / `R_CYOO2pp` | tryptophanase / Arg deiminase / cyt-c oxidase | 7 / 1 / 4 | 7 / 1 / 3 | 1.00 / 1.00 / 0.75 | 5 / 1 / 1 |
 | `R_6PGALSZ_1` ^ / `R_ABFA` ^ / `R_LAAF` ^ | 6-P-β-gal / α-arabinosidase | 1 / 1 / 2 | all | 1.00 | 1 each |
 | `R_6PGALSZ` | 6-P-β-galactosidase | **0 assigned, anywhere** | — | — | **0** |
 
 ^ = family list from the reaction *name*; these four carry no EC annotation in the universe, a
-weaker basis than the rest. All 14 assays of `enzyme_score.MAP` are now covered.
+weaker basis than the rest. ‡ = bare EC `3.1.3`, so no family list can be complete — a lower bound.
+All 14 assays of `enzyme_score.MAP` are now covered.
 
-**Core panel** — EC-grounded, n ≥ 10, excluding the two whose EC scope spans unrelated enzyme
-classes: **1803 of 2114 = 85.3% carry an expected domain, median 0.86**, range 0.59–1.00.
+**Core panel** — EC-grounded, n ≥ 10, excluding `R_ALKP` alone (its bare EC `3.1.3` makes the
+question ill-posed; see the widening section above): **2104 of 2443 = 86.1% carry an expected
+domain, median 0.86**, range 0.59–1.00. `R_MALT` reads **0.91** here, not the 0.32 first reported —
+that was a missing GH97.
 
 **1. On the core panel the agreement is 85.3%**, i.e. roughly **15% of checkable assignments carry
 no domain the reaction needs** — eight reactions spanning 0.59–1.00, median 0.86. Not a systemic
