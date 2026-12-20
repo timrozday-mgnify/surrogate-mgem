@@ -2971,3 +2971,51 @@ variant cannot overwrite a baseline.
   block gets its null for one re-sample.
 - **Gap:** null B on the FBA blocks needs a per-solve LP time limit. The six open 40–70%-identity
   cells and the *Bacteroides* urease `hmmsearch` are still untouched.
+
+### 2026-12-20 — The six open cells close without a new mechanism, and the GPR's gene counts are 97% placeholders
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "The six open cells are two
+known classes". Two results, and the incidental one is the larger.
+
+**1. The six are two known classes.** `open_cells.py` re-applies the same fitted model with each
+cell's evidence features zeroed, giving what the posterior would say from reaction identity alone:
+
+| cell | P real | P prior-only | evidence | real ref genes |
+| --- | --- | --- | --- | --- |
+| 6-phospho-β-galactosidase, *C. aerofaciens* | 0.653 | 0.034 | **+0.619** | 1 |
+| β-glucosidase, *C. aerofaciens* | 0.813 | 0.077 | **+0.736** | 2 |
+| catalase, *V. parvula* | 0.896 | 0.138 | **+0.758** | 25 |
+| alkaline phosphatase, *C. aerofaciens* | 0.939 | **0.454** | +0.485 | 357 |
+| glutamate decarboxylase, *C. perfringens* | 0.988 | **0.430** | +0.558 | 17 |
+| β-galactosidase, *E. lenta* | 0.735 | **0.152** | +0.583 | 29 |
+
+Three are a mid-identity hit over a near-zero prior (the weak-homology class at higher identity);
+three are prevalence-driven, as urease is (prior 0.55). **"40–70% unexplained" was an artefact of
+the triage's own band boundaries** — it tested ≤40% and >70% and left a gap with no mechanism in
+it. And the model is *conservative* there against its own target: at 50–70% identity with 1–2
+reference genes the training true rate is **0.909** (n=243) where the model said 0.65 and 0.81.
+
+**2. `G_195` is not a gene.** Reference ids of the form `G_<digits>` are placeholders: **`G_195`
+appears in 524 of the 650 models**, carrying hexokinase, acetoacetyl-CoA transferase and
+fatty-acyl-CoA ligase at once. **96.7% of all GPR rows are placeholder rows; 28% of reactions have
+gene counts that are entirely placeholders.** `R_UREA`'s "574 genes" is **75 real + 499
+placeholders**; `R_LACZ` 812 → 29; `R_GLUDC` 294 → 17. So the previous entry's "574 genes across
+164 models, the 97.5th percentile" is **wrong as stated**, corrected in place.
+
+It is a description error rather than necessarily a modelling one — a placeholder row means "this
+model has this reaction, gene unknown", so the count is a legitimate *model-prevalence* proxy, and
+that is how the prior behaves. But it cannot be called a gene count, and the two are not separable
+in the feature as built. Placeholder share predicts the false positives directly (FP rate 0.050 at
+<20% placeholder support vs 0.351 at >80%, Spearman 0.669, n=82), largely by re-measuring
+prevalence.
+
+**Usefulness:**
+- **A (construction):** six open disagreements closed with no new mechanism — the cheap outcome,
+  and it means the FP catalogue is now fully accounted for by two causes plus the target mismatch.
+- **A:** every "N genes support this reaction" statement in this project is wrong by 4–96%. The
+  placeholder share is a free per-reaction flag for how much of a reaction's support is real.
+- **Method:** when a triage leaves an "unexplained" bucket, check whether the bucket is a gap
+  between the tests' own thresholds before hunting for a mechanism in it.
+- **Gap, and the one thing that would make this a modelling finding:** refit `prior22` with the
+  prevalence feature restricted to real locus tags. One SVI run (~1 min), not done, and it should
+  be scored against the null rather than the validation panel.

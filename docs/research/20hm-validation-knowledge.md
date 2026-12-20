@@ -22,6 +22,80 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## The six open cells are two known classes, and the reference "gene counts" are 97% not genes — 2026-12-20
+
+The triage left six enzyme-assay false positives at 40–70% identity that neither the prevalence
+prior nor the weak-homology band explained. Dug in. **They are not one class and not a new
+mechanism — and the dig turned up a reference-side defect that matters more than the six.**
+
+### They split by where their probability comes from
+
+`compare/open_cells.py` re-applies the *same* fitted model with each cell's evidence features
+zeroed, so `P_prior` is what the posterior would say knowing only which reaction this is. No
+refit, no solves.
+
+| assay | organism | reaction | P real | P prior-only | evidence | id% |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6-phospho-β-galactosidase | *Collinsella aerofaciens* | `R_6PGALSZ_1` | 0.653 | 0.034 | **+0.619** | 58% |
+| β-glucosidase | *Collinsella aerofaciens* | `R_BG_CELLB` | 0.813 | 0.077 | **+0.736** | 53% |
+| Catalase | *Veillonella parvula* | `R_CAT` | 0.896 | 0.138 | **+0.758** | 68% |
+| Alkaline phosphatase | *Collinsella aerofaciens* | `R_ALKP` | 0.939 | **0.454** | +0.485 | 51% |
+| Glutamate decarboxylase | *Clostridium perfringens* | `R_GLUDC` | 0.988 | **0.430** | +0.558 | 70% |
+| β-galactosidase | *Eggerthella lenta* | `R_LACZ` | 0.735 | **0.152** | +0.583 | 42% |
+| *contrast:* urease ×3 (*Bacteroides*) | | `R_UREA` | 0.98 | **0.55** | +0.43 | 93–98% |
+
+**Two mechanisms, both already on file.** The first three have near-zero prior (0.03–0.14) and
+tiny but *genuine* reference support (1, 2 and 25 real genes), so a mid-identity hit carries them
+— the weak-homology class at higher identity. The last three carry 0.15–0.45 from the prior
+alone — the prevalence class, same as urease (0.55). **So "40–70% unexplained" was an artefact of
+my own band boundaries**: the triage tested `pid ≤ 40` for weak homology and `pid > 70` for GPR
+correctness and left a gap with no mechanism in it. Six cells closed, nothing new.
+
+**And the model is right in both, against its own training target.** Interacting identity with
+reference gene count on the 50 832 training rows: at **50–70% identity with 1–2 reference genes
+the true rate is 0.909** (n=243), where the model said 0.65 and 0.81 — *conservative*. The
+interaction is real but mild (at 40–50% identity: 0.622 with 1–2 genes, 0.942 with >300), and it
+never rescues these cells, because the target is GEM membership and the panel measures activity.
+Third independent confirmation of [[prevalence-prior-overrides-absent-evidence]].
+
+### `G_195` is not a gene, and 96.7% of the GPR's rows are like it
+
+Chasing whether promiscuous reference genes collect spurious hits found something else
+(`compare/gpr_placeholders.py`, no solves). Reference gene ids of the form `G_<digits>` are
+placeholders, not locus tags: **`G_195` appears in 524 of the 650 models** and carries hexokinase,
+acetoacetyl-CoA transferase and fatty-acyl-CoA ligase simultaneously.
+
+| reaction | "genes" as counted | real locus tags | placeholder | % not a gene |
+| --- | --- | --- | --- | --- |
+| `R_UREA` | 574 | **75** | 499 | **87%** |
+| `R_LACZ` | 812 | **29** | 783 | **96%** |
+| `R_GLUDC` | 294 | **17** | 277 | **94%** |
+| `R_ALKP` | 718 | **357** | 361 | 50% |
+| `R_CAT` | 26 | **25** | 1 | 4% |
+| `R_6PGALSZ_1` / `R_BG_CELLB` | 1 / 2 | **1 / 2** | 0 | 0% |
+
+**96.7% of all GPR rows are placeholder rows, and 28% of reactions have gene counts that are
+entirely placeholders.** So **this file's own "`R_UREA` has 574 genes across 164 reference models,
+the 97.5th percentile" is wrong as stated** — it is 75 real genes and 499 placeholders. Corrected
+in place above.
+
+**It is a description error, not necessarily a modelling one.** A placeholder row means "this model
+contains this reaction, gene unknown", so the count is a legitimate **model-prevalence** proxy —
+which is exactly how the prior behaves. But it must not be called a gene count, and the two cannot
+be told apart in the feature as built. Across the observed-negative enzyme cells the placeholder
+share predicts the false positive directly: **FP rate 0.050 at <20% placeholder support against
+0.351 at >80%** (Spearman 0.669, p=7e-12, n=82) — though that is largely re-measuring prevalence,
+which was already known to drive FPs.
+
+**Untested, and the one thing that would make this a modelling finding:** refit `prior22` with the
+prevalence feature restricted to real locus tags and see whether anything moves. One SVI run
+(~1 min), not done — and it should be scored against the null, not against the validation panel.
+
+**Usefulness:** six open cells closed without a new mechanism, which is the cheap outcome; and a
+reference-side defect that makes every "N genes support this reaction" statement in this project
+wrong by 4–96%. The placeholder share is a free per-reaction flag for how much of a reaction's
+support is real.
+
 ## The shuffled-annotation null: the enzyme result is real, the other two are mostly prior — 2026-12-20
 
 Every AUC in this file answered "better than chance?" with chance never measured. Now measured.
@@ -225,13 +299,14 @@ resolving disagreements one at a time would mostly re-derive the same bias.
    changing either would have been tuning the prior on the validation set. What replaced them:
    a per-task one-parameter recalibration, which is implemented and validated; a global one is
    refuted because the blocks need opposite shifts.
-2. **The six open cells, which is the whole useful disagreement list.** `6PGALSZ` on
-   *C. aerofaciens* (P 0.65, 57.9% id, **1 reference gene**), `ALKP` on *C. perfringens* (P 0.98,
-   **100.0% id**) and on *C. aerofaciens* (0.94, 51.4%), `LACZ` on *C. perfringens* (0.74, 42.1%),
-   `BGLA` on *C. aerofaciens* (0.81, 53.4%, 2 genes), `CAT` on *C. saccharolyticum* (0.90,
-   68.3%). The alkaline phosphatase cell is the sharpest: a protein **100% identical** to a
-   reference ALKP gene, in an organism that assays negative. Each is one `hits22.tsv` lookup —
-   which reference gene, in which organism, and is that reference model's own GPR defensible.
+2. ~~**The six open cells, which is the whole useful disagreement list.**~~ **DONE 2026-12-20 —
+   see the section above.** They are two known classes, not one new one: three are carried by a
+   mid-identity hit over a near-zero prior, three by the prevalence prior, and the "40–70%
+   unexplained" bucket was an artefact of the triage's own band boundaries. The model is
+   conservative against its own training target in the first group. The dig's real finding is
+   elsewhere — **96.7% of the reference GPR's gene rows are placeholder ids.** The organism labels
+   in the original version of this item were also wrong (they came from a mis-joined species map):
+   the cells are on *C. aerofaciens*, *E. lenta*, *V. parvula* and *C. perfringens*.
 3. **The three *Bacteroides* ureases need a genome check, not literature.** Europe PMC has
    nothing either way. The question is whether `ureDEFG` and a nickel transporter are present —
    structural subunits without the activation machinery give apo-enzyme, which would make the
@@ -374,6 +449,8 @@ reactions with ≤20 genes in the reference GPR set, mean P **0.110** against an
 | > 400 | 19 | 0.105 | **0.346** |
 
 **R_UREA has 574 genes across 164 reference models — the 97.5th percentile of all reactions.**
+(**Corrected 2026-12-20: 499 of those 574 are placeholder ids, so it is 75 real genes.** The count
+is a model-prevalence proxy, not a gene count — see the placeholder section above.)
 So a widespread reaction with zero evidence in *this* genome lands near 0.35–0.45 where the
 *phenotype* base rate is ~0.10, and that is most of urease's 13 organisms. **The training data
 says 0.398 for that band**, so this too is the posterior correctly reporting GEM membership and
