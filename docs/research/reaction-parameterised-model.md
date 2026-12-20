@@ -3019,3 +3019,44 @@ prevalence.
 - **Gap, and the one thing that would make this a modelling finding:** refit `prior22` with the
   prevalence feature restricted to real locus tags. One SVI run (~1 min), not done, and it should
   be scored against the null rather than the validation panel.
+
+### 2026-12-20 — The real-locus-tag refit is a null; `log_genes` should be deleted, not fixed
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "The real-locus-tag refit is
+a null". The placeholder finding left one testable modelling question, and it is answered.
+`log_models` deliberately untouched — a placeholder row still says "this model contains this
+reaction", so only the gene count was mislabelled.
+
+**Scored on the model's own target.** `prior22` ships with **no held-out evaluation of any kind**,
+so this adds leave-one-curated-genome-out over the 8 training genomes, target "in the curated GEM",
+12 000 SVI steps per fold. Picking a feature on the validation panel would be fitting to the test
+set.
+
+| arm | mean AUROC | mean Brier | vs baseline |
+| --- | --- | --- | --- |
+| baseline (as shipped) | **0.8829** | **0.1088** | — |
+| real locus tags only | 0.8824 | 0.1090 | −0.0005, better on 4/8 folds |
+| **drop `log_genes` entirely** | 0.8827 | **0.1088** | −0.0002; Brier better on **6/8** |
+
+**A null, and not a trivial one.** Collinearity over 17 766 reactions: `log_models` vs `log_genes`
+**r = 0.933**, `log_models` vs real-gene count **0.394**, `log_genes` vs real **0.456** — so the
+swap put *genuinely different* information in and nothing moved. The real-gene count carries
+nothing about GEM membership beyond model prevalence, which is sensible: a curated GEM holds a
+reaction because other curated GEMs do, and whether locus tags were recorded is source-database
+bookkeeping, not biology.
+
+**So the feature goes rather than gets fixed.** Zeroing `log_genes` costs AUROC 0.0002 and nothing
+on Brier. Not applied — rebuilding `prior22.tsv.gz`, both null tables and all three scored blocks
+for 0.0002 AUROC is not worth it; recorded for the next rebuild.
+
+**Usefulness:**
+- **A (construction):** the placeholder problem is confirmed a *description* error. Prevalence is
+  carried by `log_models`, correctly named; `log_genes` was a redundant mislabelled copy.
+  [[prevalence-prior-overrides-absent-evidence]] is unchanged — urease is still prevalence-driven,
+  the prevalence is just counted by the other feature.
+- **A:** a concrete deletion to make at the next rebuild, measured safe.
+- **Method:** fourth proposed model fix in this effort, fourth refuted — but the first refuted by a
+  *held-out* measurement rather than by reading the training data. A null is only interpretable
+  once you check how different the thing you substituted actually was (r=0.39, not r=0.99).
+- **By-product:** the leave-one-genome-out harness. `prior22` had none, so its headline numbers had
+  never been held out at all.

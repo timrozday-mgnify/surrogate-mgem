@@ -22,6 +22,51 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## The real-locus-tag refit is a null, and `log_genes` should be deleted rather than fixed — 2026-12-20
+
+The placeholder finding left one testable modelling question: does the prior improve if its
+prevalence feature counts real locus tags instead of 96.7%-placeholder rows? Refit and measured
+(`compare/refit_realgenes.py`). **`log_models` deliberately untouched** — a placeholder row still
+legitimately says "this model contains this reaction", so the model count is sound and only the
+gene count was mislabelled.
+
+**Scored on the model's own target, not the panel.** `prior22` ships with **no held-out evaluation
+of any kind**, so this adds leave-one-curated-genome-out over the 8 training genomes, target "is
+this reaction in the curated GEM", 12 000 SVI steps per fold. Choosing a feature on the validation
+panel would be fitting to the test set — the discipline the three refuted fixes earned.
+
+| arm | mean AUROC | mean Brier | vs baseline |
+| --- | --- | --- | --- |
+| baseline (as shipped) | **0.8829** | **0.1088** | — |
+| real locus tags only | 0.8824 | 0.1090 | AUROC −0.0005, better on 4/8 folds |
+| **drop `log_genes` entirely** | 0.8827 | **0.1088** | AUROC −0.0002; Brier **better on 6/8** |
+
+**1. The refit is a null** — every per-fold delta is ≤0.0024, a coin flip on both metrics.
+
+**2. And it is not a trivial null, which is what makes it worth having run.** Collinearity over
+17 766 reactions: `log_models` vs `log_genes` **Pearson 0.933**, `log_models` vs the real-gene count
+**0.394**, `log_genes` vs real **0.456**. So the swap replaced a near-duplicate of `log_models`
+with **genuinely different information** and held-out accuracy did not move. The real-gene count
+carries nothing about GEM membership beyond model prevalence — sensible, since a curated GEM holds
+a reaction because other curated GEMs do, and whether locus tags were recorded is bookkeeping in
+the source databases rather than biology.
+
+**3. So the feature should be deleted, not recomputed.** Zeroing `log_genes` outright costs AUROC
+0.0002 and nothing on Brier (better on 6 of 8 folds). It is redundant with `log_models` at r=0.93
+and mislabelled besides. **Not applied**: changing the shipped posterior would force regenerating
+`prior22.tsv.gz`, both null tables and all three scored blocks for a 0.0002 AUROC change, which is
+not worth it. Recorded as the correct simplification whenever that file is next rebuilt.
+
+**4. This closes the placeholder question as a description error.** The prior's prevalence signal
+lives in `log_models`, which is correctly named and does its job; `log_genes` was a redundant
+mislabelled copy. Nothing about [[prevalence-prior-overrides-absent-evidence]] changes — urease is
+still carried by prevalence, the prevalence is just counted by the other feature.
+
+**Usefulness:** the fourth proposed model fix in this validation effort, and the fourth refuted —
+but the first refuted by a *held-out* measurement rather than by reading the training data. The
+durable by-products are the leave-one-genome-out harness (`prior22` had none, so its headline
+numbers had never been held out at all) and a concrete deletion to make at the next rebuild.
+
 ## The six open cells are two known classes, and the reference "gene counts" are 97% not genes — 2026-12-20
 
 The triage left six enzyme-assay false positives at 40–70% identity that neither the prevalence
@@ -87,9 +132,10 @@ share predicts the false positive directly: **FP rate 0.050 at <20% placeholder 
 0.351 at >80%** (Spearman 0.669, p=7e-12, n=82) — though that is largely re-measuring prevalence,
 which was already known to drive FPs.
 
-**Untested, and the one thing that would make this a modelling finding:** refit `prior22` with the
-prevalence feature restricted to real locus tags and see whether anything moves. One SVI run
-(~1 min), not done — and it should be scored against the null, not against the validation panel.
+~~**Untested, and the one thing that would make this a modelling finding:**~~ **DONE — see the
+section above. It is a null**, and so is deleting the feature outright, so the placeholder problem
+is confirmed as a description error: prevalence is carried by `log_models`, and `log_genes` was a
+redundant mislabelled copy (r=0.93) that should be removed at the next rebuild.
 
 **Usefulness:** six open cells closed without a new mechanism, which is the cheap outcome; and a
 reference-side defect that makes every "N genes support this reaction" statement in this project
