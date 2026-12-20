@@ -3287,7 +3287,9 @@ changes which secretions are feasible and is built on both the LP and the surrog
 `gibbs_networks` network-posterior sampling, which is how a prediction becomes a distribution rather
 than one FBA; and the `--fallback-depth` LP hybrid for the regimes the surrogate extrapolates into.
 
-**One measurement problem to fix before tuning anything against it.** The VFA comparison is
+**One measurement problem to fix before tuning anything against it. RESOLVED 2026-12-20, and the
+concern was wrong — see the next entry: strains disagree in 0 of 397 cells, but the benchmark's
+negative class was never measured at all.** The VFA comparison is
 **species-level and different-strain** — 18 of the 21 panel species, 1–26 AGORA2 strains each, not a
 matched comparison — so an unknown share of that 0.586 is strain mismatch rather than FBA error.
 Tuning FBA methodology against it would partly be tuning against noise. Establishing how much of the
@@ -3335,3 +3337,37 @@ plausible `PF01148` from 31 139 proteins) are the strongest candidate real findi
   (`PF00449.24`), so a `startswith("PF")` test passes while the string never equals `PF00449`. That
   read as 0.0% agreement on all 816 reactions -- loud enough to catch, unlike a share that is merely
   low.
+
+### 2026-12-20 — The strain caution was wrong; NJC19 is presence-only, so score recall not AUC
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "The strain caution was
+wrong". Done first, as the direction entry asked, before any FBA work.
+
+**Retraction: strain mismatch contributes nothing.** Over **397 multi-strain (genome, exchange)
+cells, strains disagree about the observed phenotype in 0** — NJC19's truth is species-level and
+replicated across AGORA2 strain rows, which inflate the secretion block **12.8x** (1813 rows → 142
+cells). My "part of the 0.586 is strain mismatch" was wrong.
+
+**The real defect, previously unrecorded: the negative class was never measured.** Every Secretion
+cell is observed-positive (acetate 14/0, propionate 9/0, butyrate 5/0 — matching the published "n
+obs" exactly), and `njc19_observed.tsv` holds only observed lists. **NJC19 is presence-only**, so the
+"n not" class is *species not on the list*, conflating "measured absent" with "not assayed". An AUC
+against it has a ceiling that is not a model property, and correctly predicting an unassayed
+secretion is scored as a false positive — so it cannot cleanly reward the one thing the FBA thread
+means to improve.
+
+**Use recall on the observed set instead** — well posed without a negative class. Baseline over 60
+(genome, metabolite) pairs: **25.0% at P >= 0.5, 55.0% at P >= 0.25**, 93.3% at P >= 0.1, median P on
+observed secretions **0.300**. And it names targets an AUC did not: butyrate at `ABYJ02` 0.033,
+`GCA_000209935.1` 0.033, `GCA_000007325.1` 0.100 — the *Roseburia* failure class on three more
+genomes — plus H2 at 0.033-0.100 on four.
+
+**Usefulness:**
+- **Direction:** the FBA thread is unblocked and has a well-posed metric and baseline; score
+  recall-at-threshold on observed secretions, with the named butyrate/H2 cells as targets.
+- **A (analysis):** a recorded limit on what this benchmark can measure, which applies to every
+  future secretion number taken from it, not just this thread's.
+- **Method:** presence-only data cannot support a discrimination metric. Check whether the negative
+  class was *measured* before computing an AUC over it.
+- **Method:** the strain rows are 12.8x replication, not independent evidence; the scoring did
+  deduplicate to cells, but anything treating rows as independent inflates n thirteenfold.

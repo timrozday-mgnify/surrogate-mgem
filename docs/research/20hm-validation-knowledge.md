@@ -22,6 +22,62 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## The strain caution was wrong, and the benchmark has a worse defect — 2026-12-20
+
+Before tuning FBA methodology against the secretion benchmark, I wanted to know how much of its
+0.586 was strain mismatch rather than FBA error. `compare/strain_match.py`, no solves: the observed
+phenotype is recoverable from the TP/FN/TN/FP labels, which say what was measured regardless of
+which tool is being graded.
+
+**1. The strain concern is void — RETRACTED.** Across **397 multi-strain (genome, exchange) cells,
+strains disagree about the observed phenotype in exactly 0.** The reason is structural: NJC19's truth
+is recorded per *species* and simply replicated across the AGORA2 strain rows, which inflate the
+secretion block **12.8x** (1813 rows → 142 cells). The `agora_strain` column varies because AGORA2
+has a model per strain, not because the observation does. So the published 0.586 is **not** inflated
+by strain-level truth noise, and "part of that 0.586 is strain mismatch" was wrong.
+
+**2. A larger defect replaces it: the negative class was never measured.** In the Secretion rows
+**every cell is observed-positive** — acetate 14/0, propionate 9/0, butyrate 5/0, L-lactate 13/0,
+matching the published table's "n obs" column exactly. The "n not" column is therefore *species not
+on the observed list*, and `njc19_observed.tsv` carries only `observed_secretion` /`observed_uptake`
+lists with no tested-and-negative record anywhere. **NJC19 is presence-only.** A species not listed
+as secreting butyrate may simply never have been assayed for it.
+
+Consequences, and they bind harder than the strain issue would have:
+
+- **An AUC against this benchmark has a ceiling that is not a model property.** The unlisted class
+  contains true secretors, so correctly predicting an unassayed secretion is scored as a false
+  positive.
+- **It cannot cleanly reward better secretion prediction**, which is exactly what the FBA thread
+  intends to improve — improvements may be invisible or actively penalised.
+- This also re-reads "0 of 9 metabolites significant" and the two inverted columns: part of that is
+  the construction, not only the model.
+
+**3. The metric presence-only data does support is recall on the observed set**, and it is well
+posed: of the secretions actually seen, how many does the model predict? Baseline, over the 60
+(genome, metabolite) pairs with a posterior:
+
+| threshold | recall | |
+| --- | --- | --- |
+| P ≥ 0.5 | **25.0%** | 15/60 |
+| P ≥ 0.25 | **55.0%** | 33/60 |
+| P ≥ 0.1 | 93.3% | 56/60 |
+
+median P on observed secretions **0.300**.
+
+**4. And it names the targets, which an AUC did not.** The worst observed secretions are
+butyrate-dominated — `ABYJ02` 0.033, `GCA_000209935.1` 0.033, `GCA_000007325.1` 0.100 — reproducing
+the *Roseburia* failure class on three further genomes, plus H2 at 0.033–0.100 on four. That is a
+concrete, organism-level list to fix rather than an aggregate to move.
+
+**Recommendation for the FBA thread: score on recall-at-threshold over observed secretions, not
+AUC**, and treat the named butyrate and H2 cells as the targets. The benchmark needs no repair for
+that use; it needed repair only for the use it was being put to.
+
+**Usefulness:** removes a blocker I had raised myself (incorrectly), replaces it with a real and
+previously unrecorded limit on what the benchmark can measure, and hands the next thread a
+well-posed baseline (25% / 55% recall, median P 0.300) with its failing cells named.
+
 ## The roster-wide disagreement distribution: 87.3% over 816 reactions — 2026-12-20
 
 The hand-curated 14-reaction panel generalised, using `ec2pfam.json` (families derived from each
