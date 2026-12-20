@@ -13,6 +13,10 @@ the 20HM panel. The annotation work that preceded it is in
 [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), which stays the validation
 record; new FBA work goes here.
 
+**Scope.** Constraint-based (FBA) modelling of 22 cultured human gut commensals, using published
+reaction universes, public genome annotations and published culture phenotypes. Everything is
+computational: no wet-lab protocol, no organism is modified, and the panel is ordinary gut flora.
+
 ---
 
 ## End goal
@@ -358,3 +362,51 @@ footing. **Rule: check what an arm was built from before comparing arms.**
 
 **Usefulness:** the three validation blocks, the drafts and the nulls now share one universe and one
 prior, so a later change moves one thing at a time.
+
+---
+
+## Next session starts here — written 2026-12-20
+
+**State.** Five of the directions below are now closed or excluded as the cause of low secretion
+recall. The thread's own metric and its baseline have been corrected, the universes are
+electron-balanced, and the drafts, nulls and both phenotype blocks have been re-run on them, so every
+number in this file now comes from one universe and one prior.
+
+**The open question, and the only one left of the original five.** Low `P` is a *network sampling*
+result: the route is absent from the sampled networks, not idle within them. `gibbs_networks` draws
+each reaction independently given the growth evidence, so a route of `k` steps survives a sample only
+if all `k` do. Under independence a 5-step route at `p = 0.5` a step is present in 3% of networks — the
+*Roseburia* butyrate figure exactly. **This is the leading explanation and it is untested.**
+
+**Step 1, and it needs no new method (half a day).** List what is missing, rather than assuming.
+For each named target — butyrate in `ABYJ02` and `GCA_000209935.1`, methane in both *M. smithii*
+assemblies, propionate in `CP001820.1` — take the networks that fail to export and record which
+reactions of the known route are absent, with their `p_cur`. Two outcomes, and they point different
+ways: *one low-probability step recurs* (the route fails on a single weak link, so the fix is
+evidence or the prior on that reaction), or *different steps are missing each time* (independent
+sampling is the cause, so the fix is the sampler). `compare/target_check.py` already samples and
+probes; it needs the per-sample absent set recorded instead of discarded.
+
+**Step 2, conditional on step 1 showing independent dropout.** Sample routes rather than reactions:
+make presence correlated along a pathway. The cheapest honest version is a Gibbs step over a
+*route* — propose adding or removing a known route's whole reaction set at once, accepting by the
+same posterior — which leaves the target distribution unchanged and only changes mixing. Note the
+LP-free monotonicity facts the sampler relies on (`network_posterior` docstring) hold for a set move
+as they do for a single reaction, since the feasible set is still up-closed.
+
+**Yardstick, state it before running.** Recall at P ≥ 0.25 against its *own* base-rate null, on 3 seeds
+x 30 networks (noise sd of one cell is 0.07; `compare/recall_null.py`, `guard_compare.py`). A change
+that raises recall and its null equally has done nothing. Also re-read the named targets: an aggregate
+hid them once already.
+
+**Do not spend effort on**, with the reason: a different FBA objective or product inhibition (`P` is
+already a maximum over feasible fluxes, so neither can raise it); strain mismatch (unmeasurable with
+this panel); the mucin/glucuronide and bile-acid columns (content gap, not method); an AUC against
+NJC19 secretion (presence-only).
+
+**Loose ends, none blocking.** Head B's secretion regime under inhibition (worst R2 0.791);
+`CP048433.1` carbon-use cells; the `*_pre_electron` backups in the run directory, which can go once
+nobody wants the comparison (534 MB, and the disk is at 4.1 GiB free).
+
+**Usefulness:** a new session can start on the one open question with a stated yardstick, a noise
+floor, four excluded directions and the scripts that already do most of step 1.
