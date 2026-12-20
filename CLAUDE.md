@@ -27,7 +27,9 @@
 > a median of 5-6, nearly always `CH4t` and `F4NH`. The chain already mixes, and correlated sampling would not help: do not build
 > a route move. With product transporters on, mean `P` beats its null (0.904 vs 0.855, p = 0.0003), though
 > the pre-stated yardstick did not (p = 0.06). **Both universes make ATP from nothing (`NTP9`, `ACOAH`, more),
-> and the *M. smithii* networks depend on it: close that first** (plan, *Next session starts here*).
+> and the *M. smithii* networks depend on it: closed in
+> bacteria on 2026-12-20 (65 directions, `docs/research/atp-closures-proposal.tsv`), still open in archaea.**
+> Bacterial drafts, nulls and phenotype scores predate that fix until the log says they were re-run.
 > The universes are electron-balanced, with drafts, nulls and both phenotype blocks re-run. Targets: *Roseburia* butyrate in 2 of 30
 > networks, *M. smithii* methane in 0 of 30, *V. parvula* methanol in 7 of 30. **Score recall-at-threshold on observed secretions beside its
 > base-rate null, never an AUC: NJC19 is presence-only for these products** (73 pairs: 38% at P>=0.5

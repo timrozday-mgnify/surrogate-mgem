@@ -442,6 +442,60 @@ or the prior was changed today.
 **Usefulness:** replaces a sampler project with three named, checkable fixes, and gives the first evidence
 on this panel that the annotation carries genome-specific secretion signal once transporters are set aside.
 
+### 2026-12-20 — ATP leak: a complete closure list, applied to bacteria, held for archaea
+
+**The leak came with the published universes.** With every exchange shut, all 15 energy-carrier tests leak in the
+published, pre-electron and current files, both domains (`compare/egc.py`): ATP and the other NTPs, the proton and
+sodium gradients, and the redox carriers. Closing ATP loops alone would not do, because ATP synthase refills
+from the proton gradient. **Our ledger has this wrong:** `universe_mods.py` flags the universe as "ATP is clean"
+on the strength of net `atp_c` production being 0. A loop that recharges ADP makes no new adenosine, so that
+probe cannot see it, and the ATPM result it explained away was the leak.
+
+**Method** (`compare/egc_fix.py`). A shut network cannot create energy exactly when every compound can be given a
+potential such that all open directions run downhill. One linear program finds the cheapest set of directions
+that break this, weighted by evidence: iML1515's directions, hydrolyses running backwards, and protection for
+fermentation enzymes, ATP synthase and ion pumps. Each closure is then reopened if it proves unnecessary. This
+is minimal, not unique: where two reactions form a loop, the weights choose which one gives way.
+
+**Cause.** Mostly pairs of transporters for one solute, one ion-coupled and one plain diffusion. Run against each
+other they pump protons for free. The list is **65 closures in bacteria and 56 in archaea**
+([`atp-closures-proposal.tsv`](atp-closures-proposal.tsv)); 18 and 8 of them take back a direction we opened on
+2026-12-19.
+
+| check, none used by the solver | before | after, bacteria | after, archaea |
+| --- | --- | --- | --- |
+| ATP from salts, or salts + CO2 | unlimited | **0** | **0** |
+| ATP per glucose, no O2 / with O2 | unlimited | 5.75 / 29.25 | 7.47 / 28.25 |
+| CH4 from H2, methanol, formate | exact | — | **still exact** |
+| metabolites importable / exportable | 580 / 346; 410 / 219 | 580 / **344** | 410 / 219 |
+| fermentation products exportable | all nine | all nine | all nine, and CH4 |
+| universe growth, rich medium | 8.12; 7.31 | 2.63 | 3.13 |
+| genomes whose allowed reactions reach 10% of that | — | **20 of 20** | **2 of 2** |
+
+The two lost exports are sulfite and thiosulfate. `NADPH>NADH` still transfers freely; that is a small energy
+difference and was left out of the target on purpose. Yields are measured without iron or sulfate: a first version
+supplied both, and read 123 ATP per glucose because the cell was oxidising the Fe2+.
+
+**What it exposes.** Draft growth was inflated by free ATP in six of 20 bacterial drafts (`ABCC02` 6.13 to 0.50,
+`CP001820.1` 3.19 to 0.43) and is nearly all of it in *M. smithii* (0.65 to 0.003, 2.27 to 0.09). Reopening `NTP9`
+alone restores most of that. Adding methanogenesis does not, so missing energy supply was a wrong guess.
+Those drafts need re-gap-filling. Separately, and true before the closures as well, both
+*M. smithii* assemblies can grow only if reactions with p ≤ 0.02 are allowed: an evidence gap, not a leak.
+
+**Needs a decision, archaea.** `OORr`, `IOR`, `IOR2`, `IOR3`, `VOR` and `POR3` lose their CO2-fixing direction, which
+methanogens are reported to use (literature, not checked here). Protecting them costs 77 closures and cuts into
+core metabolism, including the Ech hydrogenase pump, so that version was rejected. The likely root cause is four
+separate ferredoxin/flavodoxin pools with inconsistent energies, which is a repair and not a closure.
+
+**Applied to bacteria, approved by the user; archaea held** until its ferredoxin pools are repaired. It is the last
+step of `universe_mods.py`, reading the frozen list `compare/atp_closures_bacteria.tsv`. Rebuilt from the
+published universes, the bacterial file differs from the previous one by exactly the 65 closures and the
+archaeal file by nothing (`verify_atp.py`); no target carrier leaks. The ledger flag is corrected. Previous files:
+`universe_patched_pre_atp/`. **Every stored bacterial draft, null and phenotype score predates this** until re-run.
+
+**Usefulness:** every growth rate and yield built on these universes, ours or published, rests on free energy
+until this is applied.
+
 ---
 
 ## Next session starts here — rewritten 2026-12-20, after step 1
@@ -450,12 +504,9 @@ on this panel that the annotation carries genome-specific secretion signal once 
 evidence for a few specific reactions, mostly transporters and one terminal enzyme, plus one missing reaction
 for methane. See the last log entry.
 
-**1. Close the ATP leak first; everything else is sampled on top of it.** Both universes make ATP with every
-exchange shut, and the *M. smithii* networks depend on it. `NTP9`, `RE0577C`, `ACOAH` and `ACChex` are clear
-(`compare/atp_guard.py`, `SMALL`). The rest need judgement: the next loops pass through `PPAAFDOR`/`VOR1b`
-(archaea) and through sulfite/thiosulfate cycling and proton translocation (bacteria). **Do not extend the
-greedy search: it cut ATP synthase.** Yardstick: closed-universe ATP = 0 in both, and all 22 genomes still grow
-on the medium. Then re-run the drafts, nulls and phenotype blocks. Changing the universe files needs approval.
+**1. Re-run on the fixed bacterial universe, then repair archaea.** The 65 bacterial closures are applied; drafts, nulls
+and phenotype blocks need re-running, with growth reported beside export. The archaeal universe still leaks: do not
+quote growth or yields from it. Repair its ferredoxin/flavodoxin pools first, then re-solve with `egc_fix.py`.
 
 **2. Decide what a transporter's prior should mean.** A product transporter at p 0.15-0.35 in every genome
 says "unknown", but the sampler reads it as "probably absent". Options: pin the pure transporters of the
