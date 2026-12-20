@@ -655,50 +655,83 @@ identity-binned leave-one-out measures the binning, not the method.**
 the families are present as the wrong subfamilies. Converts "build HMMs for transporters" into a specific, bounded job (five
 promiscuous families, 42 ambiguous proteins, per-subfamily profiles) and rules out needing a custom model for it.
 
-## Next session starts here — rewritten 2026-12-20, after the universe fixes
+### 2026-12-20 — `BUTCT` evidence moved butyrate, so the butyrate *transporter* is now the binding constraint
 
-**State.** Both universes are leak-free and the phenotype blocks are re-run on them. The annotation question is
-re-diagnosed: low `P` is not the objective, not the sampler, and mostly not a missing protein family either — it is
-that the EC -> Pfam route cannot reach a reaction with no EC number. See the last two log entries and
-[`hmm-targets-20hm.md`](hmm-targets-20hm.md).
+Checked while writing the next steps, from runs already on disk (`vfa_posterior_butct_*.tsv`, `route_gap/tev_transport_*`):
 
-**Closed since the last rewrite:** the ATP leak in both domains; `MVHHDR`; methanogenesis evidence (methane 0 ->
-77-82 of 90); `BUTCT` evidence (stopgap cut-off, see step 3); and the question of whether a route move would help
-(it would not).
+| *R. intestinalis* `ABYJ02` / *E. rectale* `GCA_000209935.1` | before `BUTCT` | after | + product transporters |
+| --- | --- | --- | --- |
+| networks exporting butyrate, of 30 | 0.067 / 0.100 | **0.267 / 0.367** | **0.90-1.00** |
 
-**1. DONE, negative — see the last log entry.** The mapping would credit the wrong genomes: the families are present in all 22,
-but as the *non-transporting* subfamily in 34/35 `SDF`, 48/48 `SSF` and 21/21 `CitMHS` cases. Mean `P` on the mapped products
-gains 0.12 and none of it beats the genome-permutation null (p = 0.45). Do not re-run it as a substrate -> family table.
+**The `BUTCT` evidence is worth 4x on the named target**, which no aggregate showed, and it is the second reaction-level
+evidence fix to pay off after methanogenesis. **`vfa_posterior.tsv` is stale for these two genomes** — the `BUTCT` re-run wrote
+`vfa_posterior_butct_<genome>.tsv` beside it and the main table was never refreshed, so *What we know* 1's "butyrate in 2 of 30"
+should read **8 of 30 and 11 of 30**.
 
-**1b. The bounded successor, if transporters are worth more effort: per-subfamily profiles for the five promiscuous families.**
-Target: the **42 proteins** that are near-ties between two subfamilies at ~30% identity (`subfamily_margin.tsv`). Substrate is a
-subfamily property and 30%-identity clustering already recovers the split, so a profile HMM per subfamily is sufficient and a
-custom sequence model is not indicated. `mmseqs` can build the profiles; `mafft` is not installed. **Yardstick to state before
-running:** the same mean-`P`-against-null table, plus how many of the 42 the profile resolves with a margin.
+**What this makes the top sequence target.** With `BUTCT` called, butyrate reaches 0.9-1.0 only when the transporters are forced
+on, so the transporter is what is left — and **butyrate transport has no Pfam family at all**. The reviewed-protein search for
+this session returned families for acetate, formate, lactate and succinate and **none** for butyrate or propionate; the only
+butyrate-adjacent family, `BCCT`, carries carnitine and gamma-butyrobetaine, not butyrate. So `BUTtex`/`BUTt2r`/`BUTt2rpp`/
+`BUTt4pp` are the genuine "no family describes this function" class, not the mapping class — unlike the five carboxylate
+families, where the family exists and our genomes carry the wrong subfamily.
 
-**2. Sub-family HMMs, where a family spans several functions.** The user is assembling sequence collections.
-PF13336 is the worked case: four EC numbers, so five *Bacteroides* genomes carry it and none makes butyrate.
-Each collection needs positives several genera apart, the **sister functions in the same family** as near
-negatives, and a held-out positive from a genus in neither set. `pfam_ec_breadth.tsv` ranks all 6905 families by
-EC count; the 10 "BUILD AN HMM" rows of `hmm_targets.tsv` are the reaction-side targets, but **check each for a
-missing EC first** — `CODHr`, `DHORD7`, `POR2`, `POR3` and `ALDD4` all have families in Pfam already
-(`CdhC`/`CdhD`/`CO_dh`, `DHO_dh`, `IOR_mid`, `Aldedh`) and would be fixed by recording the EC instead.
+**Usefulness:** names one target that is both on the product where genome-specific skill actually lives and in the one class
+that cannot be fixed by mapping, and corrects a stale headline.
 
-**3. Replace the `BUTCT` cut-off once a collection exists.** It is currently 48.0% identity, set midway between
-the least similar reference positive pair (54.1%) and the closest other-function relative (41.8%), from UniProt
-reference proteins only. Five producers in this panel cannot both set a threshold and test it, so this is a
-stopgap, not a result.
+## Next session starts here — rewritten 2026-12-20, after the transporter arms
 
-**4. Closed as far as it can be: stage 3' of M16 (§13.11).** The main sweep already has a `c^eq` = 1.0 mM arm, and its conclusions
-hold there: inhibition usually lowers the interaction rate at a fixed medium (ratio to FBA 0.60, 1.00, 0.74, 0.008, 1.13 over five
-cells), and some designed media show an interaction only under inhibition (cell 2, 0 -> 1326). The interference and conditioning
-results were run at 0.1 mM only, and cannot be repeated: `20hm_bands/` and `20hm_carveme_models/` are no longer on disk.
+**State.** Both universes are leak-free and the phenotype blocks are re-run on them. Two reaction-level evidence fixes have now
+each paid off on a named target — methanogenesis (methane 0 -> 77-82 of 90) and `BUTCT` (butyrate 2 -> 8 of 30 and 3 -> 11 of 30)
+— while the one *family-level* fix tried, mapping the carboxylate transporters, produced no genome-specific skill. **Read the
+mapping-gap diagnosis in [`hmm-targets-20hm.md`](hmm-targets-20hm.md) with that correction**: recording a missing EC would
+attach a family, but for the five promiscuous carboxylate families the family is already attached to the wrong subfamily in our
+genomes, so the call would be wrong rather than missing.
 
-**Do not spend effort on**: a route-level or correlated sampler (measured); a different FBA objective or product
-inhibition for `P` (already a maximum over feasible fluxes); strain mismatch (unmeasurable with this panel); the
-mucin/glucuronide and bile-acid columns (content gap); an AUC against NJC19 secretion (presence-only); the
-archaeal ferredoxin-pool repair (not needed — protecting the six CO2-fixing directions was enough); building
-families that Pfam already has (step 1's whole point).
+**Where the skill is, measured.** Over the 73 observed pairs, mean `P` beats its genome-permutation null on **butyrate and
+propionate** (p = 0.002 / 0.006) and not on acetate, lactate, succinate or formate (p = 0.45), with or without transporter
+evidence. `BUTCT` evidence is in both arms. **Spend effort on butyrate and propionate.**
+
+**Closed since the last rewrite:** step 1, mapping the transporter families (negative, and its cause is subfamily-level);
+step 4, stage 3' of M16 at `c^eq` = 1.0 mM; and the question of whether these families need a model class beyond a profile HMM
+(they do not — 30%-identity clustering already separates substrate).
+
+**1. Butyrate and propionate transport: the one target with no family to map.** `BUTtex`, `BUTt2r`, `BUTt2rpp`, `BUTt4pp` sit at
+p 0.17-0.87 and are what butyrate still waits on now that `BUTCT` is called; `PPAtex` is the single recurring gap for
+*V. parvula* propionate at p 0.78. UniProt's reviewed set has **no** family for either substrate, so this is a sequence-collection
+job of the same shape as `BUTCT`: positives several genera apart, sister functions in the same family as near negatives, a
+held-out positive. Candidate seeds are the characterised butyrate exporters of *Clostridium*/*Roseburia*, which are not held
+locally. **Yardstick to state before running:** mean `P` on observed butyrate and propionate pairs against the
+shared-permutation null in `transport_compare.py`, reported beside how many of the 22 genomes the new evidence calls — a
+family that fires in all 22 is the `BUTCT`/PF13336 trap again.
+
+**2. Sub-family HMMs where a family spans several functions** — unchanged in substance, and now with a validated recipe. The
+user is assembling sequence collections; PF13336 is the worked case (four EC numbers, five *Bacteroides* carry it, none makes
+butyrate). **The recipe this session validated:** cluster the reviewed members at 30% identity, check that the clusters are
+function-pure, then build one profile per cluster — that separated `SDF` (179 succinate / 162 other) and `SSF` (61 acetate /
+25 other) cleanly, so it is worth trying before anything more elaborate. Screen any new family against
+`compare/pfam_ec_breadth.tsv`, and **check each "BUILD AN HMM" row of `hmm_targets.tsv` for a missing EC first** — `CODHr`,
+`DHORD7`, `POR2`, `POR3` and `ALDD4` have families in Pfam already.
+
+**3. Replace the `BUTCT` cut-off once a collection exists.** Currently 48.0% identity, midway between the least similar
+reference positive pair (54.1%) and the closest other-function relative (41.8%), from UniProt reference proteins only. Five
+producers in this panel cannot both set a threshold and test it. Now that `BUTCT` is worth 4x on the two producers, the cut-off
+is load-bearing rather than cosmetic.
+
+**4. Low expected value, recorded so it is not mistaken for a gap: per-subfamily profiles for the five promiscuous carboxylate
+families.** The target is the **42 proteins** that are near-ties between two subfamilies at ~30% identity
+(`subfamily_margin.tsv`). It would sharpen the annotation record, but it is unlikely to move `P`: the best-matching subfamily is
+already the *non*-transporting one in 34/35 `SDF`, 48/48 `SSF` and 21/21 `CitMHS` cases, so resolving a near-tie mostly confirms
+"not the carrier", and the four products concerned showed no genome-specific skill even when credited generously. Do it for
+annotation accuracy, not for the phenotype metric.
+
+**5. Housekeeping, cheap.** Refresh `vfa_posterior.tsv` for `ABYJ02` and `GCA_000209935.1` from the `BUTCT` re-run, or re-run
+those two, so the headline table stops under-reporting butyrate.
+
+**Do not spend effort on**: mapping the carboxylate transporter families by substrate (done, negative — step 1); a model class
+beyond profile HMMs for those families (clustering already separates them); a route-level or correlated sampler (measured); a
+different FBA objective or product inhibition for `P` (already a maximum over feasible fluxes); strain mismatch (unmeasurable
+with this panel); the mucin/glucuronide and bile-acid columns (content gap); an AUC against NJC19 secretion (presence-only);
+the archaeal ferredoxin-pool repair (not needed); building families that Pfam already has.
 
 ### State of the run directory (`~/Documents/surrogate-mgems_runs/compare/`, not in git)
 
@@ -716,6 +749,17 @@ Disk was at **2.8 GiB free**, so clear `*_pre_electron` first if a run needs roo
 **The nulls were deliberately left unmodified** — the marker override is exactly the "right evidence, right
 reaction" link null A exists to break. Secretion block quoted both ways: AUC 0.577 all genomes, 0.565 bacteria
 only. If a future evidence addition touches many genomes, re-check that it does not carry the block.
+
+**New this session (transporter arms):** `transport_map.py` (substrate calls from nearest reviewed relative, no solves),
+`transport_evidence.py` (writes `prior22_transport.tsv.gz`, never the live prior), `transport_compare.py` (matched two-arm
+comparison with the shared-permutation null), `transport_families.py` (purity, nearest-neighbour skill, reach),
+`subfamily_split.py` (mmseqs clustering and the subfamily margin), the driver `run_transport_arms.sh` (132 jobs, ~1 h at 8-way),
+and the tables `transport_calls.tsv`, `subfamily_margin.tsv`, `prior22_transport.tsv.gz`, plus
+`route_gap/{base2_,tev_}transport_*.json` (66 each). New reference data: `reference/uniprot_transporters/` (576 reviewed
+proteins over 12 families). **`route_gap.py` now honours `PRIOR_TSV` and `RUN_TAG`**, so two priors can be compared without
+swapping the live file. **Gone from disk:** `20hm_bands/` and `~/Documents/20hm_carveme_models` (the user deleted them as old),
+so every surrogate number in `CLAUDE.md` and the design spec now rests on those documents alone; the frozen
+`20hm/results/qc/metabolite_index.json` survives. Disk is at **2.6 GiB free** — clear `*_pre_electron` first.
 
 **New scripts this session** (none solves more than a few LPs unless noted): `hmm_targets.py` (the HMM/mapping
 survey, no solves), `reference_evidence.py` (`BUTCT` + methanogenesis evidence; `PRIOR_TSV` is **not** honoured —
