@@ -85,3 +85,52 @@ assembled outside the panel, is the right basis, which is what makes your approa
    HMM re-creates the promiscuity it was meant to resolve.
 3. **A held-out positive** from a genus in neither set, since a threshold fitted to the positives is not tested
    by them.
+
+## The collections actually needed — counted against what is on disk, 2026-12-20
+
+`reference/uniprot_coa_transferases/` holds 79 proteins from
+`((ec:2.8.3.8) OR (ec:2.8.3.18) OR (ec:2.8.3.27) OR (ec:3.1.2.1) OR (ec:2.8.3.9) OR (ec:2.8.3.1)
+OR (xref:pfam-PF13336)) AND ((reviewed:true) OR (existence:1))` (release 2026_04). Three asks come out of it,
+and only the first is load-bearing.
+
+### 1. Butyryl-CoA:acetate CoA-transferase positives — this one decides the headline
+
+**`BUTCT` is now the only genome-specific step left in the butyrate route**, and `reference_evidence.py`'s whole
+positive class is **three proteins**: `G2SYC0` (*Roseburia hominis*), `B0MC58` (*Anaerostipes caccae*),
+`Q0AVM5` (*Syntrophomonas wolfei*). All three carry the incomplete EC **2.8.3.-**, which is why the UniProt query
+cannot find them by EC — the seven entries that *are* annotated 2.8.3.8 are the *E. coli* `atoDA` / *H. influenzae*
+short-chain acyl-CoA transferases, a different enzyme, and 2.8.3.9 is butyrate-acetoacetate CoA-transferase
+(`ctfAB`). **Search by gene (`but`) and by homology to the three, not by EC.**
+
+The cut-off rests on three pairwise identities:
+
+| | identity |
+| --- | --- |
+| least similar positive pair (`B0MC58`-`Q0AVM5`) | **54.1%** |
+| other two pairs | 74.4%, 55.0% |
+| closest other-function relative (`G2SYC0`-`P38942`) | **41.8%** |
+| cut, the midpoint | **48.0%** |
+
+A 12-point window set by three proteins, and `reference_evidence.py` additionally requires a genome's *best* hit
+to be one of those three, so the collection decides which genomes are credited.
+
+**Wanted:** ≥10 positives, one or two per genus, from the gut butyrate producers the panel is about —
+*Faecalibacterium*, *Eubacterium* (`rectale`, `hallii`), *Coprococcus*, *Anaerobutyricum*, *Butyrivibrio*,
+*Roseburia* beyond `hominis*`, *Clostridium* cluster IV/XIVa — plus **≥2 held-out positives** from genera in
+neither the training set nor this panel, since a threshold fitted to the positives is not tested by them.
+Negatives need nothing: 39 acetyl-CoA hydrolases (3.1.2.1) and relatives already put the ceiling at 41.8%.
+
+### 2. PF13336 sub-families — three of the four are too thin to cluster
+
+31 of the 79 are PF13336, but split by function they are **3.1.2.1 ×10, 2.8.3.18 ×3, 2.8.3.27 ×2, 2.3.1.315 ×1**,
+and 12 carry no EC at all. The validated recipe is cluster at 30% identity -> check purity -> one profile per
+cluster, and it worked on `SDF` (179/162) and `SSF` (61/25) because those had members. **Wanted:** ≥10 reviewed
+members each for **2.8.3.18** (succinyl-CoA:acetate), **2.8.3.27** (propanoyl-CoA:succinate) and **2.3.1.315**
+(succinyl-CoA:CHC). This is what stops the family being mapped to `BUTCT` and crediting the five *Bacteroides*
+that carry it and make no butyrate.
+
+### 3. The remaining BUILD AN HMM rows — low value, and two need an EC not a collection
+
+`ALDD4` blocks butyrate in both producers at p 0.22 but `Aldedh` is already in Pfam, so **record the EC first**;
+same for `CODHr`, `DHORD7`, `POR2/3` on the methane side. That leaves `HBRCH` and `BDH`, one genome each. Only
+worth a collection if steps 1 and 2 are done and butyrate still fails in that genome.
