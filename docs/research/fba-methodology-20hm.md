@@ -203,10 +203,11 @@ secretion AUC is 0.598 (was 0.587) and beats neither null: +0.048 [-0.10, +0.19]
 
 **Why it is sampling.** `P` counts networks whose maximum feasible export is non-zero. Every one of
 the nine products is exportable in some genome, so the universe has the routes. Methane is the sharp
-case (`compare/target_check.py`, `ch4_control.py`): the full archaeal universe exports **372** on
-H2 + CO2 without methanol, and **0 of 60** sampled networks export any, on four media. All of them
+case (`compare/target_check.py`): **0 of 60** sampled networks export any on four media, all of which
+supply H2 and CO2 and one of which adds methanol, while the full archaeal universe does. All 60
 still grow, so the growth evidence does not hold the route in place. "Obligate methylotroph"
-described an earlier completed GEM, not this posterior.
+described an earlier completed GEM, not this posterior. (The full-universe control was first quoted
+as 372 on H2 + CO2. That is wrong: see the next entry.)
 
 **What follows.**
 - **D3 cannot raise `P`.** A different objective picks among feasible fluxes. It matters only for a
@@ -218,3 +219,35 @@ described an earlier completed GEM, not this posterior.
 
 **Usefulness:** rules two of the five directions out of fixing recall before any were built, and
 replaces a stale target table with measured ones.
+
+### 2026-12-20 — The universes make electrons from nothing, and the noise floor of `P`
+
+**Found by asking whether methane stops when its substrates are removed. It does not.** On the rich
+medium the full archaeal universe makes more methane (502) without H2, methanol or formate, drawing
+on sugars and amino acids. On an inorganic medium with **CO2 as the only carbon and no electron
+donor** it still turns all 20 CO2 into methane. Atoms balance; the chemistry is impossible.
+
+- **Both published universes do it**, so it is not our bounds patch. Donor-free, from CO2 alone, the
+  bacterial one makes acetate, L-lactate, succinate, formate, ethanol and H2 (to the 1000 bound). The
+  patch extends the leak to butyrate and propionate by making them exportable
+  (`compare/free_electrons.py`, thiosulfate, Mn2+, Fe2+, H2 and H2S closed).
+- **At least two mechanisms** (`compare/ch4_free_electrons.py`). `F4H2O` (F420H2 oxidase) is
+  reversible and runs backwards as water oxidation. Closing O2 and the other oxidised byproducts does
+  not stop it, so some reaction must create charge: 1090 bacterial and 139 archaeal reactions balance
+  in atoms and not in charge by the universe's own annotations. Which of them carry the leak is not known.
+- **Sampled networks mostly escape** (`compare/leak_sampled.py`): **34 of 600** bacterial and **18 of
+  60** archaeal networks can reduce NAD+ with no donor. One sink was probed, so these are minimum counts.
+  The leak can only raise `P`, so the missing-route conclusion stands, and 0 of 60 for methane stands
+  despite it.
+
+**Noise floor**, three seeds x 30 networks: between-seed sd of `P` is **0.072**, as expected from
+binomial sampling alone (0.075), so there is no sign of extra between-chain variance. Recall ranges over
+35.6-38.4% (P ≥ 0.5), 63.0-64.4% (P ≥ 0.25) and 90.4-95.9% (P ≥ 0.1). Pooled over 90 networks the first
+two still do not beat the null (p = 0.31, 0.11); the third does (p = 0.018). *F. nucleatum* butyrate
+holds at 0.50-0.63; both named *Roseburia*-type targets stay at or below 0.10.
+
+**Order of work this implies.** Close the electron leak before changing the prior: a prior that keeps
+more routes also keeps more leaks, and the leak would read as improved recall.
+
+**Usefulness:** a donor-free test any universe or GEM can be given in seconds, a defect worth
+reporting upstream, and a noise floor (0.07 per cell) for judging every later change.
