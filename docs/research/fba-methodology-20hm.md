@@ -251,3 +251,39 @@ more routes also keeps more leaks, and the leak would read as improved recall.
 
 **Usefulness:** a donor-free test any universe or GEM can be given in seconds, a defect worth
 reporting upstream, and a noise floor (0.07 per cell) for judging every later change.
+
+### 2026-12-20 — The electron leak, located and closed with direction bounds
+
+**Most charge imbalance is annotation; a small residue is real.** A wrong metabolite charge unbalances
+every reaction it appears in and cancels at steady state, so an L1 fit of metabolite-charge
+corrections separates the two (`compare/charge_l1.py`). Bacteria: 1090 unbalanced reactions, of which
+**77** stay unbalanced. Archaea: 139, of which **9**. Core steps such as `GAPD` and `PRPPS` are
+cleared. The residue includes `GCDH` and `MECDPDH`, written without their electron carrier.
+The L1 solution need not be unique, so a listed reaction is a suspect, not a verdict.
+
+**Fix (`compare/electron_guard.py`), bounds only:** (1) the residual reactions cannot run in their
+electron-creating direction; (2) O2-consuming reactions cannot run backwards; (3) nitrite and
+hydroxylamine reductases cannot run backwards. Two earlier versions failed and are worth knowing:
+deleting the 77 reactions stops bacterial growth, and one global "no net creation" constraint is evaded
+by pairing a faulty reaction that makes electrons with one that destroys them.
+
+| full universe | growth, rich medium | products from CO2 alone, no donor |
+| --- | --- | --- |
+| bacteria, before → after | 11.53 → 8.12 | acetate, butyrate, propionate, lactate, succinate, formate, ethanol, H2 → **none** |
+| archaea, before → after | 11.46 → 7.31 | the same plus methane → **none** |
+
+**It recovers textbook methanogenesis yields, which were not fitted.** On an inorganic medium:
+
+| substrate | CH4 before | CH4 after | expected |
+| --- | --- | --- | --- |
+| 40 H2 + 20 CO2 | 20 | **10** | 4 H2 : 1 CH4 |
+| 20 methanol | 20 | **15** | 4 : 3 |
+| 80 formate | 80 | **20** | 4 : 1 |
+
+So the archaeal universe does contain a correct hydrogenotrophic route, and *M. smithii*'s missing
+methane is a matter of which reactions its networks keep. The fix lives in the run directory as an option
+(`ELECTRON_GUARD=1`); `universe_patched/` is unchanged, because edits to it have been made on the
+user's say-so.
+
+**Usefulness:** yields from any GEM built on these universes are overstated until this is applied: the
+growth ceiling drops by 30-36% on the rich medium. That bears on every GCMM, not only this thread.
