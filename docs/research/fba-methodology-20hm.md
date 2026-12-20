@@ -323,7 +323,38 @@ the universe files differing): 3 of 173 cells change, by at most 0.07, and poole
 (genome bootstrap on the change [-0.002, +0.003]). `carbon_score.tsv` and `vfa_posterior.tsv` now hold
 the electron-balanced versions; the earlier ones are beside them as `*_pre_electron.tsv`.
 
-**Not re-run:** any other stored yield or growth number that came from the old files, the GEMs in
-`prob_*/`, and the shuffled-annotation nulls, which still use the old files.
+**Not re-run:** any other stored yield or growth number that came from the old files. The drafts and
+the nulls are rebuilt in the next entry.
 
 **Usefulness:** every later run on these files is electron-balanced by default.
+
+### 2026-12-20 — Drafts and nulls rebuilt: every conclusion holds
+
+All three draft arms (66 GEMs) and both shuffled-annotation nulls re-run on the electron-balanced
+universes (`compare/rebuild_all.sh`, `rebuild_check.py`; 140 jobs, none failed, no LP timeouts). The
+previous files are kept as `prob_*_0.5_pre_electron/` and `*_null?_pre_electron.tsv`.
+
+| block, n-weighted AUC | real, before → after | real − null A | real − null B |
+| --- | --- | --- | --- |
+| c enzyme activity | 0.897 → **0.897** | +0.315 [+0.18, +0.46] | +0.447 [+0.31, +0.58] |
+| b+d carbon-source use | 0.755 → **0.752** | +0.122 [-0.04, +0.29] | +0.293 [+0.15, +0.43] |
+| a exchange secretion | 0.598 → **0.609** | +0.066 [-0.07, +0.21] | **-0.028** [-0.18, +0.12] |
+
+**Unchanged in substance.** Enzyme activity is identical to three decimals, as it must be — that block
+reads reaction presence and touches no FBA, which makes it a check on the rebuild. Secretion still beats
+**neither** null: its null B remains above its real value. The shuffled-annotation reading stands, now
+on inputs that cannot make electrons from nothing.
+
+**The drafts gain reactions rather than losing them.** On the arm used downstream (`cur`), median growth
+on the defined medium goes 0.32 → 0.42 and median gap-filled additions 11 → 7, with 11 of 22 genomes
+getting the identical addition set. Closing a direction removes a cheap wrong completion, so the
+prior-weighted completion LP finds a better one.
+
+**Two of the three arms were stale for unrelated reasons**, found by reading their build logs rather
+than their numbers: `with` and `no` name the *unpatched* universe and record no medium, so they predate
+both the bounds patch and the medium constraint. Their apparent growth collapse (median 23.0 → 0.4) is
+that medium, not this fix. Only `cur` was a like-for-like comparison. All three are now on the same
+footing. **Rule: check what an arm was built from before comparing arms.**
+
+**Usefulness:** the three validation blocks, the drafts and the nulls now share one universe and one
+prior, so a later change moves one thing at a time.
