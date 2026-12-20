@@ -581,6 +581,80 @@ EC count and is what any new mapping should be screened against.
 **Usefulness:** both universes leak-free; methane recovered in 77-82 of 90 networks from 0; and the annotation gap is
 re-diagnosed as mostly a cheap mapping fix, which redirects effort away from building families that already exist.
 
+### 2026-12-20 — Transporter families mapped by substrate
+
+**Written before running.** Arms: the current prior, and the same prior with (a) an export or uptake reaction raised to 0.96
+where a genome protein's nearest reviewed relative moves that product, and (b) ethanol and H2 diffusion pinned open with the
+three proton-coupled ethanol carriers closed. 22 genomes x 3 seeds x 30 networks per arm, same seeds. **Yardstick:** mean `P` on
+observed pairs against the shared-permutation null, with recall at 0.5 and 0.25; products at 1.00 in every genome leave the
+headline. **What would change the plan:** if acetate, lactate, succinate and formate together do not beat the null, transporter
+evidence does not carry genome-specific secretion skill and more transporter families are not worth building. Part (b) applies
+to every genome alike, so any gain from it is base rate, not skill.
+
+**Result: the yardstick is missed, and the premise behind step 1 is refuted.** 22 genomes x 3 seeds x 30 networks per arm,
+132 jobs, no failures, 0 unresolved LPs. Baseline reproduces the stored table. Mean `P` on the 73 observed pairs against the
+shared-permutation null:
+
+| products | baseline | null | p | transporter evidence | null | p |
+| --- | --- | --- | --- | --- | --- | --- |
+| **mapped by family (ac, lac, succ, for) — the yardstick** | 0.387 | 0.387 | 0.52 | **0.506** | **0.502** | **0.45** |
+| ethanol + H2, pinned open for every genome alike | 0.305 | 0.319 | 0.67 | 0.716 | 0.657 | 0.03 |
+| butyrate + propionate, **no evidence added** | **0.429** | 0.316 | **0.002** | 0.396 | 0.296 | **0.006** |
+| all nine | 0.376 | 0.358 | 0.12 | 0.534 | 0.499 | 0.04 |
+
+Change in (mean `P` − null), bootstrapped over genomes: **all +0.018 [−0.022, +0.056], mapped +0.005 [−0.058, +0.060]**.
+
+1. **The mapped products gain 0.12 of mean `P` and none of it is genome-specific.** Raising a transporter raises the null by
+   as much as the observation, which is what a base-rate effect looks like. Stated in advance as the condition that would say
+   transporter evidence does not carry secretion skill, so: it does not.
+2. **The skill that exists is in butyrate and propionate, where nothing was added** (p = 0.002 and 0.006), and the evidence
+   arm slightly *dilutes* it by lifting every genome's background.
+3. **A no-FBA check agrees, and was run first**: of calls landing on an observed secretion, 12 against 10.7 expected under
+   genome permutation, p = 0.31. Succinate alone looks specific (5 of 7 producers, 1 of 11 others); acetate and formate do not.
+4. The ethanol/H2 row is above its null, which the pre-statement said to read as base rate — the pin is uniform over genomes.
+   It is 17 pairs and two products and should not be quoted as skill without the per-genome route being checked.
+
+**Why, and it is a subfamily problem** (`transport_families.py`, `subfamily_split.py`, no solves). Splitting the eleven families
+by substrate purity separates them cleanly:
+
+| | families | what presence alone says |
+| --- | --- | --- |
+| pure (purity 0.93-1.00) | `DcuA_DcuB`, `DcuC`, `Na_sulph_symp`, `Lactate_perm`, `Gpr1_Fun34_YaaH`, `Form_Nir_trans` | names the substrate; nothing more is needed |
+| promiscuous (0.50-0.70) | **`SDF` (343 reviewed, 52% succinate), `SSF` (92, 66% acetate)**, `2HCT`, `SulP`, `CitMHS` | nothing |
+
+**Substrate is a subfamily property, and the subfamilies are cleanly separable**: clustering the reviewed members at only 30%
+identity splits `SDF` into 179 succinate / 162 other and `SSF` into 61 acetate / 25 other, **pure on every cluster of >= 3
+members in 4 of the 5 promiscuous families**. So the "weefam" idea has a real target and a *per-subfamily profile* is the right
+instrument — but nothing here calls for a model class beyond a profile HMM, because plain clustering already recovers the split.
+What is missing is depth, not model capacity.
+
+**And the mapping premise was wrong about which genomes.** `hmm-targets-20hm.md` reads "all 22 genomes have hits" as meaning a
+mapping would lift all 22. Our proteins sit at a median **28-30%** identity to any reviewed member (45 of 231 above 40%), and
+their best-matching subfamily is **the non-transporting one in 34 of 35 `SDF`, 48 of 48 `SSF` and 21 of 21 `CitMHS` cases**.
+The families are present; the characterised DctA/ActP-type carriers are mostly not. That is the same trap as `BUTCT`
+(PF13336 in five *Bacteroides* that make no butyrate), one level finer — and it is why crediting the family cannot work.
+
+**Where a profile would actually earn its keep**: **42 of our proteins** (19 `SDF`, 13 `SSF`, 10 `CitMHS`) are near-ties between
+two subfamilies at ~30% identity (bitscore ratio < 1.25), which pairwise similarity cannot call either way. A profile pools a
+subfamily's conservation rather than one pairwise alignment, which is the standard remedy at that depth. Unbuilt; `mafft` is not
+installed, `mmseqs` is and can build profiles without it.
+
+**Retraction, same session: "nearest-relative accuracy is 0.000 below 40% in the promiscuous families" is an artefact of my own
+test.** The leave-one-out bins hide every reference above the bin ceiling; with two pure subfamilies whose *internal* identity is
+uniformly >40%, that deletes the correct subfamily wholesale and leaves only the wrong one. It measures the hiding rule, not
+identity. The pooled cut-off of 30% was calibrated the same way and is therefore not supported for promiscuous families.
+**It did not bite**: the only promiscuous-family calls credited with export are `2HCT` at 73% identity, since `SDF`, `SulP` and
+`CitMHS` were excluded as uptake carriers (DauA and DctA take C4-dicarboxylates *up*) — a correct biological call that happened
+to remove exactly the unsupported ones. **Rule: when a family splits into subfamilies of uniformly high internal identity, an
+identity-binned leave-one-out measures the binning, not the method.**
+
+**The live prior was not touched.** Evidence is in `prior22_transport.tsv.gz` (61 raises from calls, 16 reactions), with
+`transport_calls.tsv`, `subfamily_margin.tsv` and the arms in `route_gap/{base2_,tev_}transport_*.json`.
+
+**Usefulness:** closes step 1 with a negative result and names its cause — the mapping would credit the wrong genomes, because
+the families are present as the wrong subfamilies. Converts "build HMMs for transporters" into a specific, bounded job (five
+promiscuous families, 42 ambiguous proteins, per-subfamily profiles) and rules out needing a custom model for it.
+
 ## Next session starts here — rewritten 2026-12-20, after the universe fixes
 
 **State.** Both universes are leak-free and the phenotype blocks are re-run on them. The annotation question is
@@ -592,15 +666,15 @@ that the EC -> Pfam route cannot reach a reaction with no EC number. See the las
 77-82 of 90); `BUTCT` evidence (stopgap cut-off, see step 3); and the question of whether a route move would help
 (it would not).
 
-**1. Map the existing Pfam transporter families to transport reactions by substrate.** 50 of the 80 blocked
-reactions, all 22 genomes, and the families are already in Pfam with hits in every genome (`SCFA_trans`,
-`Form_Nir_trans`, `Lactate_perm`, `DcuA_DcuB`, `DcuC`, `SDF`, `SSF`). Screen any mapping against
-`compare/pfam_ec_breadth.tsv` so a promiscuous family is not trusted — this is the same trap as `BUTCT`. Pin the
-six diffusion reactions open (ethanol, H2: no protein exists to find) and drop the three invented ethanol
-symporters at the same time. **Yardstick, stated in advance:** mean `P` on observed pairs against the
-shared-permutation null in `compare/transport_score.py`, plus the recall-at-threshold table; report both, and drop
-products that reach 1.00 everywhere from the headline. This supersedes the old step 2 ("decide what a transporter's
-prior should mean") — the measurement showed the prior is not wrong about transporters, the *mapping* is missing.
+**1. DONE, negative — see the last log entry.** The mapping would credit the wrong genomes: the families are present in all 22,
+but as the *non-transporting* subfamily in 34/35 `SDF`, 48/48 `SSF` and 21/21 `CitMHS` cases. Mean `P` on the mapped products
+gains 0.12 and none of it beats the genome-permutation null (p = 0.45). Do not re-run it as a substrate -> family table.
+
+**1b. The bounded successor, if transporters are worth more effort: per-subfamily profiles for the five promiscuous families.**
+Target: the **42 proteins** that are near-ties between two subfamilies at ~30% identity (`subfamily_margin.tsv`). Substrate is a
+subfamily property and 30%-identity clustering already recovers the split, so a profile HMM per subfamily is sufficient and a
+custom sequence model is not indicated. `mmseqs` can build the profiles; `mafft` is not installed. **Yardstick to state before
+running:** the same mean-`P`-against-null table, plus how many of the 42 the profile resolves with a margin.
 
 **2. Sub-family HMMs, where a family spans several functions.** The user is assembling sequence collections.
 PF13336 is the worked case: four EC numbers, so five *Bacteroides* genomes carry it and none makes butyrate.
@@ -615,8 +689,10 @@ the least similar reference positive pair (54.1%) and the closest other-function
 reference proteins only. Five producers in this panel cannot both set a threshold and test it, so this is a
 stopgap, not a result.
 
-**4. Re-read stage 3' of M16 (§13.11).** Every product-inhibition number was taken at `c^eq` = 0.1 mM, which the
-later work showed starves 13 of 21 organisms. The conclusions may stand; they have not been re-checked at 1.0 mM.
+**4. Closed as far as it can be: stage 3' of M16 (§13.11).** The main sweep already has a `c^eq` = 1.0 mM arm, and its conclusions
+hold there: inhibition usually lowers the interaction rate at a fixed medium (ratio to FBA 0.60, 1.00, 0.74, 0.008, 1.13 over five
+cells), and some designed media show an interaction only under inhibition (cell 2, 0 -> 1326). The interference and conditioning
+results were run at 0.1 mM only, and cannot be repeated: `20hm_bands/` and `20hm_carveme_models/` are no longer on disk.
 
 **Do not spend effort on**: a route-level or correlated sampler (measured); a different FBA objective or product
 inhibition for `P` (already a maximum over feasible fluxes); strain mismatch (unmeasurable with this panel); the

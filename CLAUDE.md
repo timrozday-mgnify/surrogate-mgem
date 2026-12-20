@@ -101,6 +101,10 @@
 > | **§17.17 cut-set move** | **2026-10-31.** Fixed family of minimal cut sets (size <= 3, full-pool and draft states) proposed as one MH move. Valid for any fixed family, with set-move weight 0.1 / 0.03 by agreement with the observation. Family by **support branching** (branch only on reactions carrying flux in an L1-shrunk growing vector): identical to brute force on 20 tasks at **4-264 LPs instead of 170-16 000**. Top-down no-growth k=2: first consistent state **2-5x sooner than r1 with the family charged** (9-34x net); k=1 ~1.4x at n=400; marginal error at 20k LPs ~20% lower; wall-clock to 0.03 ~20% slower (per-step Python). The swap move adds nothing: dropped. Compare arms only within one run (RNG noise is large). | `20hm_masks/{v13c_cutset.py,v13c_analyse.py,v13e.json}` |
 > | **§17.18 completion-set move** | **2026-11-02.** Dual branching on reduced-cost violators of the mu = 0 certificate enumerates every minimal completion (size <= 3): identical to brute force on 16 tasks, **10-129 LPs instead of 3 300-9 800** on growth tasks (median 1-5 violators per node). As an MH move (`r1comp`) it gives **no gain** over r1cut: the violators are r1's own "hot" reactions, and growth k=2 time looks set by the prior, not by search. Move dropped, enumerator kept as exact R2 (gap-fill sets for experiment design). | `20hm_masks/{v13c_cutset.py,v13f.json}` |
 
+> **`20hm_bands/` and `~/Documents/20hm_carveme_models` are no longer on disk (found 2026-12-20; the user probably deleted
+> them as old).** Labels, trained heads, `diagnostics.json` and every `20hm_bands/` script cited in this file went with them, so
+> those numbers now rest on this file and the design spec alone. Re-running any of it starts from new GEMs and new labels.
+>
 > **The label set** (M3/M4 train on this): `~/Documents/surrogate-mgems_runs/20hm_bands/`
 > from `~/Documents/20hm_carveme_models` (21 CarveMe GEMs). 4000 media/organism —
 > 1/5 of the D10 budget, laptop-sized; `SamplingConfig.n_media` still defaults to
