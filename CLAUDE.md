@@ -29,7 +29,8 @@
 > the pre-stated yardstick did not (p = 0.06). **Both universes make ATP from nothing (`NTP9`, `ACOAH`, more),
 > and the *M. smithii* networks depend on it: closed in
 > bacteria on 2026-12-20 (65 directions, `docs/research/atp-closures-proposal.tsv`), still open in archaea.**
-> Bacterial drafts, nulls and phenotype scores predate that fix until the log says they were re-run.
+> Bacterial drafts, nulls and phenotype scores are re-run on it; capability scores barely moved, growth rates fell.
+> **Goal (user, 2026-12-20): who could feed whom, not dynamics; shared fixes before per-genome edits.**
 > The universes are electron-balanced, with drafts, nulls and both phenotype blocks re-run. Targets: *Roseburia* butyrate in 2 of 30
 > networks, *M. smithii* methane in 0 of 30, *V. parvula* methanol in 7 of 30. **Score recall-at-threshold on observed secretions beside its
 > base-rate null, never an AUC: NJC19 is presence-only for these products** (73 pairs: 38% at P>=0.5

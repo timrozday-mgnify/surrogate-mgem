@@ -491,12 +491,45 @@ separate ferredoxin/flavodoxin pools with inconsistent energies, which is a repa
 step of `universe_mods.py`, reading the frozen list `compare/atp_closures_bacteria.tsv`. Rebuilt from the
 published universes, the bacterial file differs from the previous one by exactly the 65 closures and the
 archaeal file by nothing (`verify_atp.py`); no target carrier leaks. The ledger flag is corrected. Previous files:
-`universe_patched_pre_atp/`. **Every stored bacterial draft, null and phenotype score predates this** until re-run.
+`universe_patched_pre_atp/`. Bacterial drafts, nulls and phenotype scores were re-run the same day (next entry).
 
 **Usefulness:** every growth rate and yield built on these universes, ours or published, rests on free energy
 until this is applied.
 
 ---
+
+### 2026-12-20 — Bacterial re-run on the ATP-closed universe, and transporters on for uptake
+
+**Goal fixed by the user: who could feed whom, not abundance dynamics. Shared fixes come before per-genome edits.**
+
+**Re-run: 225 jobs, none failed, all checks pass** (`rebuild_bacteria.sh`, `rebuild_atp_check.py`). Archaeal rows are carried
+over, because that universe is unchanged. Enzyme activity does not use the universe, so it cannot move.
+
+| block | AUC before -> after | real - null A, after | real - null B, after |
+| --- | --- | --- | --- |
+| enzyme activity | 0.897 -> 0.897 | +0.315 [+0.18, +0.46] | +0.447 [+0.31, +0.58] |
+| carbon-source use | 0.752 -> 0.749 | +0.134 [-0.03, +0.29] | +0.280 [+0.14, +0.42] |
+| secretion | 0.609 -> 0.598 | +0.041 [-0.10, +0.19] | -0.028 [-0.18, +0.12] |
+
+All 20 drafts grow in each arm. Growth falls most in `ABCC02` 6.13 -> 0.50, `CP001820.1` 3.19 -> 0.43, `CP002109.1` 2.84 -> 0.45,
+`ABYJ02` 2.84 -> 0.42 and `DACTBY01` 2.22 -> 0.57 (current-evidence arm). Capability scores barely move: **the leak inflated rates, not who-can-do-what.**
+
+**Secretion transporters on, repeated:** mean `P` 0.903 vs null 0.854, p = 0.0003. The pre-stated yardstick, recall at
+P >= 0.25, still misses: 0.973 vs 0.939, p = 0.06. Same verdict as before the fix.
+
+**Uptake transporters on** (`carbon_transport.py`: only the probed compound's own transporters, switched on after sampling).
+No yardstick was written before this run, so it is exploratory. AUC 0.749 -> 0.784, change +0.029 [-0.081, +0.132] over whole genomes:
+**no detectable harm, no demonstrated gain.** Mean `P` rises for users 0.75 -> 0.91 and for non-users 0.44 -> 0.57, so
+it trades misses for false positives.
+
+**`BUTCT`: which proteins.** Eleven proteins in ten genomes carry the acetyl-CoA hydrolase/transferase family. Best hits among BiGG proteins
+(`phmmer`) split them: the five *Bacteroides*/*Parabacteroides*-type ones (about 498 aa) match `PPCSCT`, already scored 0.80-0.89, and
+`CP001820.1` matches `SUCOAACTr`. The *Roseburia* and *E. rectale* ones (447 and 446 aa) match short transferases annotated
+`OCOAT1` or `A4HBCT`, and carry `BUTCT` at only 0.21 and 0.18. BiGG's `BUTCT` genes are all the unrelated two-subunit type, which is why only
+*F. nucleatum* scores high (0.80). **So the family alone must not be mapped to `BUTCT`: it would credit the *Bacteroides*.**
+Separating butyryl-CoA from 4-hydroxybutyrate transferases needs characterised reference sequences, which are not held locally.
+
+**Usefulness:** capability calls survive the energy fix, so the cross-feeding use stands; growth rates from older drafts do not.
 
 ## Next session starts here — rewritten 2026-12-20, after step 1
 
@@ -504,9 +537,8 @@ until this is applied.
 evidence for a few specific reactions, mostly transporters and one terminal enzyme, plus one missing reaction
 for methane. See the last log entry.
 
-**1. Re-run on the fixed bacterial universe, then repair archaea.** The 65 bacterial closures are applied; drafts, nulls
-and phenotype blocks need re-running, with growth reported beside export. The archaeal universe still leaks: do not
-quote growth or yields from it. Repair its ferredoxin/flavodoxin pools first, then re-solve with `egc_fix.py`.
+**1. Repair archaea.** Bacteria are closed and re-run. The archaeal universe still leaks: do not quote growth or yields from
+it. Repair its ferredoxin/flavodoxin pools first, then re-solve with `egc_fix.py`.
 
 **2. Decide what a transporter's prior should mean.** A product transporter at p 0.15-0.35 in every genome
 says "unknown", but the sampler reads it as "probably absent". Options: pin the pure transporters of the
