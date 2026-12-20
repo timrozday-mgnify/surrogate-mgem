@@ -22,6 +22,76 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## How often reference GPR assignments disagree with Pfam: ~12–14% where the family is well defined — 2026-12-20
+
+Urease showed one wrong reference assignment. This measures the rate.
+`compare/gpr_pfam_audit.py`: for nine reactions whose Pfam families can be stated unambiguously,
+take every assigned reference protein that **has a sequence** (only 75 of the GPR's 650 models do),
+`hmmsearch --cut_ga` against that reaction's families, and report the share carrying at least one.
+
+| reaction | assigned | sequenced | carries the domain | share | models |
+| --- | --- | --- | --- | --- | --- |
+| `R_CAT` catalase | 26 | 26 | 26 | **1.00** | 16 |
+| `R_TRPAS2` tryptophanase | 7 | 7 | 7 | **1.00** | 5 |
+| `R_ARGDI` arginine deiminase | 1 | 1 | 1 | **1.00** | 1 |
+| `R_GLUDC` glutamate decarboxylase | 342 | 64 | 59 | **0.92** | 249 |
+| `R_BGLA` β-glucosidase | 1524 | 426 | 376 | **0.88** | 352 |
+| `R_LACZ` β-galactosidase | 2474 | 1113 | 959 | **0.86** | 370 |
+| **`R_UREA` urease** | 814 | 81 | 70 | **0.86** | 164 |
+| `R_ALKP` phosphatase | 842 | 494 | 242 | 0.49 | 277 |
+| `R_MALT` α-glucosidase | 1220 | 329 | 105 | 0.32 | 400 |
+
+**1. Where the family set is well defined — seven of the nine — agreement is 0.86–1.00, median
+0.88.** So roughly **12–14% of checkable assignments carry no domain the reaction needs**. Not a
+systemic collapse, and not negligible either.
+
+**2. The method independently finds the urease culprits.** All six subjects that carry the
+*Bacteroides* urease evidence (`B. faecis_MAJ27.57` and the rest) are among `R_UREA`'s **11
+non-hitters out of 81** — flagged blind, by a different route than the one that proved them wrong.
+That is the check that makes the rest of the table worth reading.
+
+**3. A low share means my family list is incomplete at least as readily as a wrong assignment, and
+catalase proves it.** `R_CAT` scored **0.58** on `PF00199` alone and **1.00** once `PF00141`
+(catalase-**peroxidase**, a peroxidase fold) and `PF05067` (Mn-catalase) were added — because the
+reaction itself carries EC 1.11.1.6 *and* 1.11.1.21, two unrelated enzyme classes. The same applies
+to the two stragglers: `R_ALKP` carries EC 3.1.3.1 **and** 3.1.3.2 (alkaline *and* acid
+phosphatase, plus a generic "3.1.3"), and `R_MALT` is α-glucosidase, GH13 *or* GH31. Widening those
+moved them 0.20 → 0.49 and 0.06 → 0.32 and they are still the two with the broadest EC scope, so
+**read their shares as lower bounds on agreement, not as error rates.** The pooled 72.6% is
+dominated by them and should not be quoted as the headline.
+
+**4. The panel is small on purpose, and that is the binding constraint.** Automatic reaction → Pfam
+mapping does not work: a name search returns `Glyco_hydro_42` for "β-galactosidase" when `R_LACZ`
+is GH2, and nothing at all for α-glucosidase or glutamate decarboxylase. Every family list here was
+curated by hand and each HMM validated against its accession by its own `NAME` line. Scaling this
+needs an EC → Pfam mapping, which InterPro does not expose directly.
+
+### The sequence-coherence screen, and why it cannot replace the above
+
+`compare/gpr_coherence.py` asks the question that needs no external truth and covers every
+reaction: are a reaction's assigned proteins homologous to **each other**? Over 8522 reactions with
+3–2000 sequenced assignments (pid ≥ 30, aln ≥ 100, from `refs_allvall.tsv`): **28.6% form one
+homology group**, 17.1% two, 54.3% three or more, median largest-group share 0.750. `R_UREA` gives
+81 proteins → **16 groups, largest 0.47** — the predicted signature.
+
+**It conflates wrong assignments with genuine multi-subunit complexes**, and urease is exactly that
+case: α, β and γ are three unrelated families, so several groups are *correct* there. Without a
+per-reaction expected-subunit count the screen cannot be turned into a rate, so it stays a
+**ranking** for picking audit targets, not a measurement. Its `largest_frac` is the usable column.
+
+**One input-coverage trap, the second in two analyses.** The first run scored 749 groups for
+urease's 814 proteins and 76.5% of reactions as having singletons — because I fed it all GPR sids
+when **only 75 of the 650 models have sequences in `refs.faa`**, so every protein from the other 575
+was a forced singleton. Restricting to sequenced proteins moved "coherent" 17.9% → 28.6% and
+urease's groups 749 → 16. Same lesson as [[group-by-the-key-that-is-unique]], one layer out: **check
+what fraction of your keys the lookup table actually covers before reading an aggregate.**
+
+**Usefulness:** a rate for the one FP class the model cannot be defended on — ~12–14% of checkable
+reference assignments lack the needed domain — plus a reusable audit (`gpr_pfam_audit.py`, add a
+reaction and its families) and a free screen for choosing what to audit next. The limit is that only
+2541 of this panel's ~9000 assignments are checkable at all, because the reference GPR spans 650
+models and the sequences cover 75.
+
 ## Urease resolved: the three *Bacteroides* have no urease gene at all — 2026-12-20
 
 The open question was whether the three *Bacteroides* carry urease **structural** subunits without
@@ -89,8 +159,9 @@ proteins in `refs.faa`**, so the index is sound and the hit→reaction join is *
 
 **What survives, and it is the useful part:** 80% of the panel's hit→reaction links, and **99.2% of
 those at ≥90% identity**, run through numerically-named genes, which cannot be audited by name —
-you have to check the protein. For urease that check fails. How often it fails in general is
-unmeasured and is the open question this leaves.
+you have to check the protein. For urease that check fails. **How often it fails in general is now
+measured: ~12–14% of checkable assignments on reactions with a well-defined family set** — see the
+section above.
 
 **Usefulness:** the urease FP is fully explained, and it is a reference-annotation error rather
 than anything about the prior — the one class the model cannot be defended on. The cost was a

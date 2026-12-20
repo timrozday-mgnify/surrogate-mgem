@@ -3108,3 +3108,51 @@ For urease that check fails. How often it fails in general is unmeasured.
   See [[group-by-the-key-that-is-unique]].
 - **Gap:** how often reference GPR assignments disagree with Pfam, across reactions rather than
   this one.
+
+### 2026-12-20 — The GPR-vs-Pfam disagreement rate: ~12–14% where the family is well defined
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "How often reference GPR
+assignments disagree with Pfam". The open question from the urease entry, answered.
+
+`gpr_pfam_audit.py` over nine reactions whose Pfam families can be stated unambiguously, using
+every assigned reference protein that has a sequence (only 75 of the GPR's 650 models do):
+
+| reaction | sequenced | carries the domain | share |
+| --- | --- | --- | --- |
+| `R_CAT` / `R_TRPAS2` / `R_ARGDI` | 26 / 7 / 1 | 26 / 7 / 1 | **1.00** |
+| `R_GLUDC` | 64 | 59 | **0.92** |
+| `R_BGLA` | 426 | 376 | **0.88** |
+| `R_LACZ` | 1113 | 959 | **0.86** |
+| **`R_UREA`** | 81 | 70 | **0.86** |
+| `R_ALKP` (EC 3.1.3.1 *and* 3.1.3.2) | 494 | 242 | 0.49 |
+| `R_MALT` (GH13 *or* GH31) | 329 | 105 | 0.32 |
+
+**Where the family set is well defined — seven of nine — agreement is 0.86–1.00, median 0.88**, so
+~12–14% of checkable assignments carry no domain the reaction needs. **The audit independently finds
+the six urease culprits** among `R_UREA`'s 11 non-hitters, blind, by a different route than the one
+that proved them wrong — which is what makes the rest of the table readable.
+
+**A low share means an incomplete family list at least as readily as a wrong assignment, and
+catalase proves it:** 0.58 on `PF00199` alone, **1.00** once catalase-peroxidase (`PF00141`, a
+peroxidase fold) and Mn-catalase were added, because the reaction carries EC 1.11.1.6 *and*
+1.11.1.21. The two stragglers have the broadest EC scope and their shares are lower bounds, so the
+pooled 72.6% should not be the headline.
+
+Secondary: `gpr_coherence.py` asks whether a reaction's assigned proteins are homologous to each
+other — 28.6% of 8522 reactions form one group, median largest-group share 0.750, urease 81 proteins
+→ 16 groups. It **conflates wrong assignments with genuine multi-subunit complexes** (urease α/β/γ
+are three families), so it stays a ranking for choosing audit targets, not a rate.
+
+**Usefulness:**
+- **A (construction):** a rate for the one FP class with no defence. ~12–14% of checkable reference
+  assignments lack the needed domain, and the specific offenders are identifiable.
+- **A:** `gpr_pfam_audit.py` takes a reaction plus its families and audits the assignments behind any
+  call; `gpr_coherence.py` ranks what to audit next, no network and no solves.
+- **Method:** the second input-coverage trap in two analyses — the coherence screen first read 749
+  groups for urease because only 75 of 650 models have sequences, so proteins from the other 575
+  were forced singletons. Check what share of your keys the lookup actually covers.
+- **Method:** automatic reaction → Pfam mapping does not work (a name search gives GH42 for
+  β-galactosidase when `R_LACZ` is GH2, and nothing for α-glucosidase). Hand-curate and validate
+  each HMM by its `NAME` line.
+- **Gap:** only 2541 of this panel's ~9000 assignments are checkable; scaling needs an EC → Pfam
+  map, which InterPro does not expose directly.
