@@ -965,3 +965,76 @@ and the drivers `rebuild_bacteria.sh` (225 jobs, ~45 min) / `rebuild_drafts.sh` 
 **Usefulness:** what the last two sessions did, three remaining next steps with their yardsticks, twelve excluded directions, and
 the run-directory state a fresh session needs — the drafts and every quoted table now on the promoted prior, with only
 `carbon_arms/` and the non-`dif_` `route_gap/` outputs behind it.
+
+### 2026-12-20 — The remaining misses were formate, ethanol and H2, and they were an omitted transport class
+
+**Motivation.** Asked whether the predictions now match the known phenotypes. Measured rather than
+guessed, and the answer split: butyrate and propionate — where all the effort went — are solved, and
+the misses have moved to three products nobody had looked at.
+
+Per-product `P` on NJC19 observed secretions, live prior: butyrate n=5 min **0.77** median 0.93, none
+below 0.5, *including the three observed producers that lack the CoA-transferase entirely*;
+propionate n=9 min 0.80 median 0.97; acetate and L-lactate 1.00; succinate min 0.50. Against that,
+**formate 7 of 8 below 0.5 (0.13-0.37), ethanol 6 of 7 (0.27-0.47), H2 8 of 10 (0.10-0.47)**, and
+formate and ethanol *anti*-discriminating (observed-vs-unlisted margin -0.02 and -0.06).
+
+**Correction to this file's own headline.** Overall recall at `P>=0.5` is **0.712 against a null of
+0.693, p = 0.303** (at 0.25: 0.877 vs 0.829, p = 0.063). The recorded "1.000 vs 0.781, p = 0.0025"
+is the **but+ppa subset only**; it reads here as though it were overall.
+
+**The cause, already recorded as a decision and never applied.** `route_gap/` covers only
+`EX_but_e`, `EX_ch4_e` and `EX_ppa_e`, so these three never had the D4 diagnosis. Going at the
+transport priors and the universe directly instead: ethanol's and H2's three membrane steps are all
+fully reversible, so there is no directionality problem, but `diffusion_evidence.py`'s `PORIN` list
+credits `ACtex/BUTtex/PPAtex/L_LACtex/D_LACtex/SUCCtex/FORtex` and **omits `ETOHtex` and `H2tex`** —
+so the periplasmic step is credited (0.765 / 0.767) while the outer-membrane step sits at 0.32 / 0.33
+and the single-step bypass at 0.07. `hmm-targets-20hm.md` already recorded "pin open: it diffuses"
+for exactly those six reactions and it was applied **only to the two archaea**; the 20 bacteria never
+got it. Formate is a third case: `FORtex` *is* credited, and its export then needs `FORtppi`
+(`for_c --> for_p`, irreversible outward), which has no credit, or `FORt`, which the `CHARGED` rule
+actively suppresses to <= 0.02.
+
+**The arm** (`gas_evidence.py`, `run_gas.sh`, 22/22 genomes, 0 failures, 30 samples) credits those
+seven reactions at `P_DIFF`, with the yardstick written first in `log/gas_arm_yardstick.txt`.
+
+| | listed med `P` | | | overall recall `P>=0.5` | `P>=0.25` |
+| --- | --- | --- | --- | --- | --- |
+| | for | etoh | h2 | recall / null / p | recall / null / p |
+| live prior | 0.23 | 0.33 | 0.28 | 0.712 / 0.693 / **0.303** | 0.877 / 0.829 / 0.063 |
+| **gas arm** | **1.00** | **1.00** | **0.53** | **0.918 / 0.856 / 0.009** | **0.986 / 0.931 / 0.006** |
+
+1. **The decisive pre-stated test passes at both thresholds**, where the live prior failed it. This
+   is the first time overall recall has beaten its genome-permutation null.
+2. **Prediction 2 was wrong, and the mechanism is the butyrate precedent.** The yardstick said a
+   genome-invariant credit goes into both nulls and so cannot manufacture skill, predicting ethanol
+   and H2 would join the saturated class. Formate did (1.00 vs 1.00). **Ethanol and H2 gained
+   discrimination instead** — margin -0.20 -> **+0.13** and +0.15 -> **+0.23** — because raising the
+   transport ceiling for everyone *unmasks* the production-route signal that the transport bottleneck
+   was hiding, exactly as the weak-acid credit let `BUTCT` discriminate. **A genome-invariant credit
+   cannot create skill of its own and can reveal skill already present downstream.**
+3. **Prediction 4 named the wrong statistic.** Butyrate's *median over the 5 observed producers* fell
+   0.93 -> 0.83 and read as a leak; its **mean over 22 genomes is +0.001** with max single-genome
+   0.13 (~4 of 30 draws), and acetate is **exactly 0.000 on all 22**. Sampler noise, not coupling.
+   Read the statistic that has the n.
+4. **Against it, honestly:** at `P>=0.1` the p-value moves **0.007 -> 0.099**, both arms reaching
+   recall 1.000 against a null of 0.977 — the test saturates. And the rate on unlisted products rises
+   0.663 -> 0.775; the recall gain (+0.206) is the larger, which is why the null is cleared, but
+   unlisted is not a measured negative.
+5. **Not done: the arm is not promoted.** `prior22_nullA_gas`/`nullB_gas` are generated but blocks a,
+   b, c and d are not re-scored on them, and the 22 drafts are not regenerated. Promotion is the
+   126-job re-score plus the 66-job draft rebuild, and it refreshes every number in this file.
+
+**A process failure worth recording.** `diffusion_evidence.py` **writes back to its input** (it is
+called at the end of `prior22.py`), and I ran a copy of it expecting an output argument, overwriting
+the live `prior22.tsv.gz`. Restored exactly from `prior22_pre_diffusion.tsv.gz` plus a clean re-run,
+and verified: the restore differs from the contaminated file on precisely the 7 reactions added, the
+acid reactions read 0.990 (100% >= 0.9), the gas reactions 0.423 matching pre-diffusion, and `BUTCT`
+keeps its discriminating pattern. `gas_evidence.py` now asserts its output path differs from its
+input. **A script called at the end of a build step edits in place; a script run as an arm must not.**
+
+**Usefulness.** Three of nine products went from unusable to credited, and overall secretion recall
+beats its null for the first time, which is the block's headline statistic. For GCMM construction the
+concrete gain is that formate, ethanol and H2 — the three commonest fermentation by-products after
+acetate — can now be asked "who can dispose of this", which is half of a cross-feeding question. The
+transferable half is that a credit applied to one clade and recorded as done had never been applied
+to the other twenty genomes: a recorded decision is not a shipped one.
