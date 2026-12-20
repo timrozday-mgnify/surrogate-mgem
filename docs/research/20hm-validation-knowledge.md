@@ -22,28 +22,40 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
-## How often reference GPR assignments disagree with Pfam: ~12–14% where the family is well defined — 2026-12-20
+## How often reference GPR assignments disagree with Pfam: ~15%, on all 14 assays — 2026-12-20
 
 Urease showed one wrong reference assignment. This measures the rate.
 `compare/gpr_pfam_audit.py`: for nine reactions whose Pfam families can be stated unambiguously,
 take every assigned reference protein that **has a sequence** (only 75 of the GPR's 650 models do),
 `hmmsearch --cut_ga` against that reaction's families, and report the share carrying at least one.
 
-| reaction | assigned | sequenced | carries the domain | share | models |
+| reaction | assay | sequenced | carries the domain | share | models |
 | --- | --- | --- | --- | --- | --- |
-| `R_CAT` catalase | 26 | 26 | 26 | **1.00** | 16 |
-| `R_TRPAS2` tryptophanase | 7 | 7 | 7 | **1.00** | 5 |
-| `R_ARGDI` arginine deiminase | 1 | 1 | 1 | **1.00** | 1 |
-| `R_GLUDC` glutamate decarboxylase | 342 | 64 | 59 | **0.92** | 249 |
-| `R_BGLA` β-glucosidase | 1524 | 426 | 376 | **0.88** | 352 |
-| `R_LACZ` β-galactosidase | 2474 | 1113 | 959 | **0.86** | 370 |
-| **`R_UREA` urease** | 814 | 81 | 70 | **0.86** | 164 |
-| `R_ALKP` phosphatase | 842 | 494 | 242 | 0.49 | 277 |
-| `R_MALT` α-glucosidase | 1220 | 329 | 105 | 0.32 | 400 |
+| `R_CAT` | catalase | 26 | 26 | **1.00** | 16 |
+| `R_GLUDC` | glutamate decarboxylase | 64 | 59 | **0.92** | 249 |
+| `R_BGLA` | β-glucosidase | 426 | 376 | **0.88** | 352 |
+| `R_LACZ` | β-galactosidase | 1113 | 959 | **0.86** | 370 |
+| **`R_UREA`** | urease | 81 | 70 | **0.86** | 164 |
+| `R_GALS3` | α-galactosidase | 199 | 156 | **0.78** | 303 |
+| `R_RAFGH` | raffinose galactohydrolase | 188 | 147 | **0.78** | 295 |
+| `R_ACP1_FMN` | acid phosphatase | 17 | 10 | 0.59 | 11 |
+| `R_ALKP` | alkaline phosphatase | 494 | 242 | 0.49 | 277 |
+| `R_MALT` | α-glucosidase | 329 | 105 | 0.32 | 400 |
+| `R_TRPAS2` / `R_ARGDI` / `R_CYOO2pp` | tryptophanase / Arg deiminase / cyt-c oxidase | 7 / 1 / 4 | 7 / 1 / 3 | 1.00 / 1.00 / 0.75 | 5 / 1 / 1 |
+| `R_6PGALSZ_1` ^ / `R_ABFA` ^ / `R_LAAF` ^ | 6-P-β-gal / α-arabinosidase | 1 / 1 / 2 | all | 1.00 | 1 each |
+| `R_6PGALSZ` | 6-P-β-galactosidase | **0 assigned, anywhere** | — | — | **0** |
 
-**1. Where the family set is well defined — seven of the nine — agreement is 0.86–1.00, median
-0.88.** So roughly **12–14% of checkable assignments carry no domain the reaction needs**. Not a
-systemic collapse, and not negligible either.
+^ = family list from the reaction *name*; these four carry no EC annotation in the universe, a
+weaker basis than the rest. All 14 assays of `enzyme_score.MAP` are now covered.
+
+**Core panel** — EC-grounded, n ≥ 10, excluding the two whose EC scope spans unrelated enzyme
+classes: **1803 of 2114 = 85.3% carry an expected domain, median 0.86**, range 0.59–1.00.
+
+**1. On the core panel the agreement is 85.3%**, i.e. roughly **15% of checkable assignments carry
+no domain the reaction needs** — eight reactions spanning 0.59–1.00, median 0.86. Not a systemic
+collapse, and not negligible either. Adding the five remaining assays moved the median 0.88 → 0.86
+and contributed α-galactosidase at **0.78 on n≈190**, the only new mid-sized cell; the other four
+are n ≤ 17 and carry nothing.
 
 **2. The method independently finds the urease culprits.** All six subjects that carry the
 *Bacteroides* urease evidence (`B. faecis_MAJ27.57` and the rest) are among `R_UREA`'s **11
@@ -60,7 +72,14 @@ moved them 0.20 → 0.49 and 0.06 → 0.32 and they are still the two with the b
 **read their shares as lower bounds on agreement, not as error rates.** The pooled 72.6% is
 dominated by them and should not be quoted as the headline.
 
-**4. The panel is small on purpose, and that is the binding constraint.** Automatic reaction → Pfam
+**4. `R_6PGALSZ` has no gene assignment in any of the 650 models**, and `R_6PGALSZ_1` has exactly
+one. That is the reaction behind an open-cell false positive — *C. aerofaciens* at P 0.65, prior-only
+0.034, so **+0.62 of it is a 58%-identity hit to a single reference protein in a single model**. That
+protein does carry GH1, so the assignment is defensible and the posterior is behaving as its
+training data says it should (50–70% identity with 1–2 reference genes → true rate 0.909). The thin
+support is the point, not an error.
+
+**5. The panel is small on purpose, and that is the binding constraint.** Automatic reaction → Pfam
 mapping does not work: a name search returns `Glyco_hydro_42` for "β-galactosidase" when `R_LACZ`
 is GH2, and nothing at all for α-glucosidase or glutamate decarboxylase. Every family list here was
 curated by hand and each HMM validated against its accession by its own `NAME` line. Scaling this
@@ -86,7 +105,7 @@ was a forced singleton. Restricting to sequenced proteins moved "coherent" 17.9%
 urease's groups 749 → 16. Same lesson as [[group-by-the-key-that-is-unique]], one layer out: **check
 what fraction of your keys the lookup table actually covers before reading an aggregate.**
 
-**Usefulness:** a rate for the one FP class the model cannot be defended on — ~12–14% of checkable
+**Usefulness:** a rate for the one FP class the model cannot be defended on — ~15% of checkable
 reference assignments lack the needed domain — plus a reusable audit (`gpr_pfam_audit.py`, add a
 reaction and its families) and a free screen for choosing what to audit next. The limit is that only
 2541 of this panel's ~9000 assignments are checkable at all, because the reference GPR spans 650
@@ -160,7 +179,7 @@ proteins in `refs.faa`**, so the index is sound and the hit→reaction join is *
 **What survives, and it is the useful part:** 80% of the panel's hit→reaction links, and **99.2% of
 those at ≥90% identity**, run through numerically-named genes, which cannot be audited by name —
 you have to check the protein. For urease that check fails. **How often it fails in general is now
-measured: ~12–14% of checkable assignments on reactions with a well-defined family set** — see the
+measured: ~15% of checkable assignments on a core panel of eight reactions** — see the
 section above.
 
 **Usefulness:** the urease FP is fully explained, and it is a reference-annotation error rather

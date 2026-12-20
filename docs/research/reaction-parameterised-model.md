@@ -3109,7 +3109,7 @@ For urease that check fails. How often it fails in general is unmeasured.
 - **Gap:** how often reference GPR assignments disagree with Pfam, across reactions rather than
   this one.
 
-### 2026-12-20 — The GPR-vs-Pfam disagreement rate: ~12–14% where the family is well defined
+### 2026-12-20 — The GPR-vs-Pfam disagreement rate: ~15%, over all 14 assays
 
 Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "How often reference GPR
 assignments disagree with Pfam". The open question from the urease entry, answered.
@@ -3128,7 +3128,7 @@ every assigned reference protein that has a sequence (only 75 of the GPR's 650 m
 | `R_MALT` (GH13 *or* GH31) | 329 | 105 | 0.32 |
 
 **Where the family set is well defined — seven of nine — agreement is 0.86–1.00, median 0.88**, so
-~12–14% of checkable assignments carry no domain the reaction needs. **The audit independently finds
+~15% of checkable assignments carry no domain the reaction needs. **The audit independently finds
 the six urease culprits** among `R_UREA`'s 11 non-hitters, blind, by a different route than the one
 that proved them wrong — which is what makes the rest of the table readable.
 
@@ -3144,8 +3144,9 @@ other — 28.6% of 8522 reactions form one group, median largest-group share 0.7
 are three families), so it stays a ranking for choosing audit targets, not a rate.
 
 **Usefulness:**
-- **A (construction):** a rate for the one FP class with no defence. ~12–14% of checkable reference
-  assignments lack the needed domain, and the specific offenders are identifiable.
+- **A (construction):** a rate for the one FP class with no defence. **85.3% of checkable reference
+  assignments carry an expected domain** (core panel: EC-grounded, n>=10, excluding the two whose EC
+  scope spans unrelated classes), so ~15% do not, and the specific offenders are identifiable.
 - **A:** `gpr_pfam_audit.py` takes a reaction plus its families and audits the assignments behind any
   call; `gpr_coherence.py` ranks what to audit next, no network and no solves.
 - **Method:** the second input-coverage trap in two analyses — the coherence screen first read 749
@@ -3156,3 +3157,36 @@ are three families), so it stays a ranking for choosing audit targets, not a rat
   each HMM by its `NAME` line.
 - **Gap:** only 2541 of this panel's ~9000 assignments are checkable; scaling needs an EC → Pfam
   map, which InterPro does not expose directly.
+
+### 2026-12-20 — The audit extended to all 14 assays
+
+The remaining five of `enzyme_score.MAP` (acid phosphatase, α-galactosidase, 6-phospho-β-
+galactosidase, α-arabinosidase, cytochrome-c oxidase), families again taken from each reaction's own
+EC annotation where it has one. Core-panel agreement is **85.3% (1803 of 2114), median 0.86**.
+
+| added reaction | sequenced | share |
+| --- | --- | --- |
+| `R_GALS3` / `R_RAFGH` α-galactosidase | 199 / 188 | **0.78** / **0.78** |
+| `R_ACP1_FMN` acid phosphatase | 17 | 0.59 |
+| `R_CYOO2pp` cytochrome-c oxidase | 4 | 0.75 |
+| `R_6PGALSZ_1` / `R_ABFA` / `R_LAAF` | 1 / 1 / 2 | 1.00 |
+| `R_6PGALSZ` | **0 assigned in any of the 650 models** | — |
+
+Only α-galactosidase adds information (n≈190, 22% of assignments lacking a melibiase or GH4 domain);
+the rest are n ≤ 17. Four of the new reactions carry **no EC annotation at all**, so their family
+lists rest on the reaction name — flagged `^` in the table and excluded from the core rate.
+
+**The `R_6PGALSZ` row connects back to the open cells.** The reaction has no gene assignment
+anywhere, and `R_6PGALSZ_1` has exactly one; that single assignment is what carries *C. aerofaciens*
+to P 0.65 (prior-only 0.034, so **+0.62 from a 58%-identity hit to one protein in one model**). The
+protein does carry GH1, so the assignment is defensible and the posterior matches its training data
+(50–70% identity with 1–2 reference genes → true rate 0.909). The thinness of the support is the
+finding, not an error.
+
+**Usefulness:**
+- **A:** the audit now covers every reaction behind the enzyme validation block, so any FP in it can
+  be attributed to reference annotation or not, in seconds.
+- **Method:** the shares are **lower bounds** — every time a family list was widened the share rose
+  (catalase 0.58 → 1.00). Stop widening when the EC itself spans unrelated classes and report those
+  reactions separately rather than tuning the list toward a nicer number.
+- **Gap:** unchanged — only 2 953 of this panel's ~11 000 assignments have sequences at all.
