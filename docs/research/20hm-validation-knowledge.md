@@ -22,6 +22,76 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## State of play: the predictions capture capability, not phenotype — 2026-12-20
+
+Pulling every validation on this panel into one answer to "do the predictions capture well-established
+metabolic behaviour of the 20HM organisms". **They capture what enzymes a genome carries well, and
+what the organism does poorly**, and the two are separated by about 0.3 AUC on the same posterior.
+
+| what is being asked | instrument | n | result | beats a shuffled annotation? |
+| --- | --- | --- | --- | --- |
+| is this reaction in the GEM | reaction presence | — | **AUC 0.90** | — |
+| does this organism have this enzyme activity | block `c`, BacDive | 111 cells | **AUC 0.897** | **yes, +0.32 / +0.45** |
+| can it use this carbon source | blocks `b`+`d` | 173 cells | AUC 0.755 | beats chance, **not the prior** |
+| does it secrete this metabolite | block `a`, NJC19 | 475 cells | **AUC 0.587** | **neither null** |
+| does it export this fermentation product | VFA posterior | 18 genomes | **AUC 0.586** | — |
+
+**1. At the capability level the predictions are good, and the annotation is doing the work.**
+Enzyme activity reaches 0.897 and beats the CarveMe draft it came from on every metric (accuracy
+0.791 vs 0.687, sensitivity 0.825 vs 0.596). The shuffled-annotation null confirms it is not the
+prevalence prior: permuting the evidence within genome costs 0.316 AUC and permuting the row costs
+0.447, both with CIs clear of zero. This is the one block where the sequence evidence is
+demonstrably load-bearing.
+
+**2. At the phenotype level they are close to uninformative, and this is the honest headline.**
+Secretion scores 0.587 and beats *neither* null — its chance-level permutation landed *above* its
+real value. Fermentation-product export is 0.586 n-weighted with **not one of nine metabolites
+reaching significance** (all p ≥ 0.11) and two inverted: ethanol 0.27, L-lactate 0.42. A posterior
+over reaction presence composed through an FBA loses most of what it knew.
+
+**3. The canonical behaviours that failed are the ones a gut microbiologist would check first, and
+none was caught by any internal metric.**
+
+| organism | established behaviour | prediction |
+| --- | --- | --- |
+| *Roseburia intestinalis* | **canonical butyrate producer** | exports butyrate in **3% of networks** |
+| *M. smithii* | hydrogenotrophic methanogen | reconstructed as an obligate **methylotroph** |
+| *V. parvula* | lactate-utilising propionate producer | predicted to secrete **methanol** |
+| 13 panel organisms | **no urease** | mean P(urease) **0.63** |
+
+The butyrate column as a whole: observed producers average P 0.12 against non-producers' 0.09. Held-
+out fit, calibration and LP residuals are all blind to this — every case was found by reading
+organism physiology. **Validation has to come from outside the model.**
+
+**4. Part of the failure is not predictable at all, because the universe cannot express it.** Four
+assayed activities — α-fucosidase, N-acetyl-β-glucosaminidase, generic β-glucuronidase,
+β-mannosidase — have **no representing reaction**, and curated AGORA2 misses exactly the same ones.
+Those are mucin and glucuronide foraging, i.e. *Bacteroides* fucose scavenging and GUS-mediated
+deconjugation: one coherent capability class, not six scattered misses. Add to that **nine bile-acid
+exchanges absent entirely** (567 panel rows), covering deconjugation and 7α-dehydroxylation. So the
+most distinctive chemistry of the gut community is partly outside what any model over this universe
+can say.
+
+**5. And part of it is the reference annotation rather than the prediction.** ~15% of checkable
+reference GPR assignments carry no domain their reaction needs, and urease is the worked case: the
+three *Bacteroides* called positive have **no urease gene at all**, their 93–98% identity hits
+landing on ~295 aa proteins with zero hits to any of nine urease families. A false positive
+inherited from the reference is not a modelling error, and it is not fixable by better inference.
+
+### What this means for the GCMM aim
+
+- **Usable now:** screening and ranking which organisms carry which enzymatic capability. 0.897 with
+  a validated annotation contribution is a real result, and it is the input a community model needs
+  for *who can do what*.
+- **Not usable now:** predicting what a member secretes, which is exactly what community
+  cross-feeding is built from. 0.586–0.587 with no significant metabolite means interaction
+  structure predicted this way is not supported by this validation.
+- **The gap is the composition, not the annotation** — presence 0.90 → uptake 0.755 → secretion
+  0.587 on one posterior. That locates the work in the FBA/bounds layer rather than in more
+  sequence evidence, which is consistent with the bounds review being what moved *Roseburia*.
+- **Two structural debts** bound what any of it can reach: the mucin/glucuronide capability class and
+  the bile acids. Both are content, not method.
+
 ## Can the missing carbon sources be added? Three were never missing — 2026-12-20
 
 Applying the audit's lesson — resolve by identity, not by a string rule — to the exchange side.
