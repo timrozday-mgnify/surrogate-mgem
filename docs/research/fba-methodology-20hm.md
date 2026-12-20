@@ -318,7 +318,12 @@ the previous files beyond the fix: bacteria 11 ferredoxin repairs and 52 directi
 directions closed. Re-applying it changes nothing. The previous files are in
 `compare/universe_patched_pre_electron/`.
 
-**Not re-run yet:** the carbon-source scores and any stored yield or growth number that came from the
-old files. The export posterior was compared with and without the fix (previous entry).
+**Carbon-source use does not depend on it** (`compare/carbon_arms.py`, same prior, seed and probes, only
+the universe files differing): 3 of 173 cells change, by at most 0.07, and pooled AUC goes 0.782 → 0.783
+(genome bootstrap on the change [-0.002, +0.003]). `carbon_score.tsv` and `vfa_posterior.tsv` now hold
+the electron-balanced versions; the earlier ones are beside them as `*_pre_electron.tsv`.
+
+**Not re-run:** any other stored yield or growth number that came from the old files, the GEMs in
+`prob_*/`, and the shuffled-annotation nulls, which still use the old files.
 
 **Usefulness:** every later run on these files is electron-balanced by default.
