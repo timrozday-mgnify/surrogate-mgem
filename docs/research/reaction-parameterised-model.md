@@ -3222,3 +3222,39 @@ out of the core rate.
   for a saturation curve, and the only reason I noticed was the monotonicity invariant.
 - **Method:** InterPro has no HMM for 74 of 304 class accessions, and a silently skipped family
   deflates a share; missing files are now counted and reported rather than passed to `hmmsearch`.
+
+### 2026-12-20 — The "missing carbon sources": three were never missing, and bile acids are the real gap
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "Can the missing carbon
+sources be added?". The audit's lesson — resolve by identity, not by a string rule — applied to the
+exchange side. `agora_to_bigg()` implemented one rule (`_D` → `__D`), so any id AGORA2 spells
+differently from BiGG became "no representing reaction". `resolve_ex.py` replaces it with id
+variants → BiGG-name match against this universe → BiGG-only, adjudicated by `bigg_universe.xml`.
+
+**Three of the five are representable now, with complete routes, no universe edit:** `tagat_D` →
+`EX_tag__D_e` (exact synonym; tagatose-6-P → glycolysis), `strch1` → `EX_starch_e` (`AAMYL_1` →
+dextrin → `MLTG6` → glucose), `glygn2` → `EX_glygn4_e` (`O16G1e` → glucose). Only inulin and
+pullulan are genuine gaps. **"Five of the 30 carbon sources have no representing reaction" is
+retracted.**
+
+Roster-wide over 5962 exchange rows / 125 exchanges: 86 scoreable (4328 rows), **19 in BiGG but
+absent here (941 rows)**, 20 absent from both (693 rows).
+
+**Bile acids are the biggest addressable gap — 9 exchanges, 567 rows**, all already in
+`bigg_universe.xml`: cholate, chenodeoxycholate, deoxycholate, lithocholate and the tauro/glyco
+conjugates. Deconjugation and 7α-dehydroxylation are the canonical gut transformations. The other
+notable absentees are adenosylcobalamin, pectin, dimethylamine, valerate; the absent-from-both set
+is dietary polysaccharides (inulin, xylan, mannan, arabinogalactan, galactan, arabinan) plus mucin
+`core2`.
+
+**Usefulness:**
+- **A (construction):** a ranked, evidence-backed list of what to add to the universe, bile acids
+  first, each checked against a reference namespace rather than guessed.
+- **A:** three carbon-source columns become scoreable by mapping, not curation (14 cells, 3
+  observed-positive — correct but too few to move the carbon AUC).
+- **Gap/cost:** the reaction is the cheap half. A reaction with no GPR cannot be *predicted* from a
+  genome, so each addition needs a family basis (GH32 inulinase, GH10/11 xylanase, GH26 mannanase,
+  BSH) — the same instrument as the Pfam audit, at the same ~15% reliability.
+- **Method:** "absent from both" is a lower bound for the same reason the Pfam shares were — the
+  resolver can only name a molecule whose id BiGG recognises, so a novel id and a differently-spelt
+  one are indistinguishable. Tagatose was caught only because BiGG knew `tag__D`.

@@ -22,6 +22,70 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## Can the missing carbon sources be added? Three were never missing — 2026-12-20
+
+Applying the audit's lesson — resolve by identity, not by a string rule — to the exchange side.
+`carbon_score.agora_to_bigg()` implements exactly one rule, `_D` → `__D`, so any identifier AGORA2
+spells differently from BiGG silently became "no representing reaction". `compare/resolve_ex.py`
+replaces it with three passes (id variants, then the molecule's BiGG name matched against this
+universe's species names, then BiGG-only), adjudicated by the local `bigg_universe.xml`.
+
+**Of the five carbon sources reported as having no representing reaction, three are representable
+now, with complete catabolic routes, and need no universe edit at all:**
+
+| AGORA2 id | this universe has | route to central metabolism |
+| --- | --- | --- |
+| `tagat_D` | **`EX_tag__D_e`** | tagatose-6-P → tagatose-1,6-bisP → glycolysis |
+| `strch1` | **`EX_starch_e`** | `AAMYL_1` → dextrin → `DEXTRINt2` → `MLTG6` → glucose |
+| `glygn2` | **`EX_glygn4_e`/`glygn5_e`** | `O16G1e`: glycogen + H2O → glucose + glygn5 |
+
+Tagatose is an exact synonym and a pure harness bug. Starch and glycogen are the same polymers under
+different structure indices — `strch1` is "Starch, structure 1", the universe carries generic
+`starch` and `strch2` — so mapping across is a modelling judgement rather than an identity, but the
+*phenotype* "grows on starch" is expressible and was scored as unexpressible. **Only inulin and
+pullulan are genuine gaps.** The claim "five of the 30 carbon sources have no representing reaction"
+is **retracted**.
+
+### What is actually missing, roster-wide
+
+Over all 5962 exchange-bearing panel rows (blocks a, b, d), 125 distinct exchanges:
+
+| resolution | exchanges | rows | what it means |
+| --- | --- | --- | --- |
+| exact / id variant | 86 | 4328 | scoreable |
+| **in BiGG, absent here** | **19** | **941** | **addable mechanically** |
+| absent from both | 20 | 693 | needs de novo curation |
+
+**1. Bile acids are the biggest addressable gap, and they dominate it: 9 of those 19 exchanges and
+567 rows** — cholate, chenodeoxycholate, deoxycholate, lithocholate, and the tauro- and
+glyco-conjugates. Deconjugation (bile salt hydrolase) and 7α-dehydroxylation are *the* canonical
+gut-microbial transformations, and every one of these metabolites is in `bigg_universe.xml` already.
+The rest of the 19 are adenosylcobalamin (79), pectin (80), dimethylamine (47) and valerate (36).
+
+**2. The 20 absent from both are mostly dietary polysaccharides** — inulin, xylan, mannan,
+arabinogalactan, galactan, arabinan, kestopentaose, xylo-oligosaccharide — plus mucin `core2` and
+chondroitin degradation products. Each needs a metabolite, an exchange and one hydrolase, and the
+downstream monomer already exists here (fructose, xylose, mannose, galactose), so each is ~3
+reactions.
+
+**3. The reaction is the cheap half. GPR evidence is the expensive half.** A reaction with no gene
+association cannot be predicted from a genome by CarveMe or by this posterior — adding
+`EX_inulin_e` plus an inulinase would let the *model* grow on inulin and would not let the
+*predictor* decide which genome does. Each addition needs a family basis (GH32 inulinase, GH10/GH11
+xylanase, GH26 mannanase, BSH for bile salts), which is the same instrument as the Pfam audit and
+the same ~15% reliability.
+
+**4. "Absent from both" is a lower bound, for the reason the Pfam shares were.** The resolver can
+only name a molecule whose id BiGG recognises; for an id BiGG does not know, there is no name to
+match, so it cannot tell "genuinely novel" from "spelled differently here too". Tagatose was caught
+only because BiGG knew `tag__D`. Entries like `isobut`, `isoval`, `ethrtl`, `psics_D` and `12ethd`
+are small molecules that plausibly sit here under other identifiers and were not checked.
+
+**Usefulness:** three carbon-source columns become scoreable with a mapping change rather than a
+universe edit (14 panel cells, 3 observed-positive — correct, but too few to move the carbon AUC);
+a ranked, evidence-backed list of what to add, with bile acids at the top at 567 rows; and
+`exchange_resolution.tsv`, a reusable AGORA2 → universe resolution table.
+
 ## Widening the two stragglers: `R_MALT` was my error, `R_ALKP` is an ill-posed question — 2026-12-20
 
 I argued the audit's two low reactions (`R_ALKP` 0.49, `R_MALT` 0.32) were incomplete family lists
@@ -1209,7 +1273,10 @@ comparison will drift:
   invisible in the AUC table.
 - **Check what the universe can express before scoring a miss.** Four of the 21 enzyme assays
   and five of the 30 carbon sources have no representing reaction, so a false negative there is
-  a universe gap and not a prediction error. Curated AGORA2 misses the same ones.
+  a universe gap and not a prediction error. Curated AGORA2 misses the same ones. **Partly
+  retracted 2026-12-20: three of those five carbon sources ARE representable (starch, glycogen,
+  D-tagatose, all with complete catabolic routes) and were lost to a one-rule identifier
+  translation. Check with a resolver, not a regex, before calling a gap.**
 - **Read a column's direction before choosing a probe.** Block `b` was recorded here as an
   exchange task and is a sugar-uptake task; one look at its `direction` column settles it.
 - **Do not conclude from a metabolite whose P is high in both classes.** Glucose 0.81/0.88,
