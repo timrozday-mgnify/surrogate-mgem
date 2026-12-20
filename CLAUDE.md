@@ -26,12 +26,13 @@
 > the sampler.** Butyrate-failing networks lack mostly 1-2 reactions (`BUTCT`, transporters); methane lacks
 > a median of 5-6, nearly always `CH4t` and `F4NH`. The chain already mixes, and correlated sampling would not help: do not build
 > a route move. With product transporters on, mean `P` beats its null (0.904 vs 0.855, p = 0.0003), though
-> the pre-stated yardstick did not (p = 0.06). **Both universes make ATP from nothing (`NTP9`, `ACOAH`, more),
-> and the *M. smithii* networks depend on it: closed in
-> bacteria on 2026-12-20 (65 directions, `docs/research/atp-closures-proposal.tsv`), still open in archaea.**
-> Bacterial drafts, nulls and phenotype scores are re-run on it; capability scores barely moved, growth rates fell.
-> **Goal (user, 2026-12-20): who could feed whom, not dynamics; shared fixes before per-genome edits.**
-> The universes are electron-balanced, with drafts, nulls and both phenotype blocks re-run. Targets: *Roseburia* butyrate in 2 of 30
+> the pre-stated yardstick did not (p = 0.06). **Both universes are now leak-free** (bacteria 65 directions, archaea 57 with the
+> CO2-fixing ferredoxin directions protected, 2026-12-20), `MVHHDR` added for cytochrome-free methanogenesis, and
+> methanogenesis given marker-family evidence: **methane goes from 0 to 77-82 of 90 sampled networks**. Capability
+> scores survived the energy fix; growth rates did not, so older drafts' rates are void. **Most remaining annotation
+> gaps are a mapping gap, not a missing family** — the route is EC -> Pfam, so transport reactions get none
+> (`docs/research/hmm-targets-20hm.md`).
+> > The universes are electron-balanced, with drafts, nulls and both phenotype blocks re-run. Targets: *Roseburia* butyrate in 2 of 30
 > networks, *M. smithii* methane in 0 of 30, *V. parvula* methanol in 7 of 30. **Score recall-at-threshold on observed secretions beside its
 > base-rate null, never an AUC: NJC19 is presence-only for these products** (73 pairs: 38% at P>=0.5
 > against a null of 37%, 64% at P>=0.25 against 63%, so the baseline shows no genome-specific skill). The validation record behind all

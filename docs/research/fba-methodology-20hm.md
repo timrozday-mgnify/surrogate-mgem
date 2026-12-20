@@ -531,14 +531,68 @@ Separating butyryl-CoA from 4-hydroxybutyrate transferases needs characterised r
 
 **Usefulness:** capability calls survive the energy fix, so the cross-feeding use stands; growth rates from older drafts do not.
 
+### 2026-12-20 — Archaea closed, methanogenesis given evidence, and most "missing HMMs" are a mapping gap
+
+**Archaeal ATP leak closed (57 directions), and the ferredoxin repair was not needed.** The earlier blocker was that the
+closure solver took away the CO2-fixing direction of `OORr`, `IOR`, `IOR2`, `IOR3`, `VOR` and `POR3`, which methanogens
+use. Protecting exactly those six (`egc_fix_v4.py`, `CO2FIX`) solves at **57 closures** against the rejected
+77, and every carrier reads 0 afterwards. **`MVHHDR` added**: cytochrome-free methanogens reduce the heterodisulfide
+with H2 and bifurcate to ferredoxin, where the universe only had the methanophenazine route (Thauer et al. 2008).
+No import or export is lost; CH4 stoichiometry stays exact on all five substrates; ATP per glucose 7.48 without O2
+and 28.25 with; ATP from salts 0. Rich-medium growth ceiling 7.31 -> 3.10. Both universes are now leak-free.
+
+**Methanogenesis evidence, from marker families rather than by hand** (`reference_evidence.py`, now called by
+`prior22.py`). The reference maps no Pfam family to any of these reactions, so the whole Wolfe cycle sat at p
+0.38-0.66 and `CH4t` at 0.03. All-or-nothing on 14 single-function marker families (`FTR`, `MTD`, `MCR_alpha/beta/gamma`,
+`MtrA-H`), plus adjacent mvhD/G/A for the bifurcating step; `HDR` is pushed to 0.02 where `HdrE` is absent, which it is in
+both assemblies. The rule fires on **exactly the two archaea, no bacterium**.
+
+| *M. smithii* / *M. stadtmanae* | before | after |
+| --- | --- | --- |
+| networks exporting methane (3 seeds x 30) | **0 / 90** and 0 / 90 | **77 / 90** and 82 / 90 |
+| draft growth, current-evidence arm | 0.652 / 2.274 | 0.350 / 0.341 |
+| reactions, gap-filled | 1253, +46 / 1364, +35 | 1274, +58 / 1378, +42 |
+
+All 22 drafts grow in all three evidence arms. The full universe and the all-positive-p network exported methane in
+every run **before** the fix too, so this was never a route gap — it was the prior, as D4 said.
+
+**The nulls were deliberately left unmodified.** The marker override is exactly the "genome's own evidence, attached to
+the right reaction" link that null A exists to break, so applying it to the null would destroy its meaning. Reported both
+ways instead: the secretion block is AUC **0.577** over all genomes and **0.565** over bacteria only (gaps +0.022 and
++0.013 against null A), so the override does not carry the block — only one archaeon has observed secretions, and
+methane is not among the nine products.
+
+**`BUTCT` given a cut-off from reference proteins only.** The least similar pair of butyryl-CoA:acetate CoA-transferases
+is 54.1% identical, the closest relative with another function 41.8%, so the cut is **48.0%**; the two producers' proteins
+match `G2SYC0` at 94.2% and 81.2% and take p 0.21 -> 0.990 and 0.18 -> 0.989. **It is a stopgap**: five producers in this
+panel cannot both set a threshold and test it.
+
+**Then the HMM question, and the answer reframes it** ([`hmm-targets-20hm.md`](hmm-targets-20hm.md),
+`compare/hmm_targets.py`, no solves). 101 reactions block an observed phenotype; 80 are not already called. **Most are a
+mapping gap, not a missing family**: the route is EC -> Pfam, so a reaction with no EC gets no family whatever its proteins
+look like, and every transport reaction is in that class. Pfam 39 already holds the carboxylate-transporter families
+(`SCFA_trans`, `Form_Nir_trans`, `Lactate_perm`, `DcuA_DcuB`, `DcuC`, `SDF`, `SSF`) with hits in **all 22 genomes**. So:
+50 reactions need a substrate -> family table, 11 are correctly absent, 6 should be pinned open because they diffuse
+(ethanol, H2 — no protein exists to find), 3 invented symporters should be dropped, and **10 need an HMM**. The one class
+that genuinely needs new families is **a family that spans several functions**: PF13336 carries four EC numbers, which is
+why five *Bacteroides* genomes have it and none makes butyrate. `compare/pfam_ec_breadth.tsv` ranks all 6905 families by
+EC count and is what any new mapping should be screened against.
+
+**Usefulness:** both universes leak-free; methane recovered in 77-82 of 90 networks from 0; and the annotation gap is
+re-diagnosed as mostly a cheap mapping fix, which redirects effort away from building families that already exist.
+
 ## Next session starts here — rewritten 2026-12-20, after step 1
 
 **State.** The last open question is answered: low `P` is neither the objective nor the sampler. It is the
 evidence for a few specific reactions, mostly transporters and one terminal enzyme, plus one missing reaction
 for methane. See the last log entry.
 
-**1. Repair archaea.** Bacteria are closed and re-run. The archaeal universe still leaks: do not quote growth or yields from
-it. Repair its ferredoxin/flavodoxin pools first, then re-solve with `egc_fix.py`.
+**1. Map the existing Pfam transporter families to transport reactions by substrate** — 50 of the 80 blocked
+reactions, all 22 genomes, and the families are already in Pfam with hits everywhere. Screen any mapping against
+`compare/pfam_ec_breadth.tsv` so a promiscuous family is not trusted. Pin the diffusion reactions open and drop the
+invented ethanol symporters at the same time. Yardstick: mean `P` on observed pairs against the shared-permutation null,
+and the recall-at-threshold table, both already in `compare/transport_score.py`. See
+[`hmm-targets-20hm.md`](hmm-targets-20hm.md).
 
 **2. Decide what a transporter's prior should mean.** A product transporter at p 0.15-0.35 in every genome
 says "unknown", but the sampler reads it as "probably absent". Options: pin the pure transporters of the
