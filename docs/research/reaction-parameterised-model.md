@@ -3258,3 +3258,46 @@ is dietary polysaccharides (inulin, xylan, mannan, arabinogalactan, galactan, ar
 - **Method:** "absent from both" is a lower bound for the same reason the Pfam shares were — the
   resolver can only name a molecule whose id BiGG recognises, so a novel id and a differently-spelt
   one are indistinguishable. Tagatose was caught only because BiGG knew `tag__D`.
+
+### 2026-12-20 — Direction set: annotation suitability first, then FBA methodology for 20HM behaviours
+
+**Decision (user, 2026-12-20):** once the suitability of the annotations is established, the next
+thread is developing FBA methodology to capture the known metabolic behaviours of the 20HM panel.
+
+This matches where the validation evidence already points. On one posterior, scored three ways:
+**presence 0.90 → carbon-source uptake 0.755 → secretion 0.587**, and the shuffled-annotation null
+says the sequence evidence is load-bearing for enzyme capability (+0.32/+0.45 AUC) and does nothing
+for secretion (its chance-level permutation landed *above* the real value). **The loss is in the
+composition through FBA, not in the annotation** — so more sequence evidence is the wrong spend and
+the FBA layer is the right one.
+
+**What the new thread has to beat**, i.e. the concrete behaviours currently missed:
+
+| organism | established behaviour | current prediction |
+| --- | --- | --- |
+| *Roseburia intestinalis* | canonical butyrate producer | butyrate in **3% of networks** |
+| *M. smithii* | hydrogenotrophic methanogen | obligate **methylotroph** |
+| *V. parvula* | lactate-utilising propionate producer | secretes **methanol** |
+| VFA panel, 9 metabolites | — | AUC 0.586, **0 of 9 significant**, ethanol and L-lactate inverted |
+
+**Levers already in this repo, so the thread does not start cold:** the uptake/secretion bound
+review (what moved *Roseburia* in the first place, and the single largest effect found so far);
+§13.11's thermodynamic product-inhibition bound `ub = Vmax max(0, 1 - c/c^eq)`, which already
+changes which secretions are feasible and is built on both the LP and the surrogate side;
+`gibbs_networks` network-posterior sampling, which is how a prediction becomes a distribution rather
+than one FBA; and the `--fallback-depth` LP hybrid for the regimes the surrogate extrapolates into.
+
+**One measurement problem to fix before tuning anything against it.** The VFA comparison is
+**species-level and different-strain** — 18 of the 21 panel species, 1–26 AGORA2 strains each, not a
+matched comparison — so an unknown share of that 0.586 is strain mismatch rather than FBA error.
+Tuning FBA methodology against it would partly be tuning against noise. Establishing how much of the
+gap survives a matched comparison is the cheapest first step and it needs no new method.
+
+**And one structural bound on what any FBA can reach here:** four assayed activities (the
+mucin/glucuronide class) and nine bile-acid exchanges are not in the universe at all, so those
+columns cannot improve by method. Costed in `20hm-validation-knowledge.md` — the gene evidence is
+present, the blocker is the frozen 444-exchange index.
+
+**Usefulness:** names the next thread, its target behaviours, the levers already built for it, and
+the two things that would otherwise waste the effort — an unmatched benchmark, and columns no method
+can reach.
