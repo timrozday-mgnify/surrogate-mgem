@@ -195,7 +195,7 @@ organism's predicted secretions, which the first baseline would have scored as p
 
 **The published posterior was stale.** `vfa_posterior.tsv` predated both the patched universe
 (`BUTCT` made reversible) and the refitted prior. Re-run on current inputs at the same seed and
-sample count, **only butyrate changes**, in 10 of 22 genomes: *F. nucleatum* 0.10 → 0.50,
+sample count, **only butyrate changes**, in 11 of 22 genomes: *F. nucleatum* 0.10 → 0.50,
 *V. parvula* 0.03 → 0.13, *R. intestinalis* 0.03 → 0.07. Recall still does not beat its null at
 P ≥ 0.25 or 0.5. The shuffled-annotation comparison had mixed old and new universes; on matched ones
 secretion AUC is 0.598 (was 0.587) and beats neither null: +0.048 [-0.10, +0.19] and
