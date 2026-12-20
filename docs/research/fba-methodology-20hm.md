@@ -678,60 +678,100 @@ families, where the family exists and our genomes carry the wrong subfamily.
 **Usefulness:** names one target that is both on the product where genome-specific skill actually lives and in the one class
 that cannot be fixed by mapping, and corrects a stale headline.
 
-## Next session starts here — rewritten 2026-12-20, after the transporter arms
+### 2026-12-20 — Step 1 is unnecessary: the missing butyrate transporter needs no protein
 
-**State.** Both universes are leak-free and the phenotype blocks are re-run on them. Two reaction-level evidence fixes have now
-each paid off on a named target — methanogenesis (methane 0 -> 77-82 of 90) and `BUTCT` (butyrate 2 -> 8 of 30 and 3 -> 11 of 30)
-— while the one *family-level* fix tried, mapping the carboxylate transporters, produced no genome-specific skill. **Read the
-mapping-gap diagnosis in [`hmm-targets-20hm.md`](hmm-targets-20hm.md) with that correction**: recording a missing EC would
-attach a family, but for the five promiscuous carboxylate families the family is already attached to the wrong subfamily in our
-genomes, so the call would be wrong rather than missing.
+**Premise check before the sequence job, read off `universe_patched/` with no solves.** BiGG writes the diffusion of an
+undissociated weak acid as a reversible proton symport. `BUTt2r` is `but_e + h_e <=> but_c + h_c`, which translocates HBut and
+nothing else; `PPAt6`, `PPAt2pp`, `ACt2r`, `L_LACt2r` and `D_LACt2` have the same form. Butyric, propionic and acetic acid are
+pKa ~4.8 and lactic 3.9, so a few percent to a few per mil of a tens-of-mM pool is neutral at gut pH and crosses unaided. The
+other recurring gap, `BUTtex`/`PPAtex`, is `but_e <=> but_p` — anion diffusion through a general outer-membrane porin, and the
+periplasm is a modelling fiction for a Gram-positive *Roseburia* in the first place. So the reactions the failing networks lack
+are **in the same class as `ETOHt` and `H2td`, which `transport_evidence.py` already gives every genome at 0.99** — not in the
+"no family describes this function" class the last rewrite put them in.
 
-**Where the skill is, measured.** Over the 73 observed pairs, mean `P` beats its genome-permutation null on **butyrate and
-propionate** (p = 0.002 / 0.006) and not on acetate, lactate, succinate or formate (p = 0.45), with or without transporter
-evidence. `BUTCT` evidence is in both arms. **Spend effort on butyrate and propionate.**
+**The arm.** `diffusion_evidence.py` -> `prior22_diffusion.tsv.gz`: the eleven neutral-acid symports and seven `*tex` porins to
+0.99 for all 22 genomes, and — the matching half of the same argument, so the arm is not a one-sided gift — the *uncompensated*
+anion uniports (`ACtr`, `PPAtr`, `LACLt2`, `SUCCt`, `FORt`, `SUCCt1pp`) suppressed to 0.02, a charged species crossing a membrane
+unaided. Excluded on chemistry: `*t4pp` (Na+ does not cross as part of a neutral molecule), succinate at one H+ (the monoanion,
+not the diacid), `FORt2`/`FORt2pp` (the neutral form, written irreversibly as uptake, so raising them cannot export), `ACt2r_1`,
+the `*t3` antiports and `SUCCabc`. 24 reactions, 521 rows, 22 genomes. 66 jobs, ~12 min, 0 unresolved LPs, matched against the
+existing `base2_` arm (same genomes, seeds and sampler); growth is already inside the metric.
 
-**Closed since the last rewrite:** step 1, mapping the transporter families (negative, and its cause is subfamily-level);
-step 4, stage 3' of M16 at `c^eq` = 1.0 mM; and the question of whether these families need a model class beyond a profile HMM
-(they do not — 30%-identity clustering already separates substrate).
+**Yardstick, written to `log/diffusion_arm_yardstick.txt` before the run:** mean `P` on the observed butyrate and propionate
+pairs against the shared-permutation null. The credit is uniform over all 22 genomes, so it cancels in a genome permutation —
+a preserved or larger margin means crediting the chemistry *unmasks* production-pathway skill, a shrinking one means it masks it.
 
-**1. Butyrate and propionate transport: the one target with no family to map.** `BUTtex`, `BUTt2r`, `BUTt2rpp`, `BUTt4pp` sit at
-p 0.17-0.87 and are what butyrate still waits on now that `BUTCT` is called; `PPAtex` is the single recurring gap for
-*V. parvula* propionate at p 0.78. UniProt's reviewed set has **no** family for either substrate, so this is a sequence-collection
-job of the same shape as `BUTCT`: positives several genera apart, sister functions in the same family as near negatives, a
-held-out positive. Candidate seeds are the characterised butyrate exporters of *Clostridium*/*Roseburia*, which are not held
-locally. **Yardstick to state before running:** mean `P` on observed butyrate and propionate pairs against the
-shared-permutation null in `transport_compare.py`, reported beside how many of the 22 genomes the new evidence calls — a
-family that fires in all 22 is the `BUTCT`/PF13336 trap again.
+| 14 observed but+ppa pairs | as sampled (`base2_`) | null | p | diffusion credited | null | p |
+| --- | --- | --- | --- | --- | --- | --- |
+| mean `P` (**the yardstick**) | 0.429 | 0.316 | 0.0022 | **0.945** | 0.710 | **0.0000** |
+| recall, `P` >= 0.5 | 0.357 | 0.234 | 0.15 | **1.000** | 0.781 | **0.0025** |
+| recall, `P` >= 0.25 | 0.929 | 0.618 | 0.0019 | 1.000 | 0.841 | 0.029 |
 
-**2. Sub-family HMMs where a family spans several functions** — unchanged in substance, and now with a validated recipe. The
-user is assembling sequence collections; PF13336 is the worked case (four EC numbers, five *Bacteroides* carry it, none makes
-butyrate). **The recipe this session validated:** cluster the reviewed members at 30% identity, check that the clusters are
-function-pure, then build one profile per cluster — that separated `SDF` (179 succinate / 162 other) and `SSF` (61 acetate /
-25 other) cleanly, so it is worth trying before anything more elaborate. Screen any new family against
-`compare/pfam_ec_breadth.tsv`, and **check each "BUILD AN HMM" row of `hmm_targets.tsv` for a missing EC first** — `CODHr`,
-`DHORD7`, `POR2`, `POR3` and `ALDD4` have families in Pfam already.
+**The margin doubles, +0.112 -> +0.237**, and `P` >= 0.5 clears its null on these products for the first time. Over all 73 pairs
+the bootstrap change in (mean `P` - null) is **+0.033 [+0.006, +0.057]**, i.e. the skill margin rises significantly; on the
+family-mapped products it is +0.017 [-0.009, +0.043], consistent with their having no genome-specific skill. Leave-one-genome-out
+on the but+ppa row holds at **+0.214 to +0.258, p <= 0.0002 on all 18** — not one genome.
 
-**3. Replace the `BUTCT` cut-off once a collection exists.** Currently 48.0% identity, midway between the least similar
-reference positive pair (54.1%) and the closest other-function relative (41.8%), from UniProt reference proteins only. Five
-producers in this panel cannot both set a threshold and test it. Now that `BUTCT` is worth 4x on the two producers, the cut-off
-is load-bearing rather than cosmetic.
+**It discriminates rather than inflating.** Per product, listed -> unlisted genomes: butyrate **0.34 -> 0.91** against
+**0.11 -> 0.23**, propionate 0.48 -> 0.96 against 0.32 -> 0.78. Crediting a step that every genome has raises the known producers
+~4x more than the non-producers, because what is left deciding the outcome is the production pathway, which *is* genome-specific.
+Ethanol and H2 are the internal control and do not move (0.34 -> 0.37, 0.28 -> 0.26): they were already credited.
+
+**Costs, stated.** D-lactate goes 0.27 -> 0.97 in the unlisted genomes with no observed pairs to score it against; acetate
+saturates at 1.00 in both arms and still carries no information; succinate and formate rise only through the porin half
+(0.36 -> 0.63, 0.16 -> 0.31) because their symports were excluded on chemistry. And the symports are reversible, so every genome
+now also gets free acetate and lactate *uptake* — the carbon-use block was **not** re-run under this prior.
+
+**The live prior was not touched.** `prior22.tsv.gz` is unchanged; promoting this is a decision about what counts as evidence,
+not a measurement, and it is the first thing to settle next session.
+
+**Usefulness:** retires the top-ranked sequence-collection job by showing the gap it was aimed at needs no gene, and converts the
+one arm that beat its null into a chemically justified prior that doubles the margin. **Rule: before collecting sequences for a
+transport reaction, read its stoichiometry — a reversible 1-H+ symport of a weak-acid anion is the neutral acid diffusing, and no
+protein is implied.**
+
+## Next session starts here — rewritten 2026-12-20, after the diffusion arm
+
+**State.** Both universes are leak-free and the phenotype blocks are re-run on them. Three reaction-level fixes have each paid off
+on a named target — methanogenesis (methane 0 -> 77-82 of 90), `BUTCT` (butyrate 2 -> 8 of 30 and 3 -> 11 of 30) and now unaided
+weak-acid diffusion (but+ppa margin over the null +0.112 -> +0.237) — while the one *family-level* fix tried, mapping the
+carboxylate transporters by substrate, produced no genome-specific skill.
+
+**Where the skill is, measured.** Butyrate and propionate, on every arm run (p = 0.002 as sampled, p < 0.0001 with diffusion
+credited); not acetate, lactate, succinate or formate. Acetate saturates at 1.00 whatever is done. **Spend effort there.**
+
+**1. Decide whether unaided diffusion is evidence, and if so promote it.** The measurement is done and robust; what is left is a
+judgement. For: the reaction is the neutral acid crossing a membrane, which needs no protein, and `transport_evidence.py` already
+credits the identical class for ethanol and H2. Against: it is uniform over 22 genomes, so it raises the base rate, and the
+earlier rule about a family firing in all 22 genomes was written for exactly that shape — the answer there is that the *margin*
+over the genome-permutation null is the statistic that is immune to a uniform raise, and it doubles. **If promoted:** fold
+`diffusion_evidence.py` into `reference_evidence.py` (the live-prior script, idempotent), then re-run the carbon-use block, which
+was not scored under this prior and which the free acetate/lactate *uptake* side of the same reversible reactions touches.
+
+**2. Sub-family HMMs where a family spans several functions** — the one sequence job still standing, and the recipe is validated.
+The user is assembling sequence collections; PF13336 is the worked case (four EC numbers, five *Bacteroides* carry it, none makes
+butyrate). **Recipe:** cluster the reviewed members at 30% identity, check the clusters are function-pure, build one profile per
+cluster — that separated `SDF` (179 succinate / 162 other) and `SSF` (61 acetate / 25 other) cleanly. Screen any new family
+against `compare/pfam_ec_breadth.tsv`, and **check each "BUILD AN HMM" row of `hmm_targets.tsv` for a missing EC first** —
+`CODHr`, `DHORD7`, `POR2`, `POR3` and `ALDD4` have families in Pfam already.
+
+**3. Replace the `BUTCT` cut-off once a collection exists.** Currently 48.0% identity, midway between the least similar reference
+positive pair (54.1%) and the closest other-function relative (41.8%), from UniProt reference proteins only. Five producers in
+this panel cannot both set a threshold and test it. `BUTCT` is worth 4x on the two producers and, with the transporters no longer
+binding, it is now the *only* genome-specific step left in the butyrate route — so the cut-off is load-bearing.
 
 **4. Low expected value, recorded so it is not mistaken for a gap: per-subfamily profiles for the five promiscuous carboxylate
 families.** The target is the **42 proteins** that are near-ties between two subfamilies at ~30% identity
-(`subfamily_margin.tsv`). It would sharpen the annotation record, but it is unlikely to move `P`: the best-matching subfamily is
-already the *non*-transporting one in 34/35 `SDF`, 48/48 `SSF` and 21/21 `CitMHS` cases, so resolving a near-tie mostly confirms
-"not the carrier", and the four products concerned showed no genome-specific skill even when credited generously. Do it for
-annotation accuracy, not for the phenotype metric.
+(`subfamily_margin.tsv`). It would sharpen the annotation record and is unlikely to move `P`: the best-matching subfamily is
+already the *non*-transporting one in 34/35 `SDF`, 48/48 `SSF` and 21/21 `CitMHS` cases, and those four products show no
+genome-specific skill even when credited generously. Do it for annotation accuracy, not for the phenotype metric.
 
-**5. Housekeeping, cheap.** Refresh `vfa_posterior.tsv` for `ABYJ02` and `GCA_000209935.1` from the `BUTCT` re-run, or re-run
-those two, so the headline table stops under-reporting butyrate.
-
-**Do not spend effort on**: mapping the carboxylate transporter families by substrate (done, negative — step 1); a model class
-beyond profile HMMs for those families (clustering already separates them); a route-level or correlated sampler (measured); a
-different FBA objective or product inhibition for `P` (already a maximum over feasible fluxes); strain mismatch (unmeasurable
-with this panel); the mucin/glucuronide and bile-acid columns (content gap); an AUC against NJC19 secretion (presence-only);
-the archaeal ferredoxin-pool repair (not needed); building families that Pfam already has.
+**Do not spend effort on**: a butyrate or propionate transporter HMM (done, 2026-12-20 — the reaction is weak-acid diffusion and
+needs no gene, and crediting it doubles the margin); mapping the carboxylate transporter families by substrate (done, negative);
+a model class beyond profile HMMs for those families (clustering already separates them); a route-level or correlated sampler
+(measured); a different FBA objective or product inhibition for `P` (already a maximum over feasible fluxes); strain mismatch
+(unmeasurable with this panel); the mucin/glucuronide and bile-acid columns (content gap); an AUC against NJC19 secretion
+(presence-only); the archaeal ferredoxin-pool repair (not needed); building families that Pfam already has.
 
 ### State of the run directory (`~/Documents/surrogate-mgems_runs/compare/`, not in git)
 
@@ -749,6 +789,11 @@ Disk was at **2.8 GiB free**, so clear `*_pre_electron` first if a run needs roo
 **The nulls were deliberately left unmodified** — the marker override is exactly the "right evidence, right
 reaction" link null A exists to break. Secretion block quoted both ways: AUC 0.577 all genomes, 0.565 bacteria
 only. If a future evidence addition touches many genomes, re-check that it does not carry the block.
+
+**New this session (diffusion arm):** `diffusion_evidence.py` (writes `prior22_diffusion.tsv.gz`, never the live prior),
+`run_diffusion_arm.sh` (66 jobs, ~12 min at 8-way), `log/diffusion_arm_yardstick.txt`, and `route_gap/dif_transport_*.json` (66).
+`vfa_posterior.tsv` is refreshed for `ABYJ02` and `GCA_000209935.1` from the `BUTCT` re-run (butyrate 0.267 and 0.367;
+`vfa_posterior_pre_butctmerge.tsv` is the old file).
 
 **New this session (transporter arms):** `transport_map.py` (substrate calls from nearest reviewed relative, no solves),
 `transport_evidence.py` (writes `prior22_transport.tsv.gz`, never the live prior), `transport_compare.py` (matched two-arm

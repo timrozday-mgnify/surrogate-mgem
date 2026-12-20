@@ -32,6 +32,13 @@
 > scores survived the energy fix; growth rates did not, so older drafts' rates are void. **Most remaining annotation
 > gaps are a mapping gap, not a missing family** — the route is EC -> Pfam, so transport reactions get none
 > (`docs/research/hmm-targets-20hm.md`).
+> > **The missing butyrate/propionate transporters need no gene (2026-12-20): BiGG writes weak-acid diffusion as a reversible
+> > 1-H+ symport, so `BUTt2r` is HBut crossing unaided** — the same class `transport_evidence.py` already credits for ethanol and
+> > H2. Crediting it for all 22 genomes (`diffusion_evidence.py`, live prior untouched) **doubles the but+ppa margin over the
+> > genome-permutation null, +0.112 -> +0.237**, takes recall at `P>=0.5` past its null for the first time (1.000 vs 0.781,
+> > p = 0.0025), and discriminates rather than inflating: listed butyrate producers 0.34 -> 0.91 against unlisted 0.11 -> 0.23.
+> > Robust to leaving out any genome. **So the planned butyrate-transporter HMM is retired**; `BUTCT` is now the only
+> > genome-specific step left in that route. `vfa_posterior.tsv` refreshed: *Roseburia* butyrate is 8 of 30, *E. rectale* 11 of 30.
 > > The universes are electron-balanced, with drafts, nulls and both phenotype blocks re-run. Targets: *Roseburia* butyrate in 2 of 30
 > networks, *M. smithii* methane in 0 of 30, *V. parvula* methanol in 7 of 30. **Score recall-at-threshold on observed secretions beside its
 > base-rate null, never an AUC: NJC19 is presence-only for these products** (73 pairs: 38% at P>=0.5
