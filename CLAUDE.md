@@ -37,7 +37,11 @@
 > > H2. Crediting it for all 22 genomes (`diffusion_evidence.py`, live prior untouched) **doubles the but+ppa margin over the
 > > genome-permutation null, +0.112 -> +0.237**, takes recall at `P>=0.5` past its null for the first time (1.000 vs 0.781,
 > > p = 0.0025), and discriminates rather than inflating: listed butyrate producers 0.34 -> 0.91 against unlisted 0.11 -> 0.23.
-> > Robust to leaving out any genome. **So the planned butyrate-transporter HMM is retired**; `BUTCT` is now the only
+> > Robust to leaving out any genome. **Promoted into the live prior and both nulls (2026-12-20)**: butyrate reads **1.000** and
+> > **0.933** on the two producers against 0.033-0.100 on non-producers, propionate 1.000 on *V. parvula*, secretion-block AUC
+> > 0.574 -> 0.624 with its null nearly still. **The carbon-use block is neutral — none of its 173 cells is a credited metabolite**
+> > (sugars and nitrate), so the free weak-acid uptake has nothing scored to distort; block c is unchanged to 4 dp.
+> > **So the planned butyrate-transporter HMM is retired**; `BUTCT` is now the only
 > > genome-specific step left in that route. `vfa_posterior.tsv` refreshed: *Roseburia* butyrate is 8 of 30, *E. rectale* 11 of 30.
 > > The universes are electron-balanced, with drafts, nulls and both phenotype blocks re-run. Targets: *Roseburia* butyrate in 2 of 30
 > networks, *M. smithii* methane in 0 of 30, *V. parvula* methanol in 7 of 30. **Score recall-at-threshold on observed secretions beside its

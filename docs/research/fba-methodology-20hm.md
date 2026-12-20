@@ -730,23 +730,75 @@ one arm that beat its null into a chemically justified prior that doubles the ma
 transport reaction, read its stoichiometry — a reversible 1-H+ symport of a weak-acid anion is the neutral acid diffusing, and no
 protein is implied.**
 
-## Next session starts here — rewritten 2026-12-20, after the diffusion arm
+### 2026-12-20 — The diffusion prior is promoted, and it is neutral for carbon use
 
-**State.** Both universes are leak-free and the phenotype blocks are re-run on them. Three reaction-level fixes have each paid off
-on a named target — methanogenesis (methane 0 -> 77-82 of 90), `BUTCT` (butyrate 2 -> 8 of 30 and 3 -> 11 of 30) and now unaided
-weak-acid diffusion (but+ppa margin over the null +0.112 -> +0.237) — while the one *family-level* fix tried, mapping the
-carboxylate transporters by substrate, produced no genome-specific skill.
+**Promoted.** `diffusion_evidence.py` now exposes `apply(P)` and is called at the end of `prior22.py` after
+`reference_evidence.py`; clipping is idempotent, so a second run is a no-op (verified: 521 rows differ, then 0).
+`prior22.tsv.gz` now equals the arm's `prior22_diffusion.tsv.gz` exactly, with `BUTCT`, `MCR`, `MVHHDR` and `CH4t` untouched.
+
+**The nulls get the credit too, and that decision is load-bearing.** Null A permutes which reaction a genome's *sequence
+evidence* points at; this credit is neither sequence evidence nor genome-specific — it is one reaction-level fact, identical
+under any permutation of genome labels. Applying it to the real arm alone would have manufactured the gap the null exists to
+measure. (The methanogenesis marker override is the opposite case and is still kept out of them.) So `prior22_nullA.tsv.gz` and
+`prior22_nullB.tsv.gz` were credited as well, and every arm of every block re-scored under matching priors: 82 jobs for the
+carbon block (real, both nulls, the transporters-on arm) and the VFA table, then 44 for the VFA nulls, 0 failures, 0 LP timeouts.
+
+| n-weighted AUC | real, before -> after | null A | null B | real - null A |
+| --- | --- | --- | --- | --- |
+| c enzyme activity | 0.897 -> **0.897** | 0.582 -> 0.582 | 0.453 -> 0.453 | +0.316 -> +0.316 |
+| b+d carbon-source use | 0.749 -> 0.781 | 0.620 -> 0.667 | 0.469 -> 0.487 | +0.130 -> **+0.114** |
+| a exchange secretion | 0.574 -> 0.624 | 0.557 -> 0.560 | 0.599 -> 0.541 | +0.017 -> **+0.064** |
+
+**1. The carbon-use block is neutral, and the worry that prompted the re-run is answered precisely: none of the 173 cells is
+one of the credited metabolites.** The panel is sugars and nitrate — acetate, lactate, butyrate, propionate, succinate and
+formate do not appear in it at all — so the free *uptake* side of the reversible symports has nothing scored to distort. Every
+change is indirect: real +0.024 [-0.040, +0.095], skill -0.018 [-0.126, +0.093], gap to the transporters-on arm +0.021
+[-0.049, +0.105], all spanning zero on a genome bootstrap, and mean `P` for users 0.746 -> 0.726 against non-users
+0.444 -> 0.445. The per-cell movement is resampling: with two independent 30-network estimates the observed sd is 0.112 against
+0.094 expected, z centred at -0.06 with sd 1.11 and 16 cells over |z| = 2 where 7 are expected — mildly over-dispersed, because
+a different prior does draw different networks, with no net direction. The largest movers (`EX_no3_e`, `EX_indole_e`,
+`EX_glyc_e`, up to 0.367) are all observed-negative cells.
+
+**2. Block c is exactly unchanged**, 0 of 140 cells to 4 decimal places in all three arms — the enzyme assays touch none of the
+24 credited reactions. It is a pure prior readout (no FBA), so this was re-run rather than argued.
+
+**3. The secretion block moves the right way and an AUC cannot show it well.** Real 0.574 -> 0.624 with the nulls nearly still
+(null A 0.557 -> 0.560), so the margin rises +0.017 -> +0.064; the genome bootstrap is +0.050 [-0.043, +0.142] and +0.047
+[-0.082, +0.164], i.e. not significant over 18 genomes. **Saturation is why:** acetate is 1.00 for every genome in both arms and
+L-lactate 1.00/0.93, so most of the panel carries no ranking information, and the arm's own statistic — mean `P` on the observed
+butyrate and propionate pairs against the shared-permutation null, p < 0.0001 — is the better-powered test of the same thing.
+Quote that, not the block AUC.
+
+**4. The headline table, which is what the promotion was for.** `vfa_posterior.tsv` under the promoted prior: *R. intestinalis*
+butyrate **1.000** (0.067 as first sampled, 0.267 with `BUTCT`), *E. rectale* **0.933** (0.100, 0.367), *V. parvula* propionate
+**1.000**. And it discriminates: butyrate is **0.033** in *V. parvula* and **0.100** in *M. smithii*, which do not make it.
+
+**Housekeeping, and one slip.** `merge_promote.py` folds the per-genome parts into the headline tables and keeps the old ones as
+`*_pre_diffusion.tsv`. Run twice, it backed the *promoted* file up over the original; the live tables are unaffected (merging the
+same parts is idempotent) and every comparison above was taken before that, but `carbon_transport_pre_diffusion.tsv` is lost — it
+is regenerable from `prior22_pre_diffusion.tsv.gz`, which is kept. The script now writes a backup only if none exists.
+**Rule: a backup step inside a re-runnable script must refuse to overwrite.**
+
+**Usefulness:** the prior now says what the chemistry says, the headline secretion table reads 1.00 and 0.93 on the two butyrate
+producers against 0.03-0.10 on the non-producers, and the one risk the promotion carried — free weak-acid uptake leaking into the
+carbon-use block — is measured and absent, because those metabolites are not in that panel.
+
+## Next session starts here — rewritten 2026-12-20, after promoting the diffusion prior
+
+**State.** Both universes are leak-free; the prior now carries three reaction-level fixes — methanogenesis, `BUTCT` and unaided
+weak-acid diffusion — and **every block is re-scored under it, nulls included** (`vfa_posterior{,_nullA,_nullB}.tsv`,
+`carbon_score{,_nullA,_nullB}.tsv`, `carbon_transport.tsv`, `enzyme_score{,_nullA,_nullB}.tsv`). The headline secretion table
+reads butyrate 1.000 / 0.933 on the two producers against 0.033-0.100 on non-producers, propionate 1.000 on *V. parvula*.
+The one *family-level* fix tried, mapping the carboxylate transporters by substrate, produced no genome-specific skill.
 
 **Where the skill is, measured.** Butyrate and propionate, on every arm run (p = 0.002 as sampled, p < 0.0001 with diffusion
 credited); not acetate, lactate, succinate or formate. Acetate saturates at 1.00 whatever is done. **Spend effort there.**
 
-**1. Decide whether unaided diffusion is evidence, and if so promote it.** The measurement is done and robust; what is left is a
-judgement. For: the reaction is the neutral acid crossing a membrane, which needs no protein, and `transport_evidence.py` already
-credits the identical class for ethanol and H2. Against: it is uniform over 22 genomes, so it raises the base rate, and the
-earlier rule about a family firing in all 22 genomes was written for exactly that shape — the answer there is that the *margin*
-over the genome-permutation null is the statistic that is immune to a uniform raise, and it doubles. **If promoted:** fold
-`diffusion_evidence.py` into `reference_evidence.py` (the live-prior script, idempotent), then re-run the carbon-use block, which
-was not scored under this prior and which the free acetate/lactate *uptake* side of the same reversible reactions touches.
+**1. Re-run the arms that still rest on the pre-promotion prior.** Done and clear: the carbon-use block, its two nulls, the
+transporters-on arm, the VFA table with its two nulls, and block c. **Not** re-run: the 22 drafts in `prob_{cur,with,no}_0.5/`
+(`build_prob.py`), the carbon-use *arms* comparison in `carbon_arms/`, and `route_gap/` outputs other than the `dif_` arm — none
+of those is quoted as a headline, but anything new built on them should be regenerated first. `prior22_pre_diffusion.tsv.gz` and
+the matching nulls are kept, so any arm can be re-scored both ways.
 
 **2. Sub-family HMMs where a family spans several functions** — the one sequence job still standing, and the recipe is validated.
 The user is assembling sequence collections; PF13336 is the worked case (four EC numbers, five *Bacteroides* carry it, none makes
@@ -789,6 +841,12 @@ Disk was at **2.8 GiB free**, so clear `*_pre_electron` first if a run needs roo
 **The nulls were deliberately left unmodified** — the marker override is exactly the "right evidence, right
 reaction" link null A exists to break. Secretion block quoted both ways: AUC 0.577 all genomes, 0.565 bacteria
 only. If a future evidence addition touches many genomes, re-check that it does not carry the block.
+
+**New this session (promotion):** `diffusion_evidence.py` is now `apply(P)` + a CLI and is called at the end of `prior22.py`;
+`merge_promote.py` (parts -> headline tables, backup written once), `run_diffusion_promote.sh` (82 jobs, ~20 min at 8-way),
+`run_promote_vfa_nulls.sh` (44 jobs). Backups: `prior22{,_nullA,_nullB}_pre_diffusion.tsv.gz` and
+`{vfa_posterior,carbon_score,enzyme_score}{,_nullA,_nullB}_pre_diffusion.tsv`; `carbon_transport_pre_diffusion.tsv` was lost to
+the backup slip and is regenerable from the kept prior.
 
 **New this session (diffusion arm):** `diffusion_evidence.py` (writes `prior22_diffusion.tsv.gz`, never the live prior),
 `run_diffusion_arm.sh` (66 jobs, ~12 min at 8-way), `log/diffusion_arm_yardstick.txt`, and `route_gap/dif_transport_*.json` (66).
