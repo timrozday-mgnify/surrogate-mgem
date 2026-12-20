@@ -35,55 +35,66 @@ permutes *which reaction each genome's evidence attaches to* and re-applies the 
   "the evidence points at the right reaction" from "this reaction is usually present".
 - **null B** permutes the whole row including reaction identity. Chance.
 
-| block | real | null A | null B | **real − null A** | null A − null B |
-| --- | --- | --- | --- | --- | --- |
-| c enzyme activity | 0.897 | 0.582 | 0.453 | **+0.316** | +0.129 |
-| b+d carbon-source use | 0.755 | 0.632 | *not obtained* | **+0.123** | — |
-| a exchange secretion | 0.587 | 0.549 | *not obtained* | **+0.038** | — |
+| block | real | null A | null B | **real − null A** | 95% CI | real − null B | 95% CI |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| c enzyme activity | 0.897 | 0.582 | 0.453 | **+0.316** | **[+0.18, +0.46]** | **+0.447** | **[+0.31, +0.58]** |
+| b+d carbon-source use | 0.755 | 0.632 | 0.459 | +0.123 | [−0.03, +0.29] | **+0.299** | **[+0.16, +0.44]** |
+| a exchange secretion | 0.587 | 0.549 | **0.642** | +0.038 | [−0.11, +0.18] | −0.057 | [−0.21, +0.09] |
 
-(n-weighted, the same grouping the published figures use. Pooled: 0.821 / 0.607 / 0.589,
-0.782 / 0.641, 0.589 / 0.570. Enzyme accuracy at threshold 0.5 falls 0.791 → 0.560 → 0.537.)
+(n-weighted, the grouping the published figures use. Pooled: 0.821 / 0.607 / 0.589,
+0.782 / 0.641 / 0.590, 0.589 / 0.570 / 0.654. Enzyme accuracy at 0.5 falls 0.791 → 0.560 → 0.537.
+CIs: `compare/null_ci.py`, 2000 resamples of cells **within item**, paired across arms.)
 
-**1. The enzyme result survives decisively.** 0.897 against 0.582 with the evidence scrambled and
-0.453 at chance. Of the 0.44 it sits above chance, **+0.13 is the reaction prior and +0.32 is a
-genome's own evidence being attached to the right reaction.** Nothing else in this file has that
-margin.
+**The CIs are not decoration — without them two of the three rows read backwards.** Per-item n is
+6–18, so a bare gap is unreadable at this scale: the exchange block's null B came out at **0.642,
+*above* its real posterior of 0.587**, which inverts the expected ordering outright. Driven by
+three of nine metabolites (ethanol 0.27 → 0.69, L-lactate 0.42 → 0.83, succinate 0.70 → 0.82)
+while h2 and formate move the other way — i.e. noise, as the CI confirms.
 
-**2. The curve is far steeper against the null than against chance, and this is the finding.**
-Read as raw AUC the three blocks are 0.90 / 0.76 / 0.59 — a gentle decline. Read as *what the
-annotation buys* they are **+0.32 / +0.12 / +0.04**, an eight-fold spread. So the earlier
-"accuracy decays monotonically with distance from the fitted quantity" is right in direction and
-badly understated in degree: most of what the carbon and exchange blocks were scoring is the
-reaction prior, not the genome.
+**1. Only the enzyme block shows the annotation contributing.** +0.316 over the prior-only null
+with the CI clear of zero, and +0.447 over chance. Of the 0.44 it sits above chance, **+0.13 is
+the reaction prior and +0.32 is a genome's own evidence landing on the right reaction.** Nothing
+else here has that margin.
 
-**3. Block `a` is close to fully explained by the prior.** 0.587 real against 0.549 scrambled —
-+0.038 on 162 cells. That is a sharper statement than "near chance", because it says *what* the
-residual 0.59 is made of: knowing which reactions are usually present, not knowing anything about
-this genome. Treat the exchange arm as carrying almost no genome-specific signal until this is
-beaten.
+**2. Carbon-source use beats chance and NOT the prior.** +0.299 over null B (CI excludes zero), but
++0.123 over null A with a CI of **[−0.03, +0.29]** that straddles it. So the block is real
+information about *which reactions are usually present* and, at this n, carries no demonstrable
+genome-specific signal.
 
-**4. Run the null before quoting any future AUC.** `shuffle_null.py` writes
-`prior22_null{A,B}.tsv.gz`; both scorers now take `PRIOR_TSV` and `RUN_TAG`, so a null arm can
-never overwrite a baseline — the lesson from the carbon correction below. Re-scoring the enzyme
-block is seconds; the FBA-backed blocks cost one re-sample each.
+**3. Exchange secretion beats neither null.** Both CIs contain zero and `real − null B` is mildly
+negative. Not "mostly prior" — **no detectable signal at all**, prior included.
 
-### Null B did not finish on the two FBA-backed blocks
+**4. So the earlier "+0.32 / +0.12 / +0.04, an eight-fold spread" over-read two of three
+numbers.** Stated honestly there are not three points on a curve but **one block where the
+annotation demonstrably works, one where only the prior does, and one where nothing does.** That
+is a more useful result than a smooth decline, and it is the opposite of what the raw AUCs
+(0.90 / 0.76 / 0.59) suggest — they imply a gentle gradient where there is a cliff.
 
-Both hung at **99% CPU with a frozen log for 7 h**, each on the genome after its last logged one
-(carbon: 6 of 15; exchange: 9 of 22), where every preceding genome took 90–117 s. That is the
-GLPK degenerate-cycling failure `CLAUDE.md` already records, and **null B is the arm most likely
-to provoke it** — a fully scrambled annotation builds near-degenerate networks. Killed, not
-waited out.
+**5. Run the null *and* its CI before quoting any future AUC.** `shuffle_null.py` writes
+`prior22_null{A,B}.tsv.gz`; both scorers take `PRIOR_TSV` and `RUN_TAG`, so a null arm can never
+overwrite a baseline. Re-scoring the enzyme block is seconds; the FBA-backed blocks cost one
+re-sample each; the CI costs nothing.
 
-Not re-run, because null B buys little here: a fully scrambled score has an expected AUC of
-**0.5 by construction**, and the one block where it was measurable reads 0.453 on 111 cells,
-consistent with that. The `real − null A` column needs null A only and is unaffected. A re-run
-would want a per-solve time limit on the LP path first, and the hang would likely just move to
-another genome.
+### The LP time limit, and the hang
 
-**Usefulness:** the one number this validation effort lacked. It converts "0.90 beats 0.59" into
-"the annotation is worth +0.32 here and +0.04 there", which is what decides where the method is
-usable, and it is reusable on any future block for the cost of one re-sample.
+Null B first hung on both FBA-backed blocks — **99% CPU, frozen log, 7 h**, each on the genome
+after its last logged one, where every preceding genome took 90–117 s. That is the GLPK
+degenerate-cycling failure `CLAUDE.md` records, and a fully scrambled annotation provokes it.
+`LP_TIMEOUT` (seconds, 0 = off) now caps every solve via a single `_slim()` wrapper in
+`carbon_score.py` and `vfa_posterior.py`; at 10 s both blocks completed and **the cap never fired
+once**, so nothing in the table above is truncated and the earlier hang remains unexplained
+rather than fixed.
+
+Two traps in adding it, both silent. The counter first tested `solver.status == "time_limit"` —
+**optlang's GLPK map only emits optimal/feasible/infeasible/unbounded/undefined**, so a capped
+solve would have been counted as nothing and a truncated run would have looked clean; it now
+counts any status outside `optimal`/`infeasible`. And `vfa_posterior.py` has no `main()`, so the
+helper-insert anchor missed and wrote call sites without definitions — valid syntax, `NameError`
+at runtime, caught by an import-time assert rather than by the run.
+
+**Usefulness:** the one number this validation effort lacked, and it narrowed the method's
+supported claim to one block. The enzyme arm is validated against a measured floor; the other two
+are not distinguishable from their priors. Reusable on any future block for one re-sample.
 
 ## The two fixes are refuted, and the posterior was never miscalibrated — 2026-12-19
 
@@ -227,9 +238,10 @@ resolving disagreements one at a time would mostly re-derive the same bias.
    posterior right about the gene and the assay right about the activity. One `hmmsearch` over
    three proteomes.
 4. ~~**A shuffled-annotation control, which nothing here has.**~~ **DONE 2026-12-20 — see the
-   section above.** Null A on all three blocks, null B on the enzyme block (it hangs the LP on
-   the other two). It repriced the whole comparison: the annotation is worth **+0.32** on enzyme
-   activity, **+0.12** on carbon-source use and **+0.04** on exchange secretion.
+   section above.** Both arms on all three blocks, with bootstrap CIs. It repriced the whole
+   comparison: the annotation demonstrably contributes **only on the enzyme block** (+0.32, CI
+   clear of zero); carbon-source use beats chance but not the reaction prior, and exchange
+   secretion beats neither.
 5. **More comparison, last and narrowly.** The one gap worth filling is *balance*, not volume:
    8 of the 10 assays with both classes have n ≤ 13, and the folate column (8 producers vs 13
    non-producers) is still the best-balanced untested split in the census. But a monoculture VFA

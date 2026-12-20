@@ -2916,26 +2916,33 @@ reaction effects, **refit reproduces the shipped posterior at r = 1.0000** — a
 reaction each genome's evidence attaches to. Null A keeps reaction identity and the genome's
 evidence budget, destroying only the pairing; null B permutes everything (chance).
 
-| block | real | null A | null B | **real − null A** |
-| --- | --- | --- | --- | --- |
-| c enzyme activity | 0.897 | 0.582 | 0.453 | **+0.316** |
-| b+d carbon-source use | 0.755 | 0.632 | *hung* | **+0.123** |
-| a exchange secretion | 0.587 | 0.549 | *hung* | **+0.038** |
+| block | real | null A | null B | **real − null A** | 95% CI | real − null B | 95% CI |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| c enzyme activity | 0.897 | 0.582 | 0.453 | **+0.316** | **[+0.18, +0.46]** | **+0.447** | **[+0.31, +0.58]** |
+| b+d carbon-source use | 0.755 | 0.632 | 0.459 | +0.123 | [−0.03, +0.29] | **+0.299** | **[+0.16, +0.44]** |
+| a exchange secretion | 0.587 | 0.549 | **0.642** | +0.038 | [−0.11, +0.18] | −0.057 | [−0.21, +0.09] |
 
-**The enzyme result survives decisively** — of the 0.44 above chance, +0.13 is the reaction prior
-and **+0.32 is the genome's own evidence landing on the right reaction**.
+**Only the enzyme block shows the annotation contributing** — +0.316 over the prior-only null with
+the CI clear of zero, of which +0.13 is the reaction prior and **+0.32 is the genome's own evidence
+landing on the right reaction**. **Carbon-source use beats chance and not the prior** (+0.299 vs
++0.123, CI [−0.03, +0.29]). **Exchange secretion beats neither**: both CIs contain zero and its
+null B came out at **0.642, above its real 0.587**, inverting the ordering outright — three of nine
+metabolites moving on n=18 each.
 
-**And the three-block curve is eight times steeper than it read.** As raw AUC: 0.90 / 0.76 / 0.59,
-a gentle decline. As *what the annotation buys*: **+0.32 / +0.12 / +0.04**. The previous entry's
-"accuracy decays with distance from the fitted quantity" is right in direction and badly
-understated in degree — most of what the carbon and exchange blocks scored is the reaction prior.
-**Block `a` is close to fully explained by it** (+0.038 on 162 cells), which is a sharper claim
-than "near chance" because it names what the residual consists of.
+**So the CIs are load-bearing, and the first reading of this table was wrong.** Quoted bare, the
+gaps read "+0.32 / +0.12 / +0.04, an eight-fold spread on a smooth curve". With `null_ci.py`'s
+2000 within-item resamples there is **no curve**: one block where the annotation demonstrably
+works, one where only the prior does, one where nothing does. The raw AUCs (0.90 / 0.76 / 0.59)
+imply a gentle gradient over what is actually a cliff.
 
-Null B hung on both FBA-backed blocks at 99% CPU with a frozen log for 7 h — the GLPK
+Null B first hung on both FBA-backed blocks at 99% CPU with a frozen log for 7 h — the GLPK
 degenerate-cycling failure `CLAUDE.md` records, which a fully scrambled annotation provokes
-readily. Killed. Not re-run: a scrambled score's expected AUC is 0.5 by construction, the one
-measurable block reads 0.453, and the `real − null A` column needs null A only.
+readily. `LP_TIMEOUT` now caps every solve through one `_slim()` wrapper; at 10 s both blocks
+completed and **the cap never fired**, so nothing is truncated and the hang is unexplained rather
+than fixed. Two silent traps in adding it: optlang's GLPK map never emits `"time_limit"` (a capped
+solve reads `undefined`, so the first counter was dead code and a truncated run would have looked
+clean), and `vfa_posterior.py` has no `main()`, so the helper landed as call sites without
+definitions — valid syntax, `NameError` at runtime.
 
 **Also this pass: a published number of mine was wrong.** The carbon figures were taken from the
 8-sample pilot, because the 30-sample job was launched with `nohup … &` — the wrapper exited,
@@ -2950,10 +2957,13 @@ variant cannot overwrite a baseline.
 - **A (construction):** the number the validation lacked. "The annotation is worth +0.32 on
   presence-like observables and +0.04 on secretion" is what decides where to use the posterior;
   "0.90 vs 0.59" was not.
-- **A:** the enzyme arm is now the one validated use, against a measured floor rather than an
-  assumed one.
+- **A:** the enzyme arm is the one validated use, against a measured floor rather than an assumed
+  one — and the null narrowed that claim rather than widening it: carbon and exchange are not
+  distinguishable from their own priors.
 - **Method:** a null that preserves everything *except* the association under test separates a
-  model's two contributions — here prior vs evidence — where a chance baseline cannot.
+  model's two contributions — here prior vs evidence — where a chance baseline cannot. **Quote it
+  with a CI**: at per-item n of 6-18 the bare gaps read as a smooth curve and two of the three
+  were noise.
 - **Method:** `nohup … &` inside a backgrounded call reports success when the wrapper exits, not
   when the work ends; see [[a-background-wrapper-is-not-the-job]]. Regenerate under a distinct
   tag and diff before publishing a number.
