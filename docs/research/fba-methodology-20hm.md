@@ -252,7 +252,7 @@ more routes also keeps more leaks, and the leak would read as improved recall.
 **Usefulness:** a donor-free test any universe or GEM can be given in seconds, a defect worth
 reporting upstream, and a noise floor (0.07 per cell) for judging every later change.
 
-### 2026-12-20 — The electron leak, located and closed with direction bounds
+### 2026-12-20 — The electron leak, located and closed
 
 **Most charge imbalance is annotation; a small residue is real.** A wrong metabolite charge unbalances
 every reaction it appears in and cancels at steady state, so an L1 fit of metabolite-charge
@@ -261,8 +261,9 @@ corrections separates the two (`compare/charge_l1.py`). Bacteria: 1090 unbalance
 cleared. The residue includes `GCDH` and `MECDPDH`, written without their electron carrier.
 The L1 solution need not be unique, so a listed reaction is a suspect, not a verdict.
 
-**Fix (`compare/electron_guard.py`), bounds only:** (1) the residual reactions cannot run in their
-electron-creating direction; (2) O2-consuming reactions cannot run backwards; (3) nitrite and
+**Fix (`compare/electron_guard.py`):** (0) repair 11 bacterial reactions that move two electrons on
+one ferredoxin, by doubling the ferredoxin (`FNRR3`, `FPRA`, `OOR3r`, ...; next entry); (1) the other
+residual reactions cannot run in their electron-creating direction; (2) O2-consuming reactions cannot run backwards; (3) nitrite and
 hydroxylamine reductases cannot run backwards. Two earlier versions failed and are worth knowing:
 deleting the 77 reactions stops bacterial growth, and one global "no net creation" constraint is evaded
 by pairing a faulty reaction that makes electrons with one that destroys them.
@@ -287,3 +288,25 @@ user's say-so.
 
 **Usefulness:** yields from any GEM built on these universes are overstated until this is applied: the
 growth ceiling drops by 30-36% on the rich medium. That bears on every GCMM, not only this thread.
+
+### 2026-12-20 — The leak fix changes yields, not which products are feasible
+
+Matched comparison, 3 seeds x 30 networks x 22 genomes, with and without the fix
+(`compare/run_guard.sh`, `guard_compare.py`): **no product's `P` moves beyond noise.** The largest of
+198 changes is 0.08 against an sd of about 0.06. Recall against its null is also unchanged in
+substance: 37.0% vs 35.0% at P ≥ 0.5 (p = 0.31), 69.9% vs 64.4% at P ≥ 0.25 (p = 0.06). Mean `P` on
+observed pairs, which needs no threshold, is 0.400 against a null of 0.384 (p = 0.09). Methane stays at
+0 of 60 and *V. parvula* methanol at 7 of 30.
+
+**A first version was wrong, and its result looked like a finding.** It closed the electron-creating
+direction of `FNRR3`, undoing the reversal approved on 2026-12-19 for H2 production, and P(H2) fell by up to
+0.40. The fault in `FNRR3` is stoichiometry: ferredoxin carries one electron here and H2 needs two.
+With the equation repaired, H2 recovers and the leak stays shut. **Rule: repair an unbalanced reaction
+before restricting it, and check any large effect against the list of edits that could have caused it.**
+
+**Where this leaves the thread.** Bounds, objective, product inhibition and electron balance are now each
+excluded as the cause of low `P`, by argument or by measurement. What remains is which reactions the
+sampled networks keep.
+
+**Usefulness:** separates two questions that had been run together. *Can it secrete this* depends on the
+network prior; *how much* depends on the universe's electron balance, which is now correct in this option.
