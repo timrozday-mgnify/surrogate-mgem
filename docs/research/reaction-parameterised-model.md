@@ -3301,3 +3301,37 @@ present, the blocker is the frozen 444-exchange index.
 **Usefulness:** names the next thread, its target behaviours, the levers already built for it, and
 the two things that would otherwise waste the effort — an unmatched benchmark, and columns no method
 can reach.
+
+### 2026-12-20 — Roster-wide GPR-vs-Pfam: 87.3% over 816 reactions, and annotation suitability is settled
+
+Detail: [`20hm-validation-knowledge.md`](20hm-validation-knowledge.md), "The roster-wide
+disagreement distribution". The hand panel generalised: families derived per EC from UniProt (685
+ECs -> 1507 families, 1418 with an HMM), one `hmmsearch --cut_ga` pass over the whole 85 094-protein
+reference proteome, joined per reaction.
+
+**816 reactions, 75 645 sequenced assignments, pooled 87.3%, median per reaction 0.97** — against
+86.1% on the 14-reaction hand panel, i.e. it cross-validates on 60x the reactions. The derivation
+also recovers all eight hand-curated family sets including GH97 at 1.4%, so it would have caught
+unaided both errors I fixed by hand.
+
+Bimodal and concentrated: **502 reactions at >=0.95 holding 43 724 assignments (58%)**, and a low
+tail (<0.50) of only **64 reactions / 5828 assignments (7.7%)**.
+
+Tail diagnosis, because a low share has now been the question rather than the answer four times:
+`R_ZNabcpp`/`R_ZNabc`/`R_CA2tex` score ~0 because **EC 3.6.3.x was abolished and renumbered to
+7.2.2.x** -- UniProt holds 278 proteins under 3.6.3.5 against 107 804 under 7.2.2.- -- so the
+derived families are the wrong transporter class. Excluding the 42 such reactions gives **88.1%**.
+The aminopeptidases were already unscoreable. The six `R_DASYN*` variants (0 of ~87 each, against a
+plausible `PF01148` from 31 139 proteins) are the strongest candidate real finding, unverified.
+
+**Usefulness:**
+- **A (construction):** the reference GPR is ~87-88% Pfam-consistent where the EC pins a family, and
+  the doubt is concentrated in 64 reactions rather than spread -- so a targeted audit is tractable.
+- **A:** `audit_all.tsv` ranks every reaction, so any specific call's annotation basis can be checked
+  before it is trusted or reported.
+- **Direction:** this is the measurement the FBA-methodology thread needed before treating annotation
+  as settled. Annotation suitability is now established; the gap is the composition.
+- **Method:** `hmmsearch --tblout` reports the query accession **with a version suffix**
+  (`PF00449.24`), so a `startswith("PF")` test passes while the string never equals `PF00449`. That
+  read as 0.0% agreement on all 816 reactions -- loud enough to catch, unlike a share that is merely
+  low.

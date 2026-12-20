@@ -22,6 +22,57 @@ automated survey work is good at screening and ranking (see the bounds review: i
 every hand-found case once run per genome) and cannot tell a wrong bound from a correct bound
 with an inconvenient consequence. **Validation has to come from outside the model.**
 
+## The roster-wide disagreement distribution: 87.3% over 816 reactions — 2026-12-20
+
+The hand-curated 14-reaction panel generalised, using `ec2pfam.json` (families derived from each
+reaction's own ECs out of UniProt, which knows nothing about this GPR) instead of hand lists. 685
+ECs → 1507 families, 1418 with an HMM, one `hmmsearch --cut_ga` pass of all of them over the whole
+85 094-protein reference proteome (124 125 hits), then joined per reaction.
+
+**816 reactions, 75 645 sequenced assignments: pooled agreement 87.3%, median per reaction 0.97.**
+
+| share | reactions | assignments |
+| --- | --- | --- |
+| 0.95–1.00 | **502** | **43 724** |
+| 0.75–0.95 | 180 | 19 272 |
+| 0.50–0.75 | 70 | 6 821 |
+| 0.25–0.50 | 35 | 3 207 |
+| 0.00–0.25 | 29 | 2 621 |
+
+**1. It cross-validates the hand panel: 87.3% against 86.1% on 60x the reactions.** The automatic
+derivation also recovers all eight hand-curated family sets, GH97 included at its 1.4% — so it would
+have caught unaided both errors I had to fix by hand. **~12–13% of checkable assignments carry no
+domain their reaction needs**, now measured roster-wide rather than on a panel.
+
+**2. The distribution is strongly bimodal: 62% of reactions are ≥0.95 and 58% of assignments sit in
+them.** The problem is concentrated — the low tail (<0.50) is **64 reactions and 5828 assignments,
+7.7% of the total** — so a targeted audit is tractable rather than a general reliability worry.
+
+**3. Part of the tail is a deprecated EC, and it is worth knowing before reading any of it as
+error.** `R_ZNabcpp`, `R_ZNabc` and `R_CA2tex` score 0.00–0.01 because their annotations use
+**EC 3.6.3.x, which was abolished and renumbered to 7.2.2.x**: UniProt holds **278** proteins under
+EC 3.6.3.5 against **107 804** under EC 7.2.2.-, so the derived families come from a 278-protein
+residue and are the wrong transporter class (`PF00122` P-type ATPase for an ABC transporter). 42
+reactions carry only 3.6.3.x ECs; excluding them moves the pooled rate to **88.1%** and accounts for
+9 of the 64 low-tail reactions. A small, diagnosable artefact — and the fourth time a low share has
+turned out to be the question rather than the answer.
+
+**4. The rest of the tail is a mix, and two classes are already known.** `R_GLYLEUHYDROc` and
+`R_GLYPHEHYc` (0.06) are the promiscuous aminopeptidases already declared unscoreable in the enzyme
+block. The six `R_DASYN*` acyl-chain variants (0.00 on ~87 assignments each) are different: EC
+2.7.7.41 has 31 139 UniProt proteins and yields `PF01148` (CDS), a plausible family, so those
+assignments genuinely lack it — the strongest candidate real finding in the tail, and unverified.
+
+**5. Shares remain lower bounds, for the reason established twice already.** An automatic family
+list is more complete than a hand one, not provably complete; 89 of the 1507 families had no HMM at
+InterPro and are counted and reported rather than scored as absent.
+
+**Usefulness:** the annotation-suitability question is now answered at roster scale — the reference
+GPR is ~87–88% consistent with Pfam where the EC pins a family, concentrated such that 62% of
+reactions are essentially clean and 64 carry the doubt. `audit_all.tsv` ranks every reaction, so a
+specific call's annotation basis can be checked before it is trusted or reported. This is the
+measurement the FBA-methodology thread needed before it could treat annotation as settled.
+
 ## Can the mucin/glucuronide activities be added? Nothing is lacking but the universe — 2026-12-20
 
 The four unexpressible enzyme activities are one capability class (mucin and glucuronide foraging),
