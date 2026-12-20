@@ -3371,3 +3371,14 @@ genomes — plus H2 at 0.033-0.100 on four.
   class was *measured* before computing an AUC over it.
 - **Method:** the strain rows are 12.8x replication, not independent evidence; the scoring did
   deduplicate to cells, but anything treating rows as independent inflates n thirteenfold.
+
+### 2026-12-20 — Thread handed off to FBA methodology
+
+The annotation-suitability question that this thread's validation work ended on is answered, so the
+active thread is now **[`fba-methodology-20hm.md`](fba-methodology-20hm.md)**. That plan carries the
+decision, the target behaviours, the recall metric and baseline, the two universe ceilings, and the
+settled traps; new FBA work goes there. This file stays the record for the reaction-parameterised
+model and its by-products.
+
+**Usefulness:** a clean handoff — the next session starts with a well-posed metric and a target list
+rather than re-deriving either.

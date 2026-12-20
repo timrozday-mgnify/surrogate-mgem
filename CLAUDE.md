@@ -16,7 +16,18 @@
 > The existing **`src/surrogate_mgem/`** package (PyTorch + MICOM growth
 > surrogate, documented below) is **legacy/reference** — kept, not deleted.
 >
-> **Active thread (from 2026-12-18): the reaction-parameterised model, `mu(u, z)`
+> **Active thread (from 2026-12-20): FBA methodology for the 20HM's known metabolic
+> behaviours.** Plan: [`docs/research/fba-methodology-20hm.md`](docs/research/fba-methodology-20hm.md).
+> Opened because annotation suitability is now established — reference GPR is **87.3% Pfam-consistent
+> over 816 reactions**, and the shuffled-annotation null shows the sequence evidence load-bearing for
+> enzyme capability (+0.32/+0.45 AUC) and **inert for secretion** — so the loss sits in the FBA
+> composition, not the annotation (presence 0.90 → uptake 0.755 → secretion 0.587 on one posterior).
+> Targets: *Roseburia* butyrate at 3% of networks, *M. smithii* as an obligate methylotroph,
+> *V. parvula* secreting methanol. **Score recall-at-threshold on observed secretions, never an AUC:
+> NJC19 is presence-only** (baseline 25% at P>=0.5, 55% at P>=0.25). The validation record behind all
+> of it is [`docs/research/20hm-validation-knowledge.md`](docs/research/20hm-validation-knowledge.md).
+>
+> **Previous thread (2026-12-18, annotation//`mu(u, z)`): the reaction-parameterised model, `mu(u, z)`
 > with internal reactions as inputs.** It is run from a research plan, not
 > milestones: [`docs/research/reaction-parameterised-model.md`](docs/research/reaction-parameterised-model.md)
 > (motivations, directions, a dated log of results and decisions). Gates and M-numbers
