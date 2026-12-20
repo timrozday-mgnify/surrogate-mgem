@@ -785,9 +785,70 @@ is regenerable from `prior22_pre_diffusion.tsv.gz`, which is kept. The script no
 producers against 0.03-0.10 on the non-producers, and the one risk the promotion carried — free weak-acid uptake leaking into the
 carbon-use block — is measured and absent, because those metabolites are not in that panel.
 
-## Next session starts here — rewritten 2026-12-20, after promoting the diffusion prior
+### 2026-12-20 — Drafts regenerated under the promoted prior, and the secretion block restated
 
-### What this session did
+Next steps 1 and 4 of the previous session, in that order. Neither needed new evidence; both are re-runs.
+
+**1. The 22 drafts x 3 arms, rebuilt on the promoted prior** (`rebuild_drafts.sh`, 66 jobs, ~4 min at 8-way, 0 failures, all 66
+grow). They were the one artefact still built pre-promotion and the one most downstream work reads. The previous session's
+`rebuild_bacteria.sh` was the wrong driver for this — 225 jobs and ~45 min, of which the drafts are 66 jobs and ~4 min, because
+the vfa and carbon arms carry the cost and those are already current. A drafts-only driver is what this needed;
+`build_prob.py` picks each genome's own universe, so the archaea need no separate arm and `run_archaea.sh` was not required either.
+
+**Every genome in every arm changed, and the diff is exactly the diffusion class.** +13 to +21 reactions per genome
+(+358/-14, +357/-9, +355/-5 over the three arms). Of the 23 distinct reactions added in the `cur` arm, **18 are weak-acid or
+porin diffusion** — `ACt2r`/`ACt2rpp`/`ACt2ipp`/`ACtex`, `PPAt2pp`/`PPAt6`/`PPAtex`, `BUTt2r`/`BUTt2rpp`/`BUTtex`,
+`L_LACt2r`/`L_LACt2rpp`/`L_LACtex`, `D_LACt2`/`D_LACt2pp`/`D_LACtex`, `FORtex`, `SUCCtex` — in 15 to 22 of the 22 genomes. The
+only others are `BUTCT` in the two butyrate producers, as it should be, and five incidental gap-fill by-products
+(`GCALDt` x2, `APSR2`, `SHSL4r`, `THRD`). The 14-reaction removals are gap-fill substitutions, not losses: `GLCpts` x3,
+`FOLR2`/`FOLt` x2, the rest singletons — a cheaper route displacing one the minimisation had previously bought.
+
+So at the 0.5 threshold **the VFA export step is now present in all 22 drafts, producers and non-producers alike.** That is the
+credit being what it claims to be — one reaction-level fact, invariant under genome permutation — and it means the draft no
+longer distinguishes producers on transport at all. Discrimination has to come from the CoA route, and the measured posterior
+says it does (listed producers 0.91 against unlisted 0.23, and butyrate 1.000/0.933 against 0.033-0.100).
+
+**2. The secretion block, restated on a statistic the panel can carry** (`secretion_metric.py`, no solves). The complaint was
+that `null_report.py`'s n-weighted AUC is diluted by products that cannot rank: measured now, **only acetate** is at 1.00 in every
+genome of the real arm (L-lactate is no longer). Dropping it is worth something but not much. The statistic is
+`transport_compare.py`'s — mean `P` on the observed pairs against permuting genome labels within each product — and the truth set
+is verified identical to `recall_null.py`'s and `null_report.py`'s (73 pairs, 18 genomes).
+
+| arm | mean `P` | perm null | skill | p |
+| --- | --- | --- | --- | --- |
+| real | 0.659 | 0.597 | **+0.061** | **0.0016** |
+| null A (evidence permuted) | 0.546 | 0.520 | +0.025 | 0.0655 |
+| null B (all permuted) | 0.453 | 0.429 | +0.023 | 0.1135 |
+
+(non-saturated products, n=59; all nine products give +0.050 / +0.021 / +0.019 at the same p-values.)
+
+**The within-arm test is now decisive and the between-arm one still is not.** Real beats its permutation null at p = 0.0016 where
+neither shuffled-annotation arm does (0.066, 0.114) — a statement the AUC could not make. But real minus null A is
+**+0.036 [-0.004, +0.080]**, which still includes zero.
+
+**The power claim checks out, once the resampling unit is held fixed** — and that was worth checking, because `null_ci.py`
+resamples cells within item while this resamples genomes, so comparing the published AUC CI against this one would have conflated
+the statistic with the unit. On the same genome bootstrap:
+
+| real - null A | all products | not saturated |
+| --- | --- | --- |
+| n-weighted AUC | +0.064 [-0.098, +0.218] | +0.073 [-0.114, +0.251] |
+| mean `P` - perm null | +0.029 [-0.003, +0.067] | +0.036 [-0.004, +0.080] |
+
+Half-width relative to the point estimate goes **2.5 -> 1.2**, i.e. about twice the power on the same data, and the lower bound
+moves from -0.114 to -0.004. **Quote the mean-`P` statistic for this block, with the per-arm permutation p-values beside it; the
+AUC is retired for block a.** It stays the right metric for blocks b-d, whose panels are not saturated.
+
+**State.** `prob_{cur,with,no}_0.5/` are current (old generation kept as `prob_*_0.5_pre_diffusion/`); every artefact in
+`compare/` now rests on the promoted prior except `carbon_arms/` and the non-`dif_` `route_gap/` outputs, neither of which is
+quoted. Disk is at **2.2 GiB free** with three generations of draft backups on it — `*_pre_electron` (534 MB) is the first to go.
+
+**Usefulness:** the networks downstream work reads now match the prior that is quoted, with the added set measured rather than
+assumed; and block a has a metric that can resolve its real arm from chance, which the AUC could not.
+
+## Next session starts here — rewritten 2026-12-20, after regenerating the drafts and restating block a
+
+### What the promotion session did
 
 1. **Refreshed the stale headline.** `vfa_posterior.tsv` had never been updated for the `BUTCT` re-run of the two butyrate
    producers (old step 5).
@@ -808,30 +869,22 @@ Acetate saturates at 1.00 whatever is done. **Spend effort there.**
 
 ### Next steps
 
-**1. Regenerate what still rests on the pre-promotion prior, before building anything on it.** The blocks are all current; the
-**22 drafts in `prob_{cur,with,no}_0.5/` are not** (`build_prob.py`, via `rebuild_bacteria.sh`, 225 jobs ~45 min), nor is the
-`carbon_arms/` comparison, nor any `route_gap/` output but the `dif_` arm. Drafts are the artefact most downstream work reads,
-so regenerate them first if the next job touches a network rather than a score.
-`prior22{,_nullA,_nullB}_pre_diffusion.tsv.gz` are kept, so anything can be scored both ways.
+**Done since** (see the log entry above): the 22 drafts x 3 arms are regenerated on the promoted prior and swapped in, and
+block a is restated on the mean-`P` statistic. Steps 1 and 4 of the list below are therefore struck; three remain.
 
-**2. Sub-family HMMs where a family spans several functions** — the one sequence job still standing, and the recipe is validated.
+**1. Sub-family HMMs where a family spans several functions** — the one sequence job still standing, and the recipe is validated.
 The user is assembling sequence collections; PF13336 is the worked case (four EC numbers, five *Bacteroides* carry it, none makes
 butyrate). **Recipe:** cluster the reviewed members at 30% identity, check the clusters are function-pure, build one profile per
 cluster — that separated `SDF` (179 succinate / 162 other) and `SSF` (61 acetate / 25 other) cleanly. Screen any new family
 against `compare/pfam_ec_breadth.tsv`, and **check each "BUILD AN HMM" row of `hmm_targets.tsv` for a missing EC first** —
 `CODHr`, `DHORD7`, `POR2`, `POR3` and `ALDD4` have families in Pfam already.
 
-**3. Replace the `BUTCT` cut-off once a collection exists.** Currently 48.0% identity, midway between the least similar reference
+**2. Replace the `BUTCT` cut-off once a collection exists.** Currently 48.0% identity, midway between the least similar reference
 positive pair (54.1%) and the closest other-function relative (41.8%), from UniProt reference proteins only. Five producers in
 this panel cannot both set a threshold and test it. **With the transporters no longer binding, `BUTCT` is the only
 genome-specific step left in the butyrate route**, so the cut-off now decides the headline rather than trimming it.
 
-**4. State the secretion block on a metric the panel can carry.** Its AUC moved +0.050 [-0.043, +0.142] and could not show more:
-acetate is 1.00 in every genome in both arms and L-lactate 1.00/0.93, so most cells carry no ranking information. Mean `P` on the
-*non-saturated* products against the shared-permutation null — `transport_compare.py`'s own statistic — is better powered on the
-same data and is what the arm was decided on. Fixing the metric is cheaper than any new evidence and it is pure re-scoring.
-
-**5. Low expected value, recorded so it is not mistaken for a gap: per-subfamily profiles for the five promiscuous carboxylate
+**3. Low expected value, recorded so it is not mistaken for a gap: per-subfamily profiles for the five promiscuous carboxylate
 families.** The target is the **42 proteins** that are near-ties between two subfamilies at ~30% identity
 (`subfamily_margin.tsv`). It would sharpen the annotation record and is unlikely to move `P`: the best-matching subfamily is
 already the *non*-transporting one in 34/35 `SDF`, 48/48 `SSF` and 21/21 `CitMHS` cases, and those four products show no
@@ -840,7 +893,8 @@ genome-specific skill even when credited generously. Do it for annotation accura
 **Do not spend effort on**: a butyrate or propionate transporter HMM (done, 2026-12-20 — the reaction is weak-acid diffusion and
 needs no gene, and crediting it doubles the margin); mapping the carboxylate transporter families by substrate (done, negative);
 a model class beyond profile HMMs for those families (clustering already separates them); a route-level or correlated sampler
-(measured); a different FBA objective or product inhibition for `P` (already a maximum over feasible fluxes); strain mismatch
+(measured); an AUC for the secretion block (done, 2026-12-20 — its panel saturates, mean `P` against the shared-permutation null
+is twice as well powered on the same data); a different FBA objective or product inhibition for `P` (already a maximum over feasible fluxes); strain mismatch
 (unmeasurable with this panel); the mucin/glucuronide and bile-acid columns (content gap); an AUC against NJC19 secretion
 (presence-only); the archaeal ferredoxin-pool repair (not needed); building families that Pfam already has.
 
@@ -853,12 +907,13 @@ idempotent, both called at the end of `prior22.py`), `prior22_null{A,B}.tsv.gz` 
 `vfa_posterior{,_nullA,_nullB}.tsv`, `carbon_score{,_nullA,_nullB}.tsv`, `carbon_transport.tsv`,
 `enzyme_score{,_nullA,_nullB}.tsv` — all five blocks scored under the promoted prior — and
 `route_gap/` (bacterial transport seeds, archaeal methane re-run, and the `dif_` arm).
-**Stale against the live prior:** `prob_{cur,with,no}_0.5/` (22 drafts each, all grow, but built pre-promotion) and
-`carbon_arms/`.
+`prob_{cur,with,no}_0.5/` (22 drafts each, all grow, regenerated on the promoted prior 2026-12-20; the pre-promotion
+generation is kept as `prob_*_0.5_pre_diffusion/`), and `secretion_metric.py` (block a on the mean-`P` statistic, no solves).
+**Stale against the live prior:** `carbon_arms/` and `route_gap/` outputs other than the `dif_` arm. Neither is quoted.
 
 **Backups, ~1.1 GB in total, reclaimable:** `*_pre_atp` (before the bacterial closures), `*_pre_arch` (before the
 archaeal ones), `*_pre_butct` / `*_pre_methane` (prior before each evidence addition), `*_pre_electron` (older).
-Disk was at **2.8 GiB free**, so clear `*_pre_electron` first if a run needs room.
+Disk is at **2.2 GiB free** with three generations of draft backups (`*_pre_atp`, `*_pre_electron`, `*_pre_diffusion`), so clear `prob_*_pre_electron` (534 MB) first if a run needs room.
 
 **What goes into the nulls, corrected 2026-12-20.** The earlier blanket "the nulls were deliberately left unmodified" now
 splits in two. The methanogenesis and `BUTCT` overrides stay out of them: they attach *this genome's* evidence to a named
@@ -866,7 +921,9 @@ reaction, which is exactly the link null A exists to break. The diffusion credit
 identical under any permutation of genome labels, so crediting the real arm alone would manufacture the gap. Test to apply to the
 next addition: *would a genome permutation change it?* If no, it belongs in the nulls.
 Secretion block, n-weighted AUC, pre-promotion -> promoted: **0.574 -> 0.624** all genomes, **0.562 -> 0.609** bacteria only
-(the previously recorded 0.577 / 0.565 predates this session's `BUTCT` refresh of the two producers; the quantity is the same).
+(the previously recorded 0.577 / 0.565 predates the `BUTCT` refresh of the two producers; the quantity is the same). **That AUC is
+retired for block a as of 2026-12-20** — quote mean `P` against the shared-permutation null instead (`secretion_metric.py`): real
+0.659 vs null 0.597, p = 0.0016, against null A's p = 0.066 and null B's 0.114. The AUC stays right for blocks b-d.
 If a future evidence addition touches many genomes, re-check that it does not carry the block.
 
 **Careful: another session was in this directory.** On 2026-12-20 at ~20:42 a stray shell from a different Claude session was
@@ -901,10 +958,10 @@ survey, no solves), `reference_evidence.py` (`BUTCT` + methanogenesis evidence; 
 it edits `prior22.tsv.gz`), `mvhhdr.py`, `egc_fix_v4.py` (archaeal closure solver with `CO2FIX` protected),
 `carbon_transport.py` (carbon-use with the probed compound's transporters on), `verify_atp.py`,
 `rebuild_atp_check.py`, `arch_check.py`, `hmm_targets.tsv`, `pfam_ec_breadth.tsv`, `atp_closures_{bacteria,archaea}.tsv`,
-and the drivers `rebuild_bacteria.sh` (225 jobs, ~45 min) / `run_archaea.sh` (24 jobs, ~3.5 min) /
+and the drivers `rebuild_bacteria.sh` (225 jobs, ~45 min) / `rebuild_drafts.sh` (the drafts alone, 66 jobs, ~4 min, all 22 genomes including archaea) / `run_archaea.sh` (24 jobs, ~3.5 min) /
 `run_butct.sh`. New reference data: `reference/uniprot_coa_transferases/` (79 sequences + hits) and
 `reference/methanogenesis_markers/` (19 Pfam markers + per-genome hits).
 
-**Usefulness:** a record of the four things this session did, five ordered next steps with their yardsticks, eleven excluded
-directions, and the run-directory state a fresh session needs — including which artefacts are now stale against the live prior
-and which claim about the nulls was corrected.
+**Usefulness:** what the last two sessions did, three remaining next steps with their yardsticks, twelve excluded directions, and
+the run-directory state a fresh session needs — the drafts and every quoted table now on the promoted prior, with only
+`carbon_arms/` and the non-`dif_` `route_gap/` outputs behind it.
