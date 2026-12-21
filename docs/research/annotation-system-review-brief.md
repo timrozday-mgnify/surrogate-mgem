@@ -1,13 +1,21 @@
-# Review brief: the annotation-improvement system (written 2026-12-21)
+# Review brief: the annotation-improvement system (written 2026-12-21, amended the same day)
 
 Written by the session that built it, for a later session asked to review it. **Bias warning: I chose the
 claims, the statistics and the nulls below, so treat my confidence as evidence about me, not about the work.**
 Where I already distrust something I say so; those are starting points, not the boundary of what is wrong.
 
 **The one-line state: the system has produced zero promoted annotation changes.** It has produced two profile
-HMMs, a co-location test, a credit script, three generations of null and ~2,200 solver jobs. Nothing is in the
+HMMs, a co-location test, a credit script, four generations of null and ~2,300 solver jobs. Nothing is in the
 live prior. A review should therefore ask whether the framework is sound *and* whether it is capable of
 delivering, which are different questions.
+
+**Amendment, same day.** The n=300 paired run was stopped at 25 of 60 permutation sets, because the null turned
+out to be **enumerable exactly** from data already written (C4, C11), and the exact null **fails two of the three
+pre-stated conditions** while passing the first decisively (`p = 0.0025`). Worse for the framework: the credit
+moves `P` in the same direction on all 14 genomes, so the arm reduces to a hypergeometric statement about the
+credit assignment and **the FBA composition adds no discriminating information at all** (C12). C4 is closed;
+C11 and C12 are new and both outrank most of what is above them. The fourth log entry in
+`fba-methodology-20hm.md` has the numbers.
 
 Primary sources, in the order a reviewer should read them: `docs/research/hmm-candidates-survey.md` (the method
 and all four tiers), `docs/research/fba-methodology-20hm.md` (the raffinose arm's two log entries),
@@ -50,11 +58,13 @@ addendum 2 and tested it against a larger null. That is the right repair, but th
 statistic selected on the same data it is being tested against. *Check:* is there a pre-registered statistic
 that was never looked at? If not, the honest framing is exploratory throughout.
 
-**C4. Exact pairing.** The n=300 design re-solves only 5 genomes per arm because uncredited genomes are claimed
-bit-identical to the baseline. Verified at n=30 across the real arm and all 60 permutation sets (max
-|difference| = 0.0). *Check:* it is verified **only at n=30 and only for seed 0**. Confirm it at n=300 before
-trusting any n=300 number -- `carbon_score_n300live_*` vs `carbon_score_n300rp*_*` on a genome outside that
-set's credited 5. If it fails, the entire n=300 run is invalid.
+**C4. Exact pairing -- CLOSED, and it holds in a stronger form than claimed.** The n=300 design re-solves only
+5 genomes per arm because uncredited genomes are claimed bit-identical to the baseline. Confirmed at n=300 on a
+test the n=30 check could not run: a credited genome's `P_capability` is **bit-identical across every permutation
+set it appears in** (14 genomes, 4-14 sets each, max spread 0.0000000000). So `P` is a function of
+`(genome, credited?)` alone and the other four genomes in an arm are irrelevant. *Residual check:* seed 1 is
+unverified, and determinism within a seed is not insensitivity to it -- see [[determinism-is-not-insensitivity]]
+and the seed move of 0.017 that this very arm turns on.
 
 **C5. `--top 10`.** I read DIAMOND's filter off the per-query `min(bits)/max(bits)` floor at 0.893, never from a
 command. *Check:* 0.893 is below 0.90, so either the floor is not exactly 10% or bitscore rounding explains it.
@@ -85,15 +95,36 @@ price the arm in advance and matching the measured 0.9796 to 3 dp. *Check:* 14 p
 arithmetic rather than predictive -- if the credit saturates the transport term to ~1, the product reduces to
 `P(RAFGH)` and the "prediction" is nearly tautological.
 
+**C11. The null was enumerable all along, and I sampled it.** A credit arm assigns `k` of `G` genomes, so the
+null has `C(G,k)` members -- here `C(14,5) = 2002`, enumerable in seconds once C4 holds. I ran 60 Monte-Carlo
+draws instead, twice (n=30 and n=300), for ~840 and ~190 jobs. The exact null puts the real assignment **5th of
+2002**: `p = 0.0025`, but **4 assignments beat it**, so the pre-stated strict-exceedance condition fails and the
+25 sampled sets were on course to pass it by luck (those 4 are 0.2% of the space). *Check:* I enumerated using
+credited `P` harvested from permutation outputs -- re-derive the 28 numbers independently (14 genomes x
+credited/uncredited, one solve each, 28 jobs) rather than trusting my harvest, and confirm the real arm's own 5
+match. **A sampled null cannot establish strict exceedance; enumerate or drop the condition.**
+
+**C12. The FBA composition is inert for this arm, and this is the finding that bears on question 5.** The credit
+raises `P_capability` on **every one of the 14 genomes** (+0.087 to +0.347, users and non-users alike), so the
+paired statistic `D` is a monotone function of how many true users were credited. The arm therefore reduces to
+"5 users drawn from 7 of 14", `21/2002 = 0.0105`, against the composed `0.0025` -- agreeing to a factor of 4.
+**~2,300 LP-solve jobs were an expensive way to ask which genomes received the annotation.** *Check:* this is my
+own strongest claim against my own work, so test it rather than accept it -- does any credit in this block move
+`P` non-monotonically for some genome, and is there an observable (secretion, a cross-feeding link, a community
+solve) where the composition *does* discriminate? If not, the validation stage should be a hypergeometric test
+on the credit assignment and the solver should be removed from the loop.
+
 ## 3. What I most expect to be wrong
 
 In order. These are my own suspicions, not findings.
 
 1. **That the raffinose phenotype truth (7 users, 7 non-users) is solid enough to adjudicate anything** -- see
    C1. It is the best-powered anchor in the survey and I never audited it.
-2. **That more samples is the right axis.** The power bound says n=300 fixes the resolution. If the genome
-   errors are correlated (C2), or if the truth set has label noise (C1), neither is cured by sampling harder,
-   and the 6-hour run buys nothing. I did not test for either before spending it.
+2. **That more samples is the right axis -- now largely confirmed as wrong, for a third reason I did not
+   anticipate.** The power bound says n=300 fixes the resolution; correlated genome errors (C2) or truth-set
+   label noise (C1) would not be cured by sampling harder. Neither was what killed it: the statistic's null was
+   enumerable and the composition was inert (C11, C12), so **no sample count was ever going to settle this arm**.
+   I spent ~14 hours of solver time before asking whether the question needed a solver.
 3. **That "absent" calls in Tier 4 are correct rather than conveniently negative.** Three refutations in one
    session, all closing candidates cheaply, is the pattern a motivated reasoner produces when a tier is
    expensive to pursue. C6 and C7 are where to attack.
@@ -132,11 +163,16 @@ deleted earlier and much of `CLAUDE.md` rests on them alone -- that is a separat
 
 1. Is the `njc19_panel.tsv`-derived truth fit to adjudicate a per-genome capability credit? (C1)
 2. Is the power bound right, and is its independence assumption defensible? (C2)
-3. Does exact pairing hold at n=300? If not, discard the run. (C4)
+3. Could the pre-stated strict-exceedance condition ever have been met -- 21 of 2002 assignments are all-user
+   and mutually indistinguishable -- and what should replace it: a margin over the best null assignment, or
+   nothing? (C11) Pairing itself is answered: yes, exactly. (C4)
 4. Are the Tier 4 refutations sound, or did the ladder's purity filter hide the family? (C6, C7)
 5. Given all of the above, **is this system capable of promoting a credit at all with the data available** --
    and if not, what is the smallest change that would make it capable: a different observable, a different truth
-   set, or more phenotype data?
+   set, or more phenotype data? **C12 sharpens this into a concrete sub-question: is the FBA composition load-
+   bearing for any credit arm, or should the validation stage be a hypergeometric test on the assignment with no
+   solver in the loop?**
 6. Was any committed number affected by the process failures in section 4?
 
-Question 5 is the one that matters. The framework is good at saying no; nothing yet shows it can say yes.
+Question 5 is the one that matters. The framework is good at saying no; nothing yet shows it can say yes --
+and C12 raises the possibility that most of its machinery is not what is doing the saying.
