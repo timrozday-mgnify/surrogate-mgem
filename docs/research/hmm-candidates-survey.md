@@ -1,6 +1,6 @@
 # Profile-HMM candidates: reactions whose prior is vague and undiscriminating
 
-Survey run 2026-12-21, for the next session. Method to apply is the one that produced
+Survey run 2026-12-21, for the next session. **Superseded as the plan by `reaction-profile-references.md`** (purpose-built references per function, requirements 1-9); this file remains the candidate list and the method's origin. Method to apply is the one that produced
 `butct_r3.hmm` (`docs/research/butct-phenotype-reference.md`): a deliberately loose reference, loose
 threshold, matches sought in genomes of organisms with an **established** phenotype, and the
 phenotype — not the sequence identity — as the confirmation, iterated over two or three rounds.
@@ -43,8 +43,31 @@ Source: `docs/research/butct-phenotype-reference.md`, code in `~/Documents/surro
    scorers in `excluded_unverified.tsv` rather than using them.
 6. **Cutoffs by script, never by hand.** NC = best near-negative, TC = worst confirmed positive, GA = midpoint; ship with
    `--cut_ga`. Report the gap per round, and do not prefer the narrower profile for its wider gap.
-7. **Held-out test on the 22-genome panel**, used in no round: credited genomes, false positives, next-highest score.
-8. **Then the FBA arm**, yardstick written first, scored against the genome-permutation null (as for the gas credit).
+7. **Validate the evidence *class* once, on an external phenotype set, with no FBA (amended 2026-12-21 after review).**
+   Two questions were being answered by one gate: *is this kind of evidence valid* (does "a PUL with an alpha-galactosidase"
+   predict raffinose use?) and *should this genome be credited*. The 14-cell panel cannot answer the first: an evidence type
+   that only exists in one clade (SusCD PULs: Bacteroidales only) is perfectly confounded with phylogeny whenever that clade's
+   panel members share the phenotype -- all 5 panel Bacteroidales are raffinose users, so "0 non-users at every window" was
+   guaranteed before the test ran. So: score the evidence call itself (present/absent, no posterior, no solve) against a
+   trait database over **as many sequenced genomes as it covers** (Madin, BacDive; `reference/raff_abc_phenotype/madin/`),
+   with a null that **permutes within clade** (family or order), and report sensitivity and specificity *within* the clades
+   where the evidence can occur. A class that clears this is validated for every genome; one that cannot be tested this way
+   (no within-clade negatives anywhere) is **unvalidated, not refuted**.
+   **Independence check before scoring:** list which inputs the evidence shares with the reaction's existing prior and with
+   the route's other steps. The PUL test requires an alpha-galactosidase -- the same families that set `RAFGH` -- so a
+   transport credit from it is partly hydrolase evidence counted twice, and `P(transport) x P(RAFGH)` stops being a product
+   of independent terms.
+8. **Credit wherever a validated class fires.** No per-credit phenotype gate. The 22-genome panel becomes a
+   **contradiction check** (does any credited genome have an observed negative phenotype?), used in no round, not a test the
+   credit must beat.
+9. **Gate feasibility, before any run.** For any null over credit assignments, write down `C(G,k)` and **enumerate if it is
+   small** (2002 for 5 of 14; a sampled null cannot establish strict exceedance). Then compute the best `p` the panel can
+   give at all -- with 7 users / 7 non-users and `k = 5`, all-user assignments are 21/2002 = 0.0105 -- and drop any pass
+   condition the maximally favourable assignment could not meet.
+10. **FBA only where the network composition can change the answer.** For an uptake-capability credit the composed
+    posterior moved `P` the same way on all 14 genomes, so it reduced to the credit assignment and ~2,300 solves added no
+    information. Keep the FBA arm for secretion, cross-feeding and other observables where routes interact, and confirm by
+    a no-solve test (does the credit move `P` non-monotonically for any genome?) before spending one.
 
 ## Gene neighbourhood as annotation evidence (a sibling method to the profile)
 

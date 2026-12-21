@@ -898,6 +898,14 @@ is twice as well powered on the same data); a different FBA objective or product
 (unmeasurable with this panel); the mucin/glucuronide and bile-acid columns (content gap); an AUC against NJC19 secretion
 (presence-only); the archaeal ferredoxin-pool repair (not needed); building families that Pfam already has.
 
+**Amended 2026-12-21 after a first-pass review (`annotation-system-review-brief.md` section 7).** Before any further
+credit arm: (a) the raffinose transport credit is **clade-confounded** -- the PUL test fires only in Bacteroidales and every
+panel Bacteroidales is a user -- so its `p = 0.0025` is not evidence for the method; (b) the validation stage is replaced by
+the survey's new steps 7-10: validate each evidence class once on an external trait set (Madin/BacDive) with a within-clade
+null and no solves, credit wherever a validated class fires, use the 22-genome panel as a contradiction check, enumerate
+small nulls and check gate feasibility before running, and run FBA only where the network composition can change the answer.
+**Do not** re-run the raffinose arm at any `n`, or design another per-credit permutation null on the 14-cell panel.
+
 ### State of the run directory (`~/Documents/surrogate-mgems_runs/compare/`, not in git)
 
 **Live and current:** `universe_patched/` (both universes leak-free; archaea carries `MVHHDR`),
@@ -1347,3 +1355,21 @@ For GCMM construction the position is unchanged: the raffinose transport prior *
 sequence evidence does pick out true users at `p ~ 0.003-0.01`, which is real and was never in doubt after the
 AUC 0.98, but the pre-stated gate it was asked to clear was not a gate it could clear, and no arm in this block
 has yet produced a promoted annotation change.
+
+### 2026-12-21 -- First-pass review of the annotation-improvement system: the raffinose arm tested phylogeny
+
+**Motivation.** A review of `annotation-system-review-brief.md`, asked to critique it all at once before a step-by-step pass.
+
+**Result.** (1) The truth set is internally consistent (0 of 265 block b/d rows disagree across tools) but is AGORA
+reference-strain phenotype joined by species name, OR-merged across strains. (2) The PUL credit can only fire in
+Bacteroidales, and all 5 panel Bacteroidales are raffinose users with no SusD-carrying non-user anywhere in the panel, so the
+exact `p = 0.0025` measures the clade. (3) The PUL test requires an alpha-galactosidase, the families behind `RAFGH`, so the
+transport credit double-counts hydrolase evidence. (4) C11/C12 confirmed: strict exceedance was infeasible by construction and
+the FBA composition adds nothing to an uptake credit.
+
+**Decision.** Split validation in two -- evidence class validated once on an external trait set with a within-clade null and
+no solves; credits applied wherever a validated class fires; the 14-cell panel demoted to a contradiction check. Survey method
+steps 7-10 rewritten accordingly. C5-C9 and the process audit are still open.
+
+**Usefulness.** The framework gains a route to "yes" that does not depend on a 7/7 panel, and stops spending solver time on
+observables the composition cannot change. Nothing is promoted yet.

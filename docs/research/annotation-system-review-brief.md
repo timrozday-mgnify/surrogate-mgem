@@ -176,3 +176,33 @@ deleted earlier and much of `CLAUDE.md` rests on them alone -- that is a separat
 
 Question 5 is the one that matters. The framework is good at saying no; nothing yet shows it can say yes --
 and C12 raises the possibility that most of its machinery is not what is doing the saying.
+
+## 7. First-pass review (2026-12-21, a later session)
+
+Checked: C1, C2, C3, C4, C10, C11, C12, and the raffinose evidence builds. Not yet checked: C5-C9, section 4.
+
+**The finding the brief omits: the raffinose arm tested phylogeny, not the annotation method.** The PUL test can only fire in
+Bacteroidales, and all 5 panel Bacteroidales are raffinose users; no panel non-user carries SusD at all (*V. parvula* and
+*F. nucleatum* have 8 and 6 SusC, no SusD). So "0 non-users at every window" was guaranteed by construction, 4 of the 5
+credits are the clade signal, and the exact `p = 0.0025` measures "Bacteroidales use raffinose". The credit-permutation null
+treats every genome as able to receive the evidence and cannot see this. `hmm-candidates-survey.md` (PUL section, point 5)
+had already recorded the confound and the *T. forsythia* false positive; the arm's null and this brief dropped it.
+**Second:** the PUL test requires an alpha-galactosidase, the families that set `RAFGH`, so the transport credit counts the
+hydrolase twice -- which is also why C10 looks tautological.
+
+| claim | verdict |
+| --- | --- |
+| C1 | Tools never disagree on implied truth (0 of 265 block b/d rows), so first-tool-wins is moot. The labels are AGORA **reference-strain** phenotypes joined to our genomes by species name and OR-merged across up to 8 strains (one conflict anywhere: *S. parasanguinis* trehalose). Audit *R. intestinalis* = non-user first: all 4 baseline mis-ranked pairs involve it. |
+| C2 | Independence holds for Monte Carlo error (per-genome seeded chains; the shared prior is fixed, not resampled). 0.062 vs 0.069 is one draw of a difference, expected ~0.8 sigma, so unremarkable. Moot now; the bound never covered between-genome sampling, which is the real uncertainty at 14 genomes. |
+| C3 | True, so exploratory; matters little since `D` is monotone in users credited. |
+| C4 | Correct, and follows from per-genome seeding in the code -- derivable by reading it. |
+| C10 | Near-tautological: credit pins transport at 0.99, so `P ~ P(RAFGH)` on credited genomes, compounded by the double count. |
+| C11 | Correct; condition (b) was infeasible by construction (21 all-user assignments). |
+| C12 | Correct, and too lenient: the hypergeometric that replaces it is itself clade-confounded. |
+
+**Answer to question 5, provisional:** not with this gate. The gate merges "is the evidence class valid" with "credit this
+genome", and asks a clade-confounded 14-genome panel to answer the first. Amended method (survey, steps 7-10): validate each
+evidence class once on an external trait set with a within-clade null and no FBA; credit wherever a validated class fires;
+the panel becomes a contradiction check; check gate feasibility and enumerate small nulls before running; keep FBA for
+observables where composition matters. The CUT1 profile already nearly meets this (external positives, panel used in no
+round); the PUL test does not (built after seeing the panel, window settled with labels in the same table).
