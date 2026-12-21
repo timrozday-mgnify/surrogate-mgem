@@ -46,6 +46,48 @@ Source: `docs/research/butct-phenotype-reference.md`, code in `~/Documents/surro
 7. **Held-out test on the 22-genome panel**, used in no round: credited genomes, false positives, next-highest score.
 8. **Then the FBA arm**, yardstick written first, scored against the genome-permutation null (as for the gas credit).
 
+## Gene neighbourhood as annotation evidence (a sibling method to the profile)
+
+Recorded 2026-12-21, after the PUL arm. **Before building a profile, ask whether co-location answers the
+question instead** — for a reaction whose gene sits in an operon or a utilisation locus it often does, it is
+exact rather than learned, and in this project it was **free**: the Pfam scans of all 21 genomes were already on
+disk under the 20HM+ pipeline results, and protein ids are prodigal-ordered (`<contig>_<n>`), so gene distance
+is a subtraction. The worked case is `reference/raff_pul/pul_scan.py`.
+
+**When it beats a profile.** A profile scores one protein against one family; it cannot say *which* paralog does
+*which* job. Bacteroidales carry **93-140 SusC and 59-102 SusD paralogs per genome**, so no SusC profile can be
+discriminating at any threshold — but a susC/susD pair **within 10 genes of the alpha-galactosidase** picks out
+one locus. That is the general shape: where substrate specificity is carried by the *locus* rather than by the
+*sequence*, neighbourhood is the identifying evidence and homology is not
+([[family-presence-is-the-wrong-grain]]). The same logic covers polysaccharide utilisation loci generally, PTS
+and ABC operons, and any transporter sitting beside the hydrolase or kinase for its own substrate.
+
+**Why it suits this survey's own gap.** Tier 1's candidates are transporters with **no EC**, so the EC -> Pfam
+route cannot reach them at all (`hmm-targets-20hm.md`), and Tier 3's are families carrying 5-97 ECs where
+presence is near-meaningless. Both are exactly the case where "what are its neighbours" is informative and
+"what family is it in" is not. It is also the cheapest way to use an annotation already computed: no new HMM, no
+new search, no phenotype round.
+
+**What it does and does not establish.** It reports **gene content, not phenotype** — the same ceiling the
+profile has. Measured limits, both from the raffinose run:
+
+| failure | case | lesson |
+| --- | --- | --- |
+| false positive | *T. forsythia* has an alpha-galactosidase 5 genes from a susC/susD pair and is **asaccharolytic** | a complete-looking locus in an organism that ferments nothing is still a complete-looking locus |
+| false negative | *P. merdae*, an observed user, has its only alpha-galactosidase 18 genes from a susC and **no susD on that contig**, across a 22-contig draft | **co-location is lost to assembly fragmentation**, so a draft genome is penalised for its assembly, not its biology |
+
+So it needs the same phenotype gate a profile needs, and the negative controls must sit **inside the clade** —
+the raffinose panel's seven non-users are all Gram-positives with zero SusD, which makes the test look perfect
+while only showing "is a Bacteroidetes". Report the window sensitivity (here: stable over 3-40 genes) and the
+per-genome paralog counts, because a window wide enough to catch a real operon on a fragmented assembly is also
+wide enough to pair unrelated genes in a dense genome.
+
+**Practical notes.** Distance must be computed per contig, never across the whole id space. Drafts need a
+same-contig check before a distance check, or a missing partner reads as "far away" rather than "absent". And
+UniProt's own Pfam cross-references plus ordered locus tags give the same test for an external genome with no
+HMM run at all — that is how *P. gingivalis* and *T. forsythia* were scored here — but a proteome with no
+ordered locus tags (*B. ovatus*: 180 susC, 140 susD) cannot be tested that way at all.
+
 ## Tier 1 pre-check, raffinose and lactose (2026-12-21, step 0 applied)
 
 Priors (`p_cur`) per genome against the carbon-block phenotype:
