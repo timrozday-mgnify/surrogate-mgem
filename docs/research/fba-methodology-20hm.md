@@ -1159,3 +1159,75 @@ equal to the corresponding arm file, so the credit cannot double-apply — both 
 22 drafts and every block score can be regenerated from source. Worth stating as a rule: **a credit
 promoted by editing data files is not promoted until the script that builds those files produces it**,
 and the cheap check is to rebuild from the pre-credit backup and diff.
+
+#### The raffinose transport-evidence arm: a technical pass that I do not think is established (2026-12-21)
+
+Transport is the undiscriminating half of the raffinose route. Measured on the priors already on disk, over the
+14 scored carbon-block cells (7 observed users, 7 not): **`RAFGH` (alpha-galactosidase) alone AUC 0.98,
+transport (`RAFFINt2`|`RAFFabc`) alone 0.796, the two combined 0.878** — and `P(capability) ~= P(transport) x
+P(RAFGH)` reproduces the sampled posterior at **r = 0.939**, so the effect of any prior change can be priced
+with no sampling. The transport term *dilutes* the hydrolase, and the one false positive (*R. intestinalis*, a
+non-user) carries the **highest** transport term in the set.
+
+The arm credits `RAFFINt2`/`RAFFabc` to 0.99 for the 5 genomes with actual importer evidence — 4 Bacteroidales
+with a raffinose PUL (`reference/raff_pul/`) and *S. parasanguinis* from the CUT1 profile at >= TC
+(`reference/raff_abc_phenotype/`). Nothing is suppressed. Yardstick in `log/raff_arm_yardstick.txt`, written
+first. `raff_evidence.py`, `run_raff_arm.sh` (42/42), `run_raff_perm.sh` (280/280, 0 failures).
+
+| | AUC over the 14 cells |
+| --- | --- |
+| live prior | 0.929 |
+| **real arm** | **0.9796** |
+| shuffled-annotation nullA / nullB | 0.612 / 0.602 |
+| **credit-permutation null** (20 sets, 5 arbitrary scored genomes each) | median 0.939, max **0.9796** |
+
+1. **The pre-stated margin test was tautological, and I should have caught it when writing the yardstick.**
+   The credit is correctly *excluded* from nullA/nullB (it is genome-specific and sequence-derived — the
+   "right evidence, right reaction" link null A exists to break, unlike the genome-invariant diffusion
+   credits), so those arms cannot move and `real - null = (live - null) + (real - live)` identically. Measured:
+   live-nullA +0.317, real-nullA +0.367, difference +0.050 = the AUC gain to 3 dp. **A null that contains no
+   credit cannot adjudicate a credit.** The shuffled nulls do establish that the *live* prior has
+   genome-specific skill (0.929 vs 0.61); that is all.
+2. **The right null permutes which genomes are credited, and the arm does not clear it.** Real 0.9796 is
+   **tied exactly by permutation k=10** and strictly beaten by none, giving **empirical p = 0.095**. It sits
+   above the 95th percentile (0.960) only because with 20 points that quantile falls between the top two order
+   statistics — so the pre-stated pass condition is satisfied on a technicality. **Report p = 0.095: not
+   established.**
+3. **The metric has almost no headroom, which is the real problem.** At baseline only **4 of 49 user/non-user
+   pairs are mis-ranked, and all four involve `ABYJ02`** alone. So raffinose AUC on these cells is essentially
+   the single question "is *R. intestinalis* out-ranked", and any permutation that lifts one user past it
+   without crediting it captures most of the gain — which is why 16 of 20 score 0.93-0.96 and the 4 that credit
+   `ABYJ02` are the 4 worst (median 0.867 against 0.949). **This is the fail condition the yardstick named**
+   ("if AUC rises because every user saturates, report level fixed, skill unchanged").
+4. **An exploratory statistic does clear it, and it was chosen after seeing the data.** The user-minus-non-user
+   mean margin has headroom where AUC does not: real **0.638** against a permutation max of 0.581, **0 of 20**
+   reaching it, p = 0.048. By this project's own standard that is a hypothesis, not a result — it needs its own
+   pre-stated run.
+5. **Every per-genome prediction passed exactly.** Credited users 0.693 -> 0.967 (the 4 Bacteroidales saturate
+   at 1.000); `ABYJ02`, uncredited, moves **+0.000**; uncredited non-users move **0.000**, not "at the seed
+   floor" as predicted — `carbon_score.py` seeds per genome, so a prior change in one genome cannot reach
+   another, and the chaos argument applies only within a changed genome. The two-term model's advance
+   prediction of 0.980 matched the measured 0.9796 to 3 dp, which is the most useful thing here: **it prices an
+   arm before spending the run.**
+
+**Four failed launches, all process management, none of them science.** (i) I blamed a full disk — the disk was
+at 100% with 2.5 GiB free and 301 MB of priors was written, but that is not what failed; (ii) and (i) both died
+because the stdout redirect `> log/raffperm/run.log` is opened by the shell *before* the script that runs
+`mkdir -p` on that directory — a disk death would have left partial output and a non-empty `failed.txt`, and
+there was neither; (iii) my own diagnostic `| head -25` sent SIGPIPE and killed the run after permutation 0,
+and the exit 0 shown to me was `head`'s; (iv) `nohup ... &` *inside* the harness's own background mode, so the
+reported completion was the wrapper's. Three of the four are one error: **the status shown belonged to a
+wrapper, not to the work** ([[a-background-wrapper-is-not-the-job]]). What works is `mkdir` as its own link in
+the chain, the script with its redirect, nothing wrapped around it — and verification by counting live
+processes and output files, never by an exit code. I also edited the runner *while it was executing*, which
+shells read incrementally; restored byte-for-byte and verified, no run corrupted.
+
+**Usefulness.** The durable gains are the **two-term decomposition** (`P(transport) x P(RAFGH)` at r = 0.939,
+which prices any prior change on this route for free and is the first such predictor in this block), the
+**demonstration that a genome-specific credit needs a credit-permutation null** rather than the shuffled-
+annotation ones, and the **headroom audit** — 4 mis-ranked pairs out of 49 — which says this metric cannot
+support a strong claim about any transport credit and that future raffinose work should be scored on a
+statistic with room, pre-stated. For GCMM construction the concrete gain is unchanged and modest: four
+Bacteroidales and one streptococcus now have a transport prior that reflects an actual importer rather than a
+family-level baseline, which matters for "who can take up raffinose" in a cross-feeding question. The credit
+itself is **not promoted**, on p = 0.095.
