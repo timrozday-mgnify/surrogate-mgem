@@ -8,6 +8,65 @@ phenotype — not the sequence identity — as the confirmation, iterated over t
 No solves. Scripts: `20hm_bands/../compare/{annot_survey.py,annot_rank.py}`, outputs
 `annot_survey_all.tsv` (all 6355 reactions) and `annot_candidates.tsv` (the shortlist).
 
+## Method for building a profile (the BUTCT method, generalised)
+
+Source: `docs/research/butct-phenotype-reference.md`, code in `~/Documents/surrogate-mgems_runs/reference/butct_phenotype/`
+(`build.sh`, `round_gate.py`, `genus_gate.py`, `set_cutoffs.py`, `score_panel.py`). Steps, in order:
+
+0. **Route pre-check, before choosing the target (added 2026-12-21, no solves).** Line up the prior of *every* step on the
+   metabolite's route (each transporter variant and the first catabolic step) against the phenotype, genome by genome. Target
+   the step that is undiscriminating **and** on the route the positives actually use. A phenotype is often reached by several
+   routes in different clades; a profile for one route must be scored against the organisms that use that route, never
+   against "everything with the phenotype" (BUTCT vs butyrate kinase).
+1. **Phenotype layer first, independent of any sequence.** A table of isolates with a *measured* phenotype (metabolite by
+   GC/HPLC, growth/acid on substrate), with citation and strain. Same-strain proteome + phenotype pairs carry the weight;
+   species-level entries are marked as such.
+   **Breadth (amended 2026-12-21, at the user's request; qualified the same day).** Aim for as many genera, families and phyla
+   as the evidence allows. A citable trait database spanning many phyla (Madin et al. 2020 *Sci Data* condensed traits, which
+   already supplies truth block `d`; BacDive) is the *first* place to look, but **check its coverage of the species you already
+   have before planning around it** — for raffinose it is NaN on every well-studied species and populated for obscure ones, so
+   the usable set was Madin plus hand-picked papers. Record species excluded for conflicting or absent phenotype, with the
+   reason. Same-strain gene-level positives
+   still carry the most weight; database phenotypes are species-level. Report each round's spread (genera / families / phyla)
+   beside its bit-score gap — BUTCT's 14 genera from one clade is the limit this amendment exists to push.
+2. **Proteome panel.** Positives from step 1; **hard negatives**: organisms that carry the confusable family (the
+   other-function relatives) but lack the phenotype. A negative that merely lacks the family proves nothing.
+3. **Loose round 1.** Search a few characterised seeds (Swiss-Prot / TCDB, protein-level evidence) against the panel at
+   `E <= 10`, no identity or coverage floor.
+4. **Phenotype gate.** A hit counts as positive only if its organism has the phenotype *and* it scores clear of every
+   negative-control hit. The score ranks hits within a genome; it never decides whether the genome counts.
+5. **Rebuild and widen, 2-3 rounds.** Gate expansion candidates by the *species'* phenotype in the trait database (a genus gate is
+   too coarse for sugar use, which varies within genera), and recruit positive and negative proteomes from as many phyla as carry
+   the family. If the round-1 seeds fall into separate clades that cannot share one profile and still clear the negatives, build
+   one profile per clade rather than one loose profile. Profile from the confirmed set; candidate list from UniProt names (an annotation, used only
+   as a list — almost all are inferred from homology); re-gate by genus-level phenotype with citations; record unverified high
+   scorers in `excluded_unverified.tsv` rather than using them.
+6. **Cutoffs by script, never by hand.** NC = best near-negative, TC = worst confirmed positive, GA = midpoint; ship with
+   `--cut_ga`. Report the gap per round, and do not prefer the narrower profile for its wider gap.
+7. **Held-out test on the 22-genome panel**, used in no round: credited genomes, false positives, next-highest score.
+8. **Then the FBA arm**, yardstick written first, scored against the genome-permutation null (as for the gas credit).
+
+## Tier 1 pre-check, raffinose and lactose (2026-12-21, step 0 applied)
+
+Priors (`p_cur`) per genome against the carbon-block phenotype:
+
+| step | raffinose positives (7) | raffinose negatives (7) |
+| --- | --- | --- |
+| `RAFFINt2` (H+ symport) | 0.56-0.68 | 0.53-0.67 |
+| `RAFFabc` | 0.03-0.05, *C. perfringens* 0.42 | 0.03-0.04, *R. intestinalis* 0.31 |
+| `RAFGH` (alpha-galactosidase, EC 3.2.1.22) | **0.96-0.99** | **0.27-0.51**, *R. intestinalis* 0.96 |
+
+1. **The catabolic step already discriminates; the transporter only caps the level.** AUC is 0.86 now, with *R. intestinalis*
+   the one false call, and it comes from `RAFGH`. A raffinose transporter profile can only add skill if it separates
+   genomes; if it credits everyone it is a ceiling raise (useful for calibration, not for ranking).
+2. **The positives are three clades, so three routes.** Five Bacteroidales, *C. perfringens*, *S. parasanguinis*. Streptococci
+   take raffinose by the MsmEFGK ABC system (CUT1 family), not by the RafB H+ symport that `RAFFINt2` encodes; Bacteroidales
+   have no PTS and use their own systems. `RAFFINt2` as a single target would be the wrong-route mistake step 0 exists for.
+   The negatives include *R. intestinalis* and *E. rectale*, which carry CUT1 ABC systems for other oligosaccharides — the
+   hard-negative class for the ABC route.
+3. **Lactose is already at AUC 1.00** (`LACZ` and `LCTSabc` carry it), so `LCTSt`/`LCTStpp` profiles would buy level, not
+   rank. Lower priority than the survey implied.
+
 ## What was screened for
 
 A reaction is a candidate when all of these hold:
@@ -120,3 +179,31 @@ would be wasted.
 3. **The score `width x (1 - p_sd/0.12) x log1p(in_drafts)` is a sorting heuristic**, not a
    calibrated quantity; read the columns, not the rank.
 4. Carbon-block counts are over the 15 carbon genomes, not all 22.
+
+## Raffinose ABC route, rounds 1-2 (2026-12-21, in progress)
+
+Directory `~/Documents/surrogate-mgems_runs/reference/raff_abc_phenotype/` (`proteomes.tsv`, `negatives_protein.tsv`, seeds,
+hit tables). Positives with gene-level evidence, same strain: *S. mutans* UA159 (msmE mutants lose raffinose; Russell 1992, Webb
+2007), *S. pneumoniae* TIGR4 (RafE; Rosenow 1999), *B. subtilis* 168 (MelE binds raffinose; Morabbi Heravi 2019). Organism
+negatives: *E. coli* K-12 (raf operon plasmid-borne), *E. faecalis* V583 (species-typical negative, strain untested).
+**Protein-level negatives** (added to the method): characterised CUT1 binding proteins for other sugars inside the positive
+genomes — MalX x2, MdxE, GanS, AraN. *L. acidophilus* NCFM's msm system is fructo-oligosaccharide, so it is not a positive.
+
+1. **Raffinose binding is two clades in this family.** MsmE vs RafE 572 bits; MelE vs either 45-57, *below* *E. faecalis*'s best
+   (64.6) and *B. subtilis*'s own YurO paralog (94). One profile cannot hold both and clear the negatives, so the streptococcal
+   MsmE/RafE clade is built first and MelE is a second lineage.
+2. **Round 2 (2 sequences)**: positives 892 / 891, best negative 73.1. Gap ~817 bits — and *useless*: the four divergent true
+   positives round 3 later confirmed score **77.7-187** under it, *Nonomuraea coxensis* at 77.7 against that 73.1. Round 2 could
+   not recognise a raffinose user outside *Streptococcus*.
+3. **Round 3, shipped: `raff_strep_r3.hmm` (7 seqs, 5 genera / 4 families / 2 phyla, gap +290) and `raff_mele_r3.hmm`
+   (3 seqs, gap +552).** The same divergent sequences now score 405.9-532.8 against a negative at 116.2. **The narrower profile
+   has the wider gap and the worse recall** — the BUTCT build's conclusion, here with the mechanism visible.
+4. **Madin is empty for every well-studied species in this build** (`carbon_substrates` NaN for *S. mutans*, *S. pneumoniae*,
+   *B. subtilis*, *E. coli*, *E. faecalis*) while carrying raffinose for four obscure ones. **So the breadth amendment's
+   "use a trait database, not hand-picked papers" is too strong**: the final set is Madin *plus* papers, and three candidate
+   species were excluded for conflicting or absent phenotype (*Globicatella*, *S. equinus*, *C. acetobutylicum*).
+5. **Held-out panel: 1 confident call, no false positive, and the five Bacteroidales users score 0.0** — they import
+   oligosaccharides by SusCD/TonB systems, a different family. That is the BUTCT wrong-truth-set result again: the profile
+   answers "does this genome carry a CUT1 raffinose ABC binding protein", not "can this genome use raffinose".
+6. **The one concrete prediction, not yet tested:** credit `RAFFabc` for *S. parasanguinis* (prior **0.027**, hydrolase 0.97,
+   observed user, `P_capability` 0.600). Needs a yardstick written first and the genome-permutation null.
