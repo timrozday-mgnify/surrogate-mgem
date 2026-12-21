@@ -1231,3 +1231,59 @@ statistic with room, pre-stated. For GCMM construction the concrete gain is unch
 Bacteroidales and one streptococcus now have a transport prior that reflects an actual importer rather than a
 family-level baseline, which matters for "who can take up raffinose" in a cross-feeding question. The credit
 itself is **not promoted**, on p = 0.095.
+
+#### The margin re-run: the test passes, its own pre-stated seed check voids it, and the cause is 30 samples (2026-12-21)
+
+AUC was retired for having no headroom (4 of 49 pairs mis-ranked, all involving `ABYJ02`). The replacement
+statistic, **pre-stated in `log/raff_arm_yardstick.txt` addendum 2 before anything ran**, is the margin
+`M = mean(P_capability | observed user) - mean(P_capability | non-user)` over the same 14 cells, with a null of
+**60** credit permutations (sets 0-19 reused — `raff_permute.py` is seeded, verified by regenerating set 7 and
+matching the recorded one) and a pass needing **both** p < 0.05 with ties counting against **and** strict
+exceedance of every permutation. 840 permutation jobs + 28 seed-check jobs, 0 failures.
+
+| | M |
+| --- | --- |
+| live prior | 0.4429 |
+| **real arm** | **0.6380** |
+| 60 credit permutations | median 0.4525, p95 0.5583, **max 0.6047** |
+
+**(a) p = 0.0164, 0 of 60 tie or beat. (b) strict exceedance holds. The test passes on both conditions it was
+given — and the pre-stated seed check voids it:** the real arm's M moves **0.0617** between SEED=0 and SEED=1,
+which is **1.85x** the 0.0333 gap between the real arm and the best permutation. The yardstick's own words were
+"the honest report is *inside the seed floor*", so that is the report. **The credit is not established.**
+
+1. **The statistic behaved exactly as designed, which is the methodological gain.** M is driven by *how many*
+   true users are credited -- monotone 0.300 / 0.367 / 0.426 / 0.486 / 0.557 / 0.593 across 0-5 users credited,
+   **Spearman +0.863** -- and is near-indifferent to whether `ABYJ02` is credited (0.457 against 0.428), where
+   AUC made those the four worst permutations. Prediction 2 confirmed. So M is structurally the right statistic
+   for a credit arm and AUC is not; it is the *resolution* that failed, not the design.
+2. **Prediction 3 was wrong, and its failure is the useful part.** I predicted the seed floor on M would be
+   small because the credit saturates its genomes at ~1.0. It is 0.0617 for the real arm and **0.1143** for the
+   live baseline. The error was looking at the credited genomes (which do saturate) and not at the **uncredited**
+   ones, which carry half of M and are resampled freely: `CR626927.1` reads 0.867 at seed 0 and 0.533 at seed 1.
+3. **The noise is Monte Carlo at 30 samples, quantitatively.** For `M` as a difference of two means of 7
+   genomes, each a mean of `n` Bernoulli draws, the predicted seed-to-seed move is `sqrt(2) x sqrt(2 x 0.25/n/7)`
+   = **0.069 at n = 30**, against an observed 0.062. Fully explained -- not chaos
+   ([[determinism-is-not-insensitivity]] does not apply), not a modelling artefact, not the null's design.
+   Predicted moves: **0.038 at n=100, 0.022 at n=300, 0.012 at n=1000**, so **n >= 300 puts the noise under the
+   0.033 gap** and n=30 ran the whole arm at twice its own effect size.
+4. **The credit's own effect is stable and the baseline is what moves.** Within a seed, uncredited genomes are
+   bit-identical between arms (per-genome seeding), so `real - live` isolates the credit: **0.1951 at seed 0 and
+   0.2477 at seed 1**, i.e. *larger* at the seed where absolute M is lower. The noise lives entirely in the
+   baseline. **Pair the statistic against the live prior at the same seed** rather than scoring absolute M, and
+   the arm becomes far cheaper to resolve.
+5. **Three generations of this test, and only the third found the real constraint.** The shuffled-annotation
+   null was tautological (it holds no credit); the credit-permutation null on AUC had no headroom; the margin
+   null has headroom and is swamped by sampling noise. **The binding constraint was never the null or the
+   statistic -- it was 30 posterior samples per genome**, and that is checkable in closed form before spending
+   a single job.
+
+**Usefulness.** The transferable result is a **power calculation for every credit arm in this block**: with 7
+users and 7 non-users at 30 samples, the margin's seed-to-seed noise is ~0.07, so **an arm whose effect is below
+~0.07 in M cannot be resolved at n=30 whatever null it is given**, and `sqrt` scaling says the fix is sample
+count, not permutations. Compute that bound before designing the next arm. Second, **M is validated as the
+statistic for a credit arm** (Spearman +0.863 with users credited, indifferent to any single genome) and AUC is
+disqualified for this block. Third, **score the credit paired against the same-seed baseline**, since the credit
+saturates and the baseline is what resamples. For GCMM construction nothing changes: the five transport priors
+stay un-promoted, and the cheapest route to settling them is a re-run at `n >= 300` on the paired statistic --
+~3x the per-job cost of a run that is already affordable, against the 840 jobs just spent on permutations.
