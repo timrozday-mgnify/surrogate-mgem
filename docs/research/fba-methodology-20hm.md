@@ -1084,3 +1084,54 @@ read against it for the price of one extra seed, and one of the two thresholds t
 on turns out not to survive. The transferable half is point 3: determinism at a fixed seed was
 mistaken for insensitivity to the input, and the fix — run the other seed before attributing anything
 to noise *or* to mechanism — costs minutes.
+
+#### The credit is promoted, and it improved a block it shares no metabolite with (2026-12-21)
+
+Promoted: all three priors swapped (`*_pre_gas` backups, exactly the 7 reactions changed in each),
+22 drafts rebuilt (66/66 jobs, all grow), blocks a-d re-scored (82 + 44 + 45 jobs, 0 failures).
+Drivers `run_gas_promote.sh`, `run_gas_promote_nulls.sh`, `run_carbon_seed1.sh`; the diffusion
+promotion's 45 `_d*` files are kept under their own tag for comparison.
+
+| block | promoted | pre-gas |
+| --- | --- | --- |
+| **a secretion**, recall `P>=0.5` | **0.918, null 0.856, p=0.009** | 0.712, null 0.693, p=0.303 |
+| **c enzyme** | **exactly 0 cells changed in all three arms** | — |
+| **b+d carbon**, `P_capability` real-nullA | **+0.1732** | +0.1152 |
+| **b+d carbon**, `P_benefit` real-nullA | **+0.2107** | +0.1127 |
+
+Draft diff, all three arms: **+92/+92/+94 added, -8/-6/-0 removed**, +3..6 per genome, the additions
+being exactly `ETOHt` x22, `H2td` x20, `FORtppi` x20, `ETOHtex` x15, `H2tex` x15 (the 15 being the
+Gram-negatives, the only genomes with a periplasm); every removal is a single-occurrence gap-fill
+substitution.
+
+**The carbon result is the interesting one, and it is not a direct effect: none of the 25 carbon
+metabolites is a credited reaction.** Scored against a seed floor rather than asserted
+(`run_carbon_seed1.sh`): `P_capability` real-nullA moves 0.0122 between seeds against a credit effect
+of **0.0580 (4.7x)**, `P_benefit` 0.0036 against **0.0980 (27.5x)**. So a transport credit on three
+gases improved the **carbon-use** block, by a margin well clear of scatter, through **redox
+coupling**: fermenting a sugar requires disposing of reducing equivalents, and H2 and formate are the
+canonical electron sinks, so opening them lets more sampled networks grow on a sugar they could
+otherwise not. The real arm's gap rose while **both** nulls' gaps fell, which is the signature of an
+effect that needs the genome-specific evidence to pay off.
+
+**`carbon_score.py` hardcoded `default_rng(0)` and ignored `SEED`.** The first floor run came back at
+**exactly 0.0000** over 173 cells x 2 columns — read as a broken knob rather than a result, and it
+was: 45 jobs that were identical by construction, one step from being reported as `ratio = infinity`.
+Now wired to match `vfa_posterior.py`. **A control that returns exactly zero is a control to check,
+not a floor.**
+
+Three controls failed this way in one session, each exiting 0 with plausible output: a job declared
+dead on a 0-byte log that ran for another 12 minutes and overwrote a scored file; a
+`while pgrep -qf "vfa_posterior.py"` wait-loop that matched its own command line and never exited;
+and this seed sweep on a hardcoded seed. In each case the tell was a value that was *too clean* —
+bit-identical files, `0.0000` — not an error.
+
+**Caveats.** The floor rests on **two seeds**, so it is an order-of-magnitude estimate. `P>=0.25`
+must not be quoted for block a: it moves p = 0.006 -> 0.096 between seeds. And every §13.5 number
+taken at `c^eq` = 0.1 mM predates this promotion.
+
+**Usefulness.** The secretion block's headline statistic beats its null for the first time and the
+carbon block improved with it, so formate, ethanol and H2 — the commonest fermentation by-products
+after acetate — are now usable for "who can dispose of this", which is half a cross-feeding question.
+The transferable half is that **a credit can pay off in a block it shares no metabolite with**, via
+redox balance, so a change's blast radius is not the set of reactions it names.
