@@ -332,10 +332,49 @@ flavoprotein families, so carrying both is weak evidence -- [[family-presence-is
 "NC <= score < GA" is a 0.1-bit band and classifies nothing. **Report the score as a margin to GA and read the
 distribution**; do not define a near-miss class from NC.
 
-**What is left of Tier 4.** The Pfam arm is closed: both testable candidates are refuted, by two different
-mechanisms. The three `sub`-only reactions remain open and need the **DIAMOND identity analogue** -- does a query
-protein sit just under the cluster's pid threshold against a labelled reference protein -- which is the same
-shape of question, equally cheap, and reuses `refs_allvall.tsv` plus the existing `sub` machinery. Not run.
+**The DIAMOND arm, run 2026-12-21: the `sub` gate cannot fire for any of the three, and the reason is the hits
+table, not a threshold.** `reference/tier4/{diamond_scan,sub_refs}.py`.
+
+The `sub` gate has three conditions and all must hold: the query protein's **best** DIAMOND hit is a reference
+protein in `tabs["sub"]`; the hits table is pre-filtered to hits where the reference's arch **equals** the
+query's; and pid >= the cluster threshold (50 / 30 / 50 here). Measured: **0 of 22 genomes have any hit in
+`hits22.tsv` to any of the 20 reference proteins** that make these three callable -- so condition one fails and
+**the pid threshold is never reached**. Changing it cannot do anything.
+
+**That is not the same as having no homolog, and a sensitive search proves it.** phmmer of those 20 reference
+proteins at `-E 1000` against all 22 proteomes (404 hits):
+
+| reaction | genomes with a hit | best bits | note |
+| --- | --- | --- | --- |
+| `GLXCL` | **20/22** | **349.6** (E = 5e-105) | unambiguous homologs, all 20 at E < 1e-3 |
+| `PPPGO` | 15/22 | 65.8 | 7 at E < 1e-3 |
+| `HBZOPT` | 9/22 | 61.8 | 5 at E < 1e-3 |
+
+**So `GLXCL` has a strong homolog in nearly every genome and still reads `absent` in 22/22.** The two things are
+reconciled by the hits table: `GCA_000151225.1|ABYV02000006.1_166`, phmmer's 349.6-bit match to the `GLXCL`
+reference `STM_v1_0.STM0517`, has exactly **one** row in `hits22.tsv` -- to `iAF692.Mbar_A0218` at **610 bits /
+57.2% pid**, a different labelled reference with a different reaction. Same for `CP009913.1|CP009913.1_1864`
+(one row, `iNF517.LLMG_RS06485`, 721 bits). These are TPP-dependent enzymes, a large paralogous family, so a
+350-bit hit to glyoxylate carboligase is **family-level homology to a better-matched relative**, not evidence of
+the ortholog -- [[family-presence-is-the-wrong-grain]] at the sequence level this time.
+
+**One thing is unresolved and it is the thing that could reopen this.** phmmer finds those references at ~57%
+identity, which DIAMOND would not miss, yet they appear in **no row of `hits22.tsv`** (checked on the raw file,
+before the `L.index` filter) and the queries carry 1 hit each where the file's per-query count runs to 117. That
+is consistent with a top-N-per-query post-filter or a subject set that excludes them, and the build command was
+not found. **Until that is established, read this arm as "the gate cannot fire", not as "the ladder is right to
+call these absent"** -- the competition between reference proteins may be real and decisive, or an artefact of
+how many hits were kept. Resolving it needs the hit table rebuilt with more targets per query, and then a purity
+rule, since a reaction named by a query's 5th-best hit is not evidence for that reaction.
+
+**Tier 4 is closed, and all five fail for a reason that is not a cutoff.** `MCITD`: the family genuinely is
+not there (180-bit bimodal gap). `SARCOX`: exact architecture-string equality, 0 of 172 both-domain proteins
+matching the key. `HBZOPT`/`PPPGO`/`GLXCL`: the `sub` gate cannot fire, because their reference proteins are
+absent from the hits table. **No annotation change follows from any of the five**, and the whole tier cost ~30
+minutes of compute against five profile builds -- which is the case for the cheap tier first, even though, and
+partly because, it returned nothing. The one live follow-up is the hits-table question in the paragraph above;
+it is a property of the pipeline's DIAMOND step, not of these five reactions, so it would affect every
+`sub`-level call in the annotation and is worth more than the five candidates that exposed it.
 
 **Expected outcome, stated before running.** `MCITD` is the informative case: a family that already calls in 2 of
 22 at `pf_score` ~209 gives a measured in-set score to compare a near-miss against. If the other 20 genomes
