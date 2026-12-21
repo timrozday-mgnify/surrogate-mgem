@@ -297,6 +297,46 @@ proteins -- the `sub` level the ladder already implements. That costs no phenoty
 - **A family in all 22 genomes is near-meaningless** ([[family-presence-is-the-wrong-grain]]). Check each
   recovered family's EC breadth in `pfam_ec_breadth.tsv` before believing a near-miss identifies the function.
 
+**RUN, 2026-12-21: the cutoff hypothesis is refuted for both candidates where it was testable, and Tier 4
+splits three ways.** ~20 minutes of compute, no profile built, no posterior run, no null needed -- which is the
+case for doing the cheap tier first. `reference/tier4/{tier4_families,tier4_sub,fetch_hmms,report,arch_check}.py`.
+
+**Only 2 of the 5 have a Pfam family at all.** From the trained ladder: `MCITD` is callable at `pf` (PF03972,
+plus PF19305 in its arch), `SARCOX` at `arch` only, and **`HBZOPT`, `PPPGO` and `GLXCL` are callable solely via
+`sub`** -- DIAMOND identity clusters at pid >= 50 / 30 / 50 -- so no Pfam family predicts them and **a GA
+re-scan is the wrong instrument for those three**. Their threshold question is the DIAMOND pid, not Pfam GA.
+
+**1. `MCITD`: refuted, and not marginally.** PF03972 searched at `-E 1000` against all 22 proteomes, GA 32.1:
+
+| | genomes | best domain score |
+| --- | --- | --- |
+| annotated `call` | 2 (`GCA_000151225.1`, `M_smithii`) | **204.1** (GA +172.0) |
+| annotated `absent`, some hit | 12 | 9.7-24.4 (GA -22.4 to **-7.7**) |
+| annotated `absent`, no hit at any E | 10 | -- |
+
+The distribution is **bimodal with a 180-bit gap** and every sub-GA hit is also below NC, i.e. noise by Pfam's
+own definition. Nothing clusters just under the bar. The family genuinely is not there, so no threshold change
+recovers it -- the pre-stated alternative outcome, landing on the alternative.
+
+**2. `SARCOX`: not a cutoff question at all, and the mechanism is new.** The domains are abundant -- PF01266
+hits in **22/22** genomes (21 above GA 27.9), PF01593 in **22/22** (18 above GA 19.8), and **172 proteins across
+all 22 genomes carry both** -- while `SARCOX` reads `absent` in 22/22. The reference key is the exact string
+`PF01266~PF01593`, and **0 of those 172 proteins match it**: they read `PF13450~PF01593~PF03275`,
+`PF01266~PF00890~PF12831~PF13450`, `PF13450~PF01593` and so on. **The `arch` level is exact string equality on
+the full ordered architecture, so one extra domain -- commonly the NAD(P)-binding Rossmann PF13450 -- breaks the
+match, and no score threshold can fix it.** (The 172 is itself mostly noise: PF01266 and PF01593 are broad
+flavoprotein families, so carrying both is weak evidence -- [[family-presence-is-the-wrong-grain]] again.)
+
+**3. Amendment to step 5 above: the NC window is degenerate for these families.** All four profiles have
+**GA and NC 0.1 bits apart** (PF01266 27.9/27.8, PF01593 19.8/19.7, PF03972 and PF19305 32.1/32.0), so
+"NC <= score < GA" is a 0.1-bit band and classifies nothing. **Report the score as a margin to GA and read the
+distribution**; do not define a near-miss class from NC.
+
+**What is left of Tier 4.** The Pfam arm is closed: both testable candidates are refuted, by two different
+mechanisms. The three `sub`-only reactions remain open and need the **DIAMOND identity analogue** -- does a query
+protein sit just under the cluster's pid threshold against a labelled reference protein -- which is the same
+shape of question, equally cheap, and reuses `refs_allvall.tsv` plus the existing `sub` machinery. Not run.
+
 **Expected outcome, stated before running.** `MCITD` is the informative case: a family that already calls in 2 of
 22 at `pf_score` ~209 gives a measured in-set score to compare a near-miss against. If the other 20 genomes
 cluster just under GA, the cutoff hypothesis is confirmed and the fix is a threshold, not a profile. If they sit
