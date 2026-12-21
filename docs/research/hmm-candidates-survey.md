@@ -358,23 +358,40 @@ reference `STM_v1_0.STM0517`, has exactly **one** row in `hits22.tsv` -- to `iAF
 350-bit hit to glyoxylate carboligase is **family-level homology to a better-matched relative**, not evidence of
 the ortholog -- [[family-presence-is-the-wrong-grain]] at the sequence level this time.
 
-**One thing is unresolved and it is the thing that could reopen this.** phmmer finds those references at ~57%
-identity, which DIAMOND would not miss, yet they appear in **no row of `hits22.tsv`** (checked on the raw file,
-before the `L.index` filter) and the queries carry 1 hit each where the file's per-query count runs to 117. That
-is consistent with a top-N-per-query post-filter or a subject set that excludes them, and the build command was
-not found. **Until that is established, read this arm as "the gate cannot fire", not as "the ladder is right to
-call these absent"** -- the competition between reference proteins may be real and decisive, or an artefact of
-how many hits were kept. Resolving it needs the hit table rebuilt with more targets per query, and then a purity
-rule, since a reaction named by a query's 5th-best hit is not evidence for that reaction.
+**RESOLVED, 2026-12-21, and it resolves in the ladder's favour.** `hits22.tsv` was built with DIAMOND's
+**`--top 10`** -- keep every hit within 10% of the best bit score -- read off the file itself: the per-query
+`min(bits)/max(bits)` has a hard floor at **0.893** with p1 = 0.900, which also explains 1 row for a query with
+one dominant match and 117 for one with many near-equal paralogs.
+
+Re-querying the protein against `refs.dmnd` at `-k 0` settles the biology. **The `GLXCL` references are in the
+database and DIAMOND does find them** -- all 7 at **rank 76-82 of 194, 34.1% identity / 327 bits** -- while the
+query's top hits are `iML1515.b0077`, `sp|P00893|ILVI_ECOLI`, `iYO844.BSU28310` and `iEK1008.Rv3003c` at
+**57.2% / 611 bits**. The protein is an **acetohydroxyacid synthase (`ilvI`)**, not a glyoxylate carboligase;
+both are TPP-dependent enzymes, which is exactly why phmmer scored it 349.6 against a `GLXCL` reference. So
+**`absent` is the correct call**, and the 350-bit signal was superfamily homology to a better-matched relative.
+
+**`--top 10` cannot change the `sub` gate, by construction** -- a top-P filter always keeps the best hit, and
+the gate reads only that. (A re-run at `--very-sensitive -k 0` disagrees with the stored file's best hit on 67
+of 1114 queries, 6%; since truncation cannot cause that, it is a sensitivity/version difference between the two
+searches and a separate, smaller question.)
+
+**Where `--top 10` does bite is the `diamond` feature, and removing it would be wrong.** On `GCA_000151225.1`,
+dropping to `-k 0 -e 0.001` takes reactions with DIAMOND support from **861 to 2515 (+1654**, every one of them
+currently `diamond=False`; 429 `absent`, 609 `nofam`). But that is 131 177 hits for 1114 queries -- **118 per
+query** -- and `features()` takes the union of every hit's labels, so a reaction would count as supported
+because some rank-100 hit at 25% identity carries it. `--top 10` is a deliberate and sensible precision choice,
+not an oversight; it is simply undocumented, and the `diamond` column should be read as "supported by a hit
+within 10% of this protein's best match", which is a much stronger claim than "has any homolog".
 
 **Tier 4 is closed, and all five fail for a reason that is not a cutoff.** `MCITD`: the family genuinely is
 not there (180-bit bimodal gap). `SARCOX`: exact architecture-string equality, 0 of 172 both-domain proteins
 matching the key. `HBZOPT`/`PPPGO`/`GLXCL`: the `sub` gate cannot fire, because their reference proteins are
 absent from the hits table. **No annotation change follows from any of the five**, and the whole tier cost ~30
 minutes of compute against five profile builds -- which is the case for the cheap tier first, even though, and
-partly because, it returned nothing. The one live follow-up is the hits-table question in the paragraph above;
-it is a property of the pipeline's DIAMOND step, not of these five reactions, so it would affect every
-`sub`-level call in the annotation and is worth more than the five candidates that exposed it.
+partly because, it returned nothing. The hits-table question that arm raised is now
+answered: `hits22.tsv` is a `--top 10` table, which cannot affect the `sub` gate and is a deliberate precision
+choice in the `diamond` feature. **So no annotation defect was found anywhere in Tier 4** -- the five candidates
+are correctly called, and the tier is closed on the evidence rather than on budget.
 
 **Expected outcome, stated before running.** `MCITD` is the informative case: a family that already calls in 2 of
 22 at `pf_score` ~209 gives a measured in-set score to compare a near-miss against. If the other 20 genomes
