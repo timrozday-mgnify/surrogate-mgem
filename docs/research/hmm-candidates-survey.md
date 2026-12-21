@@ -82,6 +82,44 @@ while only showing "is a Bacteroidetes". Report the window sensitivity (here: st
 per-genome paralog counts, because a window wide enough to catch a real operon on a fragmented assembly is also
 wide enough to pair unrelated genes in a dense genome.
 
+**Combining the two, as specified 2026-12-21: co-location selects the seeds, the profile does the annotating,
+and absence of co-location must never veto a call.** The design is right and its first half is **refuted for this
+family**, measured the same day (`pul_seeds.py`, `logo_test.py`, no new data).
+
+Co-location names the handful of paralogs worth seeding from -- 2-4 co-located susC and 2-3 susD per genome
+against 94-138 and 60-100 paralogs. Leave-one-genome-out, building the profile from three genomes' co-located
+seeds and scoring the fourth's seeds against **that same genome's** paralogs:
+
+| profile | held-out co-located (bits) | that genome's top paralogs | best held-out - best paralog |
+| --- | --- | --- | --- |
+| susC, 4 folds | 816/674/564 ... 727/704/76 | 897, 881, 831, 852 | **-81, -166, -141, -125** |
+| susD, 4 folds | 311/83/63 ... 135/132 | 229, 304, 258, 307 | +82, -197, -126, -173 |
+
+**The true held-out seeds score BELOW that genome's own non-co-located paralogs in 7 of 8 folds.** So
+co-location-selected seeds do **not** carry a sequence signal that generalises: SusC/SusD are conserved
+transport machinery whose substrate specificity lives in the locus and the surface loops, not in the global
+fold, and ~100 paralogs per genome are indistinguishable to a profile at any threshold. **No profile follows
+from this co-location evidence** -- the seeding step works and the annotation step cannot. (Bit scores favour
+longer proteins and the alignment is built from 7-10 sequences, so the exact margins are soft; the direction is
+not, since there is no threshold separating the two sets at all.)
+
+**This makes the second half of the design the load-bearing half.** Because no profile is available, the
+annotation evidence for Bacteroidales raffinose transport *is* the co-location, so it must be used as the design
+says: **soft evidence that raises confidence, never a requirement**. Gene order genuinely varies -- a PUL can be
+rearranged, split across a contig boundary, or simply ordered differently -- so a genome with the hydrolase and
+no detectable neighbourhood should still be callable on the other evidence. *P. merdae* is exactly that case and
+is the reason the rule matters: its susD is missing from a 22-contig draft, and under a co-location *gate* it is
+a false negative, while under co-location *as a bonus* it keeps whatever its sequence and clade already support.
+Concretely: raise the transport prior where a PUL is found; **do not lower it where one is not**. The raffinose
+arm already follows this (`raff_evidence.py` credits 5 genomes and suppresses nothing), and the two-term model
+says suppression would score the same AUC by wrecking two observed users.
+
+**Where the combination should still work.** The refutation is about a family whose paralogs are
+indistinguishable. For a reaction whose gene has few look-alikes in its own genome -- Tier 1's transporters with
+no EC, or Tier 3's sub-family cases -- co-location picking the seeds and a profile generalising from them is
+untested and remains the better design. Test it the same way before trusting it: **leave one genome out and
+score the held-out seeds against that genome's own paralogs**, which costs no new data and takes minutes.
+
 **Practical notes.** Distance must be computed per contig, never across the whole id space. Drafts need a
 same-contig check before a distance check, or a missing partner reads as "far away" rather than "absent". And
 UniProt's own Pfam cross-references plus ordered locus tags give the same test for an external genome with no
