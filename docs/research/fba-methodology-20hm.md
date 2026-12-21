@@ -1287,3 +1287,63 @@ disqualified for this block. Third, **score the credit paired against the same-s
 saturates and the baseline is what resamples. For GCMM construction nothing changes: the five transport priors
 stay un-promoted, and the cheapest route to settling them is a re-run at `n >= 300` on the paired statistic --
 ~3x the per-job cost of a run that is already affordable, against the 840 jobs just spent on permutations.
+
+### 2026-12-21 -- the paired statistic at n = 300: an exact null, and the FBA composition turns out to be inert
+
+**Motivation.** The previous entry's recommendation: re-run the raffinose transport-evidence arm at `n >= 300`
+on the paired statistic `D = M(arm) - M(live)`, which cancels the baseline noise that voided the n=30 result.
+Pre-stated in `log/raff_arm_yardstick.txt` addendum 3 before any job ran: `D` as the statistic, n = 300, the
+same 60 seeded permutation sets, and **three required pass conditions** -- (a) empirical `p < 0.05` with ties
+against, (b) `D_real` strictly exceeding every permutation, (c) `|D_real(seed1) - D_real(seed0)|` below
+`D_real - max(D_perm)`. 319 jobs instead of 854, by re-solving only the 5 credited genomes per arm.
+
+**What was run.** Baselines and real arm at both seeds (38 jobs) complete; the permutation phase reached
+**25 of 60 sets** before it was stopped, at a measured and steady ~24 jobs/hour (~7.5 h remaining). The partial
+26th set was deleted, not resumed.
+
+**It was stopped because the null is computable exactly, and the data for it was already on disk.**
+
+1. **Pairing is total, not approximate.** `P_capability` for a credited genome is **bit-identical across every
+   permutation set it appears in** -- 14 genomes appearing in 4-14 sets each, **max spread 0.0000000000**. So
+   `P` is a function of `(genome, credited?)` alone: the other four genomes sharing an arm are irrelevant. This
+   is a stronger check than the n=30 one (which only showed uncredited genomes do not move) and it was free,
+   from files the run had already written.
+2. **Therefore 28 numbers determine all 2002 assignments.** With credited and uncredited `P` known for all 14
+   genomes, the credit-permutation null can be **enumerated exactly over every `C(14,5) = 2002` assignment**
+   rather than sampled. Monte Carlo was buying a floor of `p = 1/61` at ~14 hours of LP solves for a
+   distribution available in closed form in seconds.
+3. **The exact null passes (a) decisively and fails (b) and (c).** `D_real = +0.2310`; the 2002 assignments have
+   median +0.0520, p95 +0.1567, **max +0.2349**, with the real assignment ranked **5th of 2002**: exact
+   **p = 0.0025**, but **4 assignments beat it**, so strict exceedance fails and the gap to the best is
+   **-0.0039** against a seed move of 0.0171, failing (c) too.
+4. **The 60-draw run was on course to pass (b) by luck.** Those 4 better assignments are 0.2% of the space, so
+   60 draws would almost certainly have returned zero ties and reported strict exceedance -- and 25 sets had
+   already done exactly that (0 of 25 >= real, p at its 0.0417 floor, (c) passing at 0.0171 vs 0.0247). **A
+   sampled null cannot establish strict exceedance; only enumeration can.** Where the assignment space is small
+   enough to enumerate, a pre-stated exceedance condition should never be scored on draws.
+5. **(b) was unmeetable for this statistic, which is a defect in the test and not in the credit.** The real
+   credit lands on `CP000139.1 CP040530.1 CR626927.1 FNPN01 GCA_000164675.2` -- **5 of 5 true raffinose users**.
+   The only assignments that beat it are other all-user 5-subsets, differing by swapping in `AAXE02` (also a
+   user, lift +0.337 against `GCA_000164675.2`'s +0.333). With 7 users and a 5-genome credit, **21 of the 2002
+   assignments are all-user** and they are mutually indistinguishable at this resolution. An exceedance
+   condition is only meetable where the maximally favourable null draw is separable from the truth.
+
+**And the FBA composition contributes nothing to the inference.** The credit raises `P` on **every one of the 14
+genomes** (+0.087 to +0.347, users and non-users alike), so `D` is a monotone function of how many true users
+were credited. The arm therefore reduces to a hypergeometric question -- 5 users drawn from 7 of 14,
+`21/2002 = 0.0105` -- with the magnitude ordering within all-user sets tightening it to 0.0025. The two agree to
+a factor of 4, so **854 LP-solve jobs were an expensive way to ask which genomes received the annotation.**
+
+**Usefulness.** Three transferable results, in order. (i) **Check whether the null can be enumerated before
+sampling it**: a credit arm assigns `k` of `G` genomes, so the space is `C(G,k)`, and `C(14,5)` is 2002 --
+trivially enumerable, giving an exact `p` with no floor and the true maximum rather than a sampled one. (ii)
+**A pre-stated strict-exceedance condition needs a feasibility check against the maximally favourable
+assignment**, which costs nothing: here 21 all-user subsets existed, so the condition could not be met whatever
+the evidence. State exceedance against a *margin* over the best null assignment, or not at all. (iii) **Test the
+credit before composing it** -- if the credited quantity moves monotonically in the same direction for every
+genome, the downstream FBA adds no discriminating information and the hypergeometric statement on the credit
+assignment is the whole result. Check that by running the credit on the posterior alone, which needs no solves.
+For GCMM construction the position is unchanged: the raffinose transport prior **remains un-promoted** -- the
+sequence evidence does pick out true users at `p ~ 0.003-0.01`, which is real and was never in doubt after the
+AUC 0.98, but the pre-stated gate it was asked to clear was not a gate it could clear, and no arm in this block
+has yet produced a promoted annotation change.
