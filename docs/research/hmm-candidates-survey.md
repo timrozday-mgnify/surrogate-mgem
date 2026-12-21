@@ -241,6 +241,68 @@ anything: re-search at a relaxed cutoff and see whether hits appear with a sane 
 **Cheaper than a profile and it must come first** — a new HMM for a family that is simply not there
 would be wasted.
 
+## Method for a Tier 4 cutoff question (drafted 2026-12-21, premise checked, unrun)
+
+Tier 4 asks whether a family is **present but under the bar**, not whether a profile is missing. Four premise
+checks were run before drafting, and two of them changed the design.
+
+**1. The premise holds: all five are `absent`, not `nofam`.** In `features22.tsv.gz` the classification over 22
+genomes is `GLXCL` 22 absent, `HBZOPT` 22, `SARCOX` 22, `PPPGO` 20, `MCITD` **20 absent / 2 called** (level `pf`,
+`pf_score` 204-214). `absent` means the reaction *is* in `callable_rx` -- some reference family predicts it --
+and no protein in that genome carried that family. So this is genuinely a threshold question and **not** the
+Tier 1 mapping gap.
+
+**2. The sub-threshold hits are not in the data, so this needs a re-scan, not a re-read.** Every query domtbl was
+produced with `hmmsearch ... --cut_ga` (checked in the file headers), so a protein scoring just below a family's
+gathering threshold is absent from the annotation entirely. This is the whole mechanism by which a present
+family reads as `absent`.
+
+**3. It is cheap, because only a handful of profiles are needed.** A full Pfam-A re-scan of 22 genomes is hours;
+`hmmfetch` of the few families that predict these five reactions, searched at `-E 1000`, is seconds per genome.
+`reference/pfam39/Pfam-A.hmm.gz` and `hmmfetch` are both already local.
+
+**4. Derive the families from `tabs`, never by hand.** `annotate22.py` learns `tabs[clan|pf|arch]` by grouping
+**reference** proteins and keeping families whose reaction labels are pure, so the family that predicts a
+reaction is already in the code. Do not substitute a hand-written family list: `ec2pfam.py`'s own docstring
+records that hand-curated lists are what failed, and **none of these five ECs is in `ec2pfam.json`** (4.2.1.79,
+2.5.1.39, 1.5.3.1, 1.3.3.4, 4.1.1.47 all absent), so a memory-derived mapping would be unchecked.
+
+**The method.**
+1. Read the predicting families per reaction out of `tabs` (one run of the training half of `annotate22.py`).
+2. `hmmfetch` those profiles from `pfam39/Pfam-A.hmm.gz`.
+3. `hmmsearch -E 1000 --domtblout` against all 22 proteomes -- no cutoff.
+4. Per (genome, reaction) take the best domain score and read the family's own **GA / TC / NC** from the HMM
+   header (`hmmstat`, or the `GA`/`TC`/`NC` lines).
+5. Classify: **`call`** (>= GA, already found), **`near-miss`** (NC <= score < GA) -- the Tier 4 target --
+   and **`far`** (< NC), genuinely absent. Report the score *relative to GA*, never the raw bits, so families
+   with different thresholds are comparable.
+6. Promote a near-miss only against a confirmation (below). Record the margin to GA for every cell.
+
+**The validation is different from a profile's, and that is why Tier 4 is worth doing despite having no
+phenotype anchors.** None of the five has one -- `MCITD` is propionate *catabolism* while the VFA truth set is
+propionate *production*; `SARCOX`, `PPPGO`, `HBZOPT` and `GLXCL` have none at all -- so on the Tier 1/3 standard
+all five would be unconfirmable. But a Tier 4 call is not a new capability proposed from sequence: it is a
+reference-derived call lost to a threshold, so the available confirmation is **agreement with the reference
+GPR**, which is independently measured at 89.3% Pfam-consistent over 817 reactions. Ask whether the near-miss
+protein is the reference's own ortholog for that reaction, by DIAMOND identity to the labelled reference
+proteins -- the `sub` level the ladder already implements. That costs no phenotype data and no posterior run.
+
+**Three traps, all paid for elsewhere in this project.**
+- **Pfam's GA thresholds are curated per family to keep false positives out.** Relaxing one is a deliberate
+  trade, so a near-miss is *weaker* evidence than a GA-passing hit and must not be credited at the same
+  probability. Set a lower `P_CRED` for near-misses than the 0.99 the raffinose arm used.
+- **Do not score a Tier 4 credit on the carbon/VFA posterior without first computing its power.** With 7 users
+  and 7 non-users at 30 samples the margin's seed noise is ~0.07; these reactions have no anchor at all, so the
+  question does not even arise in that form. The confirmation above is the point.
+- **A family in all 22 genomes is near-meaningless** ([[family-presence-is-the-wrong-grain]]). Check each
+  recovered family's EC breadth in `pfam_ec_breadth.tsv` before believing a near-miss identifies the function.
+
+**Expected outcome, stated before running.** `MCITD` is the informative case: a family that already calls in 2 of
+22 at `pf_score` ~209 gives a measured in-set score to compare a near-miss against. If the other 20 genomes
+cluster just under GA, the cutoff hypothesis is confirmed and the fix is a threshold, not a profile. If they sit
+below NC, Tier 4 collapses into "genuinely absent" and the five candidates are closed cheaply -- which is itself
+the point of doing the cheap tier first.
+
 ## Explicitly not worth doing
 
 - **Exchange reactions.** They dominated the first ranking (`EX_meoh_e`, `EX_xyl__D_e`,
