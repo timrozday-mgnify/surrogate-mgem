@@ -994,7 +994,7 @@ got it. Formate is a third case: `FORtex` *is* credited, and its export then nee
 (`for_c --> for_p`, irreversible outward), which has no credit, or `FORt`, which the `CHARGED` rule
 actively suppresses to <= 0.02.
 
-**The arm** (`gas_evidence.py`, `run_gas.sh`, 22/22 genomes, 0 failures, 30 samples) credits those
+**The arm** (`run_gas.sh`, 22/22 genomes, 0 failures, 30 samples) credits those
 seven reactions at `P_DIFF`, with the yardstick written first in `log/gas_arm_yardstick.txt`.
 
 | | listed med `P` | | | overall recall `P>=0.5` | `P>=0.25` |
@@ -1135,3 +1135,27 @@ carbon block improved with it, so formate, ethanol and H2 — the commonest ferm
 after acetate — are now usable for "who can dispose of this", which is half a cross-feeding question.
 The transferable half is that **a credit can pay off in a block it shares no metabolite with**, via
 redox balance, so a change's blast radius is not the set of reactions it names.
+
+#### The promotion was not reproducible, and now is (2026-12-21)
+
+`prior22.py` ends by calling `reference_evidence.py` then `diffusion_evidence.py`; **`gas_evidence.py`
+was never wired in**, so the promotion existed only as a manual file swap and any re-run of the prior
+build would have silently reverted it. Third instance this session of a recorded decision not being a
+shipped one, and the same shape as the bug the arm was built to fix: the "pin open: it diffuses" note
+applied to two archaea and never to the twenty bacteria.
+
+Fixed by folding the credit into `diffusion_evidence.py`'s own lists rather than adding a second
+call: same mechanism, same `P_DIFF`, already called by `prior22.py`, and the nulls are covered by that
+file's default argument list. `ETOHtex`/`H2tex` join `PORIN`; a new `GAS` list carries `ETOHt`,
+`ETOHtrpp`, `H2td`, `H2tpp`, `FORtppi`. `gas_evidence.py` is deleted as a duplicate.
+
+Verified two ways. **Reproduction**: `prior22_pre_diffusion.tsv.gz` plus the fixed script gives the
+live promoted prior with **0 of 128 268 rows differing, max |delta| 0.00e+00**. **Idempotency**: a
+second run over all three priors reports 0 rows changed and the `p_cur` md5 of each is unchanged and
+equal to the corresponding arm file, so the credit cannot double-apply — both operations are clips
+(`max(p, P_DIFF)` and `min(p, 0.02)`).
+
+**Usefulness.** The promoted prior is now a product of the build script rather than of a swap, so the
+22 drafts and every block score can be regenerated from source. Worth stating as a rule: **a credit
+promoted by editing data files is not promoted until the script that builds those files produces it**,
+and the cheap check is to rebuild from the pre-credit backup and diff.
