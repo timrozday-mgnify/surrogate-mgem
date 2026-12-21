@@ -207,3 +207,36 @@ genomes — MalX x2, MdxE, GanS, AraN. *L. acidophilus* NCFM's msm system is fru
    answers "does this genome carry a CUT1 raffinose ABC binding protein", not "can this genome use raffinose".
 6. **The one concrete prediction, not yet tested:** credit `RAFFabc` for *S. parasanguinis* (prior **0.027**, hydrolase 0.97,
    observed user, `P_capability` 0.600). Needs a yardstick written first and the genome-permutation null.
+
+## Bacteroidales raffinose uptake: a PUL co-location test, not a profile (2026-12-21)
+
+`~/Documents/surrogate-mgems_runs/reference/raff_pul/` (`pul_scan.py`, `METHOD.md`). Built because the CUT1 arm
+scores the five Bacteroidales raffinose users at 0.0. **No solves and no searches** — the Pfam scans of all 21
+genomes were already on disk under the 20HM+ pipeline results.
+
+1. **An HMM is the wrong tool here and the survey's own rule says so.** These genomes carry **93-140 SusC and
+   59-102 SusD paralogs each**, so family presence is near-meaningless. The discriminating unit is the **PUL** —
+   a susC/susD pair beside the glycoside hydrolase for the substrate — i.e. genomic co-location, which is exact
+   structural evidence rather than a learned score, and picks one locus where a profile hits a hundred.
+2. **The pre-check moved the target twice more, and both moves were free.** Both importers are direct `e->c`, so
+   `RAFFtex` feeds nothing; and the probe force-opens the exchange, so **`EX_raffin_e`'s prior never reaches it** —
+   which matters because that prior is 0.49-0.52 in the Bacteroidales against 0.91-0.97 elsewhere *with every
+   covariate identical*, a per-genome prevalence baseline that looks exactly like a bottleneck and is not one.
+3. **The posterior reduces to two terms**: `P(capability) ~= P(transport) x P(RAFGH)`, correlation **0.939** over
+   the 14 cells. AUC of `RAFGH` alone **0.98**, transport alone 0.796, combined 0.878 — **the transport term
+   dilutes the hydrolase**, and the one false positive (*R. intestinalis*, a non-user) has the *highest* transport
+   term in the set. That is the quantity to make genome-specific, and the two-term model prices any prior change
+   for free, before a run.
+4. **The test separates on this panel**: PUL present in **4 of 7 users and 0 of 7 non-users**, stable over windows
+   of 3-40 genes.
+5. **Within-clade specificity is 1 of 2 — the honest headline.** All seven panel non-users are Gram-positives with
+   zero SusD, so the panel alone cannot distinguish "carries a raffinose PUL" from "is a Bacteroidetes".
+   *P. gingivalis* (asaccharolytic) is correctly negative; ***T. forsythia* is a false positive** — it has the locus
+   5 genes apart and cannot ferment sugars at all. Co-location reports **gene content, not phenotype**.
+6. **Predicted effect, not measured: AUC 0.878 -> 0.980** crediting transport where there is evidence (a PUL, or a
+   CUT1 score above TC). **Credit only, never suppress** — suppression scores the identical AUC by wrecking two
+   users (*P. merdae* 0.646 -> 0.049, *C. perfringens* 0.754 -> 0.048) while removing the one false positive, so
+   AUC alone would read it as a win.
+7. **Two known misses, both instructive.** *P. merdae* (a user) has its only alpha-galactosidase 18 genes from a
+   SusC with **no SusD on that contig at all** across a 22-contig draft — co-location is lost to assembly
+   fragmentation, a systematic weakness for drafts. *C. perfringens* (a user) is credited by neither arm.
