@@ -162,3 +162,207 @@ only inside one family, so clade cannot contribute.
 **Decision:** KOfam is the baseline evidence class for these eight assays. For Stage B, pick a function where KOfam
 *and* the route fail on a *reliable* label. Arginine dihydrolase (0.66/0.66, ADI pathway, a non-regulated readout) and
 α-glucosidase are the candidates, and urease-style label grading comes first.
+
+### 2026-12-21 -- The "assay ceiling" is retracted: the mismatch is systematic, and a gene hit is not a phenotype
+
+**Retracts point 3 of the previous entry.** Label noise was graded without references, from same-species strain pairs
+(flip rate e from P(disagree) = 2e(1-e)). It is low exactly where the within-family AUC was worst: tryptophanase
+**0.6%**, arginine dihydrolase **2.0%**, cytochrome c oxidase **3.1%**, urease **5.4%**. That is far too little to explain
+urease's P(+ | subunits present) of ~50%. The urease argument was wrong in kind: the three subunits are one operon, so their
+agreement is not independent evidence of *activity*.
+
+**The mismatch has two halves, measured by KOfam score bin (`ext_bench.py` scores, external set):**
+
+1. **A strong hit does not predict the phenotype**: P(+) at ratio > 1 is 0.30 for tnaA (K01667), 0.37 for arcA
+   (K01478 at ratio > 1.5) and 0.28 for GAD (K01580). It is flat in score, so no threshold fixes it. An enzyme assay reads out a pathway,
+   an inducer and the test conditions, not a gene. **Phenotype negatives are not gene negatives** (requirement 2,
+   measured), so a reference must be validated on **P(gene | phenotype +)** and on hard (enzymatic) negatives, and never on
+   specificity against phenotype negatives.
+2. **Positives without the gene are far from the threshold, not just under it.** 30 indole-positive strains with no
+   tnaA call, re-searched at E 10 against K01667 and Beta_elim_lyase with 40 indole-negative no-hit strains as control:
+   best K01667 score 25 bits, against 26 in the control, so there is **no divergent tnaA** for the draft-reference
+   recruitment to reach. Beta_elim_lyase is present at similar rates in both groups (24/30 vs 20/40 above 100 bits).
+   So each of these is either a label error or an unrelated enzyme (requirement 1). At least one is a label error:
+   *Proteus mirabilis*, the textbook indole-negative Proteus, is labelled positive on both of its strains.
+3. **Same-species concordance cannot grade those labels**: 29 of the 30 species have a single tested strain (most are
+   type-strain descriptions of new genera), and the one replicated species is wrong on both strains, consistently.
+   Concordance grades well-studied species and misses exactly the labels that drive the discordance.
+
+**Consequence for the method.** Recruitment needs phenotype-*positive* genomes, which is what the plan says, but a
+positive label is only as good as its source, and singly-described type strains are the weakest source. Weight a
+positive by replication (≥2 strains or ≥2 sources); treat a "positive with no homologue at any threshold" as a
+candidate label error or an alternative route, never as recruitment material. **Next test (running):** arginine dihydrolase as an AND rule over
+the ADI pathway (arcA K01478 + catabolic OTC K00611 + carbamate kinase K00926 + antiporter arcD K03758), to see
+whether part 1 above is the single-gene rule's fault. OTC does not separate catabolic arcB from anabolic argF, so co-location with arcA is the
+better form if presence alone fails.
+
+### 2026-12-22 -- Arginine dihydrolase is not a pathway-presence phenotype; the assays split into two failure types
+
+**The ADI AND rule does not rescue arginine dihydrolase** (`compare/adi_rule.py`, 1,226 strains, 221 positive; rule score =
+min over the AND-ed KOs of score/threshold):
+
+| rule | called | P(+ \| called) | P(+ \| not called) | sens | within-family AUC |
+| --- | --- | --- | --- | --- | --- |
+| arcA | 0.29 | 0.38 | 0.10 | 0.60 | 0.661 |
+| arcA + arcB | 0.25 | 0.43 | 0.10 | 0.58 | 0.667 |
+| arcA + arcB + arcC | 0.18 | 0.44 | 0.12 | 0.44 | 0.654 |
+| arcABC + arcD | 0.09 | 0.60 | 0.14 | 0.29 | 0.582 |
+
+A complete pathway raises P(+) to 0.60, so 40% of strains with all four genes still test negative, and 10-14% of positives
+have no arcA. The within-family AUC does not move. So requirement 6 (complex/AND rules) is correct in form and not the binding constraint here:
+the ADH readout is condition-dependent (anaerobic induction; the test reads alkalinisation, which arginine
+decarboxylase also produces).
+
+**A per-assay grade that needs no reference to be right.** It has two numbers: *penetrance* P(+ | KOfam ratio >= 1.5) and
+P(+ | no hit at all). They separate the assays into two failure types with different fixes:
+
+| assay | penetrance | P(+ \| no hit) | within | reading |
+| --- | --- | --- | --- | --- |
+| acid phosphatase | 0.95 | **0.70** | 0.52 | positives without the gene: missing families or a non-specific assay |
+| alkaline phosphatase | 0.85 | **0.55** | 0.59 | same; PhoX (K07093, KOfam "uncharacterized protein", no EC) was not in the set |
+| cytochrome c oxidase | 0.86 | **0.28** | 0.57 | same |
+| catalase | 0.91 | 0.11 | 0.77 | works |
+| β-galactosidase | 0.83 | 0.05 | 0.84 | works |
+| α-arabinosidase | 0.64 | 0.00 | 0.99 | gene present, test negative, but separable within family |
+| β-glucosidase / β-glucuronidase / α-gal / NAG | 0.50-0.59 | 0.02-0.09 | 0.74-0.78 | gene present, test negative |
+| urease | 0.50 | 0.08 | 0.60 | gene present, test negative |
+| arginine dihydrolase | 0.37 | 0.13 | 0.66 | gene present, test negative (above) |
+| α-fucosidase | **0.21** | 0.01 | 0.79 | gene present, test negative |
+
+1. **High P(+ | no hit) = a detection gap**, fixable by adding unrelated families (requirement 1). The phosphatases are the
+   test case: PhoX has no EC-annotated KO, so the EC route could never have selected it. That is the mapping gap again,
+   in KOfam. **Running:** K07093 over all 2,779 genomes.
+2. **Low penetrance with P(+ | no hit) near 0 = gene present, test negative.** This cannot be fixed by detection. For the
+   glycosidases it is substrate specificity inside a family (API zym uses one chromogenic substrate, a KO is a GH
+   family), which is exactly where subfamily references (the plan's discriminating-region profiles) should help. For
+   urease/ADH it is expression and the test conditions, which no sequence reference can reach. **Stage B should pick
+   a glycosidase**, where a subfamily reference has a measurable target: raise penetrance without losing P(+ | no hit) ~ 0.
+   α-fucosidase (0.21, GH29 vs GH95, 479 strong calls) is the strongest candidate.
+3. **Validation consequence:** a reference is scored on P(gene | replicated positive) and on hard enzymatic negatives. A
+   phenotype negative with a strong hit is evidence about expression or specificity, not about the reference, unless
+   the subfamily separates it.
+
+### 2026-12-22 -- Stage B, first pass on α-fucosidase: GH95 is inert, and GH29 clusters add nothing within family
+
+API zym's α-fucosidase uses an aryl fucoside. The literature expectation: GH29 hydrolyses aryl fucosides (subfamily A), while GH95
+and GH29-B mostly do not. KOfam call combinations over 1,807 labelled strains:
+
+| GH29 (K01206) | GH95 (K15923) | strains | P(+) |
+| --- | --- | --- | --- |
+| no | no | 1,325 | 0.01 |
+| no | yes | 94 | **0.01** |
+| yes | no | 128 | 0.19 |
+| yes | yes | 260 | 0.28 |
+
+**GH95 alone is exactly as negative as having neither**, so the assay reads GH29 only, as predicted. All the remaining question is
+inside GH29: carriers test positive 25% of the time. 2,188 GH29 proteins (K01206 at ≥ 0.5 x threshold, 598 genomes,
+~3.7 paralogs each) were fetched with `compare/fetch_hits.py` (a keep-list companion to `stream_search.py`; the
+download moved to `stream_search_get.py`) and clustered with mmseqs at 30% and 50% identity (117 and 448 clusters, coverage 0.6),
+in `reference/gh29/`.
+
+1. **Clusters do carry signal, mostly between families.** At 30% identity four large clusters double P(+) among GH29 carriers
+   (0.40-0.45 vs 0.15-0.19, Fisher p < 0.001), each spanning 24-28 orders, so they are not one clade. But carrying one ranks only
+   0.59-0.66 within family. At 50% identity one cluster is 12/13 positive and 0.52 within family (4 orders): a clade.
+2. **The deciding test is null.** Logistic regression on the GH29/GH95 ratios plus cluster presence, leave-one-order-out:
+
+   | predictor | AUC | within-family AUC |
+   | --- | --- | --- |
+   | GH29 + GH95 ratios | 0.814 | 0.732 |
+   | + clusters at 30% | 0.845 | 0.732 |
+   | + clusters at 50% | 0.849 | 0.778 |
+   | **KOfam max ratio (no fitting)** | **0.881** | **0.787** |
+
+   Cluster membership does not beat the raw KOfam score on either measure. The enrichment in (1) is between-family signal the
+   KOfam score already ranks. So **at cluster resolution, "gene present, test negative" for α-fucosidase is not
+   sequence-determined**. What is left is a residue-level, discriminating-region model (the plan's masked profile),
+   expression, or the label grade. BacDive's '+' threshold on API zym's 0-5 intensity scale is not recorded in the
+   compact fields, and a weak reaction would be called either way.
+3. **What this says about Stage B.** The best-studied failure type (penetrance) is the one a better sequence reference is
+   *least* likely to fix. The detection-gap type (high P(+ | no hit): phosphatases, oxidase) is where a new family directly
+   raises the number. PhoX (K07093) is that test, and it is running.
+
+### 2026-12-22 -- PhoX closes little of the phosphatase gap; which BacDive assays can validate a gene reference
+
+PhoX (K07093) was searched over all 2,761 genomes. Alkaline phosphatase, 2,104 strains, base rate P(+) = 0.73:
+
+| rule | called | P(+ \| call) | P(+ \| none) | sens | AUC | within-family |
+| --- | --- | --- | --- | --- | --- | --- |
+| PhoA | 0.35 | 0.85 | 0.66 | 0.41 | 0.607 | 0.558 |
+| PhoD | 0.37 | 0.88 | 0.64 | 0.45 | 0.664 | 0.569 |
+| PhoX | 0.39 | 0.84 | 0.66 | 0.45 | 0.621 | 0.529 |
+| PhoA or PhoD | 0.58 | 0.85 | 0.56 | 0.68 | 0.690 | 0.590 |
+| **PhoA, PhoD or PhoX** | 0.69 | 0.83 | **0.50** | **0.78** | 0.699 | **0.587** |
+
+The third family adds sensitivity (0.68 -> 0.78) and leaves the within-family ranking where it was. Half of the strains with none
+of the three still test positive, so **the "detection gap" reading of the previous entry is mostly wrong for the
+phosphatases**: API zym's naphthyl-phosphate substrate is cleaved by phosphomonoesterases in general. The assay is not
+specific to the enzyme it is named for. Requirement 1 (unrelated families) is real, and PhoX was a genuine EC-mapping miss,
+but it does not move this test.
+
+**So the enzyme-assay set validates gene references for a subset only.** Usable, meaning a gene reference can be scored on it:
+α-arabinosidase, β-galactosidase, catalase, β-glucosidase, α-galactosidase, NAG, β-glucuronidase, α-fucosidase (KOfam within
+family 0.75-0.99, P(+ | no hit) <= 0.11). Not usable: the phosphatases and the oxidase (non-specific readouts), and
+tryptophanase, urease, arginine dihydrolase and GAD (gene present, test negative, flat in score; conditions or
+regulation). For those, a reference has no external truth in this set. The four not-usable "gene present" assays and the GH29
+null together say that **an enzyme assay grades detection, and almost never grades a better reference within a family**.
+
+**Implication for the plan.** The 20HM's targets are cross-feeding capabilities: uptake, secretion and internal steps. The
+enzyme assays were the cheap first validation set and have now told us what they can. KOfam is the baseline
+on the eight usable assays and beats the EC→Pfam route. The next validation set should be BacDive's
+`metabolite_utilization` / `metabolite_production` (9,449 strains with a genome, already crawled). Those are the
+phenotypes the posterior is scored on, and where transport (requirement 4) and the internal-step posterior (requirement 5)
+can be tested.
+
+### 2026-12-22 -- BacDive can validate carbon use, not products; the carbon-use set is built
+
+Surveyed BacDive's `metabolite_production` / `metabolite_utilization` over strains with a genome:
+
+- **The 20HM products cannot be validated here.** Butyrate has 15 strains, propionate 12, methane 9, H2 27, acetate 54. All are
+  essentially all-positive (no negatives recorded) and none is replicated across sources. BacDive records a product when a
+  description mentions it, not as a test. Product validation needs another source (curated fermentation-product tables,
+  or the NJC19 / AGORA reference strains the panel already uses).
+- **Carbon use is rich and two-sided.** API 50CH "builds acid from" covers ~2,000-2,600 genome-bearing strains per sugar
+  roster-wide, and 600-750 of the 2,734 selected strains (≤2 per genus): rhamnose 632/112+, arabinose 681/201+, xylose
+  621/202+, raffinose 659/129+, lactose 657/163+, melibiose 614/136+, trehalose 651/256+, cellobiose 632/217+, sucrose 744/296+.
+  These match the 20HM carbon block, and they are the uptake-plus-catabolism phenotype, where requirement 4 (transport) and
+  gene-reaction AND rules can be tested.
+- `reference/bacdive/util_truth.py` -> `util_truth.tsv`, with one row per (strain, metabolite, kind). Records must agree
+  unanimously, and `n_src` = distinct BacDive references. **Replicated positives (n_src >= 2) are scarce: 3-28 per sugar**, so the
+  replication grade from the tryptophanase finding is usable as a weight, not as a filter.
+
+**First test (running):** dedicated catabolic pathways where "pathway present => phenotype" has its best chance: L-rhamnose
+(rhaA K01813, rhaB K00848, rhaD K01629, transporter rhaT K02856), L-arabinose (araA K01804, araB K00853, araD K03077, araE
+K08138 or araFGH K10537-9) and D-xylose (xylA K01805, xylB K00854, xylE K08138 or xylFGH K10543-5). Scorer:
+`compare/sugar_rule.py`. The KOfam archive is now kept locally (`reference/kofam/profiles.tar.gz`, 1.57 GB): repeat full
+streams from genome.jp began failing silently after five, and a failed stream reads to `tar` as an empty archive.
+
+### 2026-12-22 -- Dedicated sugar catabolism is where gene evidence works; the transporter adds nothing
+
+16 KOfam profiles over 2 761 BacDive genomes (`reference/sugar/`, `compare/sugar_rule.py`), scored against
+"builds acid from" (unanimous labels; within-family AUC compares positive/negative pairs inside one family only).
+
+| sugar | strains | P(+) | best single gene, within-family | whole pathway | + transporter |
+| --- | --- | --- | --- | --- | --- |
+| L-rhamnose | 629 | 0.18 | rhaB **0.871** (rhaA 0.848) | rhaABD 0.817 | 0.560, sens 0.29 |
+| L-arabinose | 674 | 0.29 | araA **0.860** | araABD 0.818 | 0.845, sens 0.23 |
+| D-xylose | 616 | 0.32 | xylA **0.819** | xylAB 0.796 | 0.821, sens 0.34 |
+
+1. **This is the best external result in the programme.** Within-family 0.82-0.87, against 0.56-0.79 for every
+   enzyme assay (best α-arabinosidase 0.99 on few pairs). The first committed enzyme alone is enough:
+   P(+ | none) is 0.08-0.11 for rhaA/araA/xylA, i.e. a strain without it almost never acidifies the sugar.
+2. **The AND rule does not beat its best member.** Requiring all three catabolic genes lowers sensitivity and
+   within-family AUC on all three sugars. The bottleneck step carries the information; the rest is shared or
+   paralogous (xylB and araB are the generic sugar kinases' neighbours).
+3. **Requirement 4 measured: transport is hard sequence.** Adding the transporter raises P(+ | call) to
+   0.62-0.97 but cuts sensitivity to 0.23-0.34 and never raises within-family AUC (rhamnose falls to 0.560).
+   `araE` and `xylE` are the same KO (K08138) and the ABC KOs miss most real importers, so a transporter KO
+   is a false negative far more often than the isomerase is. For carbon use, score the committed enzyme and
+   let the transporter be permissive (the weak-acid diffusion credit's logic, applied to sugars).
+4. **The assimilation labels are not usable here**: 57-512 strains, within-family pairs as few as 13, and
+   arabinose assimilation scores 0.46 where acid production scores 0.86 on the same genes -- a different assay
+   population (largely aerobes/API 20NE), not a different biology. Use "builds acid from".
+
+**Decision:** the 20HM carbon block should be scored from the committed catabolic enzyme's KOfam ratio with a
+permissive transport term, not from an AND over the pathway. Next: the same test on the oligosaccharides
+(raffinose, melibiose, lactose, cellobiose, trehalose), where the committed step is a glycoside hydrolase and
+transport (PTS/ABC/PUL) is the open question.
