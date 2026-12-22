@@ -366,3 +366,63 @@ streams from genome.jp began failing silently after five, and a failed stream re
 permissive transport term, not from an AND over the pathway. Next: the same test on the oligosaccharides
 (raffinose, melibiose, lactose, cellobiose, trehalose), where the committed step is a glycoside hydrolase and
 transport (PTS/ABC/PUL) is the open question.
+
+### 2026-12-22 -- Oligosaccharides: the glycoside hydrolase is necessary, not sufficient
+
+No new search: the GH KOs already searched for the enzyme assays (`compare/oligo_rule.py`), "builds acid from".
+
+| sugar | strains | P(+) | best rule | P(+ \| call) | P(+ \| none) | sens | within-family |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| raffinose | 653 | 0.19 | any α-gal (GH36/GH4/GH27) | 0.36 | **0.07** | 0.80 | 0.773 |
+| melibiose | 611 | 0.22 | any α-gal | 0.41 | **0.09** | 0.78 | 0.790 |
+| lactose | 653 | 0.25 | GH2 lacZ | 0.45 | **0.10** | 0.76 | 0.779 |
+| cellobiose | 627 | 0.34 | GH1 bglB | 0.49 | 0.31 | 0.26 | 0.676 |
+| maltose | 714 | 0.52 | malZ | 0.54 | 0.50 | 0.42 | 0.635 |
+| trehalose | 645 | 0.39 | K01182 | 0.57 | 0.35 | 0.28 | 0.659 |
+
+1. **For the α/β-galactosides the hydrolase is a near-necessary condition** -- without one, 7-10% of strains
+   acidify the sugar -- but only 36-45% of carriers do. Against the monosaccharides (P(+ | call) 0.6-0.8) the
+   gap is the missing import step: a GH36 α-galactosidase is also used on host glycans and on intracellular
+   substrates, so its presence does not imply raffinose uptake. That is requirement 4 as a number.
+2. **Cellobiose, salicin, maltose and trehalose are uninformative because the wrong routes were searched**:
+   P(+ | none) 0.31-0.50 means most users have none of these hydrolases. Their catabolism in Firmicutes runs
+   through PTS + phospho-glycosidase (`bglA` K01223, `treC` K01226, `malH` K01232) or phosphorylases (K00691,
+   K00702, K05342). Searching those now, with the specific transporters (lacY, lacEF, melB, msmEFG, celABC,
+   treB) to test whether a *specific* transporter closes the galactoside gap that the generic MFS KO could not.
+
+### 2026-12-22 -- Specific transporters do not close the galactoside gap; the missing routes were the phospho-glycosidases
+
+17 more KOfam profiles over the same genomes (`reference/sugar2/`, `compare/oligo2_rule.py`; 139/139 chunks).
+
+| sugar | rule | P(+ \| call) | P(+ \| none) | sens | within-family |
+| --- | --- | --- | --- | --- | --- |
+| raffinose | α-gal | 0.36 | 0.07 | 0.80 | **0.772** |
+| | α-gal + msmEFG | 0.30 | 0.18 | 0.22 | 0.712 |
+| melibiose | α-gal | 0.41 | 0.09 | 0.78 | **0.789** |
+| | α-gal + (melB \| msmEFG) | 0.40 | 0.19 | 0.32 | 0.705 |
+| lactose | lacZ \| lacG | 0.45 | 0.10 | 0.78 | **0.771** |
+| | lacZ+lacY \| lacG+lacEF | 0.61 | 0.21 | 0.25 | 0.729 |
+| salicin | any β-glucosidase (assay KOs) | 0.42 | 0.11 | 0.88 | 0.726 |
+| | **bglA K01223** (6-P-β-glucosidase) | 0.61 | 0.19 | 0.57 | **0.823** |
+| cellobiose | bglA K01223 | 0.53 | 0.27 | 0.45 | **0.751** (was 0.676) |
+| trehalose | treC K01226 | 0.77 | 0.26 | 0.50 | 0.671 |
+| maltose | malZ \| malH \| malP | 0.63 | 0.37 | 0.70 | 0.662 |
+
+1. **No transporter rule beats its hydrolase alone, on any sugar, with specific transporters as well as generic
+   ones.** lacY, melB, msmEFG, lacEF, celABC and treB each raise P(+ | call) by cutting sensitivity to 0.07-0.41,
+   and within-family AUC falls every time. The galactoside gap (P(+ | call) 0.36-0.45) is not a missing import
+   KO. The plausible remaining causes are regulation, carbohydrate-active-enzyme localisation (periplasmic or
+   surface GH acting on host glycans), and the assay itself (acid from a slow sugar inside a 24-48 h test) --
+   none of which a sequence reference fixes.
+2. **The cellobiose/salicin gap was the wrong route, as predicted.** The PTS phospho-glycosidase `bglA` lifts
+   salicin to 0.823 and cellobiose to 0.751. The Pfam/EC route maps both to "β-glucosidase" and loses the
+   distinction; this is the first case where the *specific* reference beats the generic one on an external
+   phenotype by a clear margin (+0.10 within family).
+3. **Trehalose and maltose stay weak** (0.67, 0.66): ~25-37% of users carry none of the searched routes
+   (maltose has amylomaltase `malQ`, maltodextrin phosphorylase and several α-glucosidase families still
+   unsearched). Not pursued: neither is a 20HM-block bottleneck.
+
+**Rule for the 20HM carbon block, now measured on 10 sugars:** score the committed catabolic enzyme with the
+route-specific KO (phospho-glycosidase where the PTS route exists), take the max over alternative routes, and
+make transport permissive. Expected within-family discrimination 0.75-0.87 for monosaccharides and
+galactosides, which sets the ceiling the purpose-built references (Stage B) must beat.
