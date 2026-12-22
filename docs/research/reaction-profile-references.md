@@ -538,3 +538,44 @@ question), within-family AUC, leave-one-order-out for the fitted rows.
 on the β-glucosides without using any sequence score) and is not the fix for the galactosides. Next: the
 phylogeny-controlled genome-wide co-location survey, to get operon/PUL priors from data rather than from a
 curated list -- the first rung being STRING's precomputed, phylogeny-normalised neighbourhood channel.
+
+### 2026-12-22 -- Handover: data, scripts and state for the co-location work
+
+Everything below is under `~/Documents/surrogate-mgems_runs/` (outside the repo). **Disk was at 4.5 GiB free when
+this was written** -- `reference/nbhd/order/` is 596 MB and is the first thing to compress or delete, since
+`compare/stream_gff.py` regenerates it in ~35 min.
+
+| path | what | size |
+| --- | --- | --- |
+| `reference/bacdive/util_truth.tsv` | 88 366 unanimous BacDive utilisation labels, 2 734 strains (`id, metabolite, kind, active, n_src, resolved`) | 5 MB |
+| `reference/bacdive/enzyme_truth.tsv` | strain -> `acc, phylum, order, family, genus, species, assay, active` (the taxonomy join for every clade control; **key is `acc`, not `resolved`**) | |
+| `reference/bacdive/usable_phenotypes.tsv` | the tier-2 count: 196 (metabolite, assay) pairs over 110 metabolites meeting >= 20 of each sign and >= 5 two-sign families, with the matched universe exchange | |
+| `reference/bacdive/tier2_candidates.tsv` | 386 organic 20HM exchanges x (n GEMs carrying it, has usable phenotype) | |
+| `reference/bacdive/search/` | 63 assay KOfam profiles x 2 761 genomes, domtbl | |
+| `reference/sugar/`, `reference/sugar2/` | 16 + 17 catabolic/transport KOfam profiles x 2 779 genomes, with `kos.tsv` (ko, threshold, **score_type**, definition) | |
+| `reference/gh1/` | 3 752 GH1 proteins, `ratios.tsv`, `gh1.faa`, `allvall.m8` (8.4 M mmseqs hits) | 1.8 MB faa |
+| `reference/nbhd/targets.tsv` | 6 929 GH1 + α-galactosidase hits at >= 0.3 x threshold, 1 592 genomes | |
+| `reference/nbhd/win/` | ±5-CDS windows around every target: `acc, target, offset, strand, same_strand, gap_bp, product` | 7 MB |
+| `reference/nbhd/order/` | **full CDS order for all 1 592 genomes**, 6 574 129 rows: `acc, protein, index, contig, start, strand, product` | 596 MB |
+| `reference/string/COG.links.detailed.v12.0.txt.gz` | STRING v12 COG-level links, including the phylogeny-normalised `neighborhood` channel | 250 MB |
+| `reference/kofam/profiles.tar.gz` | the whole KOfam profile set, so any new KO costs no download | 1.5 GB |
+
+Scripts in `compare/` (none need the repo; all read the paths above):
+`stream_search.py` (+ `stream_search_get.py`) search profiles over streamed proteomes; `fetch_hits.py` keep-list
+proteome fetch; **`stream_gff.py`** streams GFF3 -- target windows, or full gene order with `-` as the targets
+argument; `ext_bench.py` holds `auc`, **`within_auc`** (the clade-safe statistic every result here uses) and the
+threshold loader; `sugar_rule.py` / `oligo_rule.py` / `oligo2_rule.py` gene-reaction rules vs carbon use;
+`gh1_pilot.py` / `gh1_profile.py` the Stage B recruitment pilot; `nbhd_test.py` the neighbourhood test;
+**`coloc_survey.py`** the genome-wide survey.
+
+**Open for the next session**, in the order they were left:
+1. **Interpret `reference/nbhd/colocation.tsv`** (the survey's output, parameters W=5, min 20 genomes).
+2. **The galactoside reversal is unexplained** -- α-galactosidase next to a sugar transporter is *less* likely in
+   an acidifying strain (0.42-0.48 within family, two sugars, ~230 strains each).
+3. **STRING is unused**: it needs a KO -> COG map to reach our functions. Its `neighborhood` channel is the
+   existing phylogeny-normalised answer and should be benchmarked against `colocation.tsv` before ours is trusted.
+4. **Product names are the family label, and that is the survey's ceiling** -- synonyms split a family and
+   "ABC transporter permease" merges many. mmseqs clusters over the proteomes, or KOfam genome-wide, are the
+   upgrades; both cost a full re-search.
+5. Stage C's work list still needs each tier-2 function's committed step mapped to a KO, to separate
+   "adopt KOfam + calibration" from "build a reference".
