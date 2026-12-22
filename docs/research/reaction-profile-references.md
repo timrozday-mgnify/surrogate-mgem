@@ -426,3 +426,80 @@ No new search: the GH KOs already searched for the enzyme assays (`compare/oligo
 route-specific KO (phospho-glycosidase where the PTS route exists), take the max over alternative routes, and
 make transport permissive. Expected within-family discrimination 0.75-0.87 for monosaccharides and
 galactosides, which sets the ceiling the purpose-built references (Stage B) must beat.
+
+### 2026-12-22 -- Literature as a second phenotype source, and the scale-out tiers
+
+**Literature fills BacDive's gaps** (user, 2026-12-22). BacDive has no usable product data (butyrate 15 strains,
+methane 9, no negatives), but species protologues state end products and substrates routinely ("major end
+products of glucose fermentation are butyrate and acetate"). Sources, in order: compiled trait tables first
+(Madin et al. 2020 Sci Data, which merges ~26 sources; the IJSEM-protologue table of Barberán et al. 2017;
+NJC19, already in use), then agent literature search for what remains. Grading: literature labels are
+species-level unless a strain is named, are biased towards positives, and **every label must carry its
+citation and the sentence it came from**, with a spot-check sample read by a person before a label set is
+used for validation. They sit below BacDive's strain-level labels in requirement 9's grade.
+
+**Not every universe reaction needs a reference.** Universes: bacteria 6 002 reactions (664 exchanges,
+~1 990 transports, ~3 350 internal), archaea 4 125 (473 / ~1 460 / ~2 200), largely overlapping. Tiers:
+
+| tier | which reactions | what is done | phenotype data needed |
+| --- | --- | --- | --- |
+| 0 | near-universal biosynthesis, housekeeping | keep the prior; errors do not change who-feeds-whom | none |
+| 1 | reactions with a KO | swap EC->Pfam for KOfam + a calibrated score map (measured better on 8/8 usable assays) | a calibration set per evidence class, not per reaction |
+| 2 | exchange/transport and the committed steps of catabolic and fermentation routes the 20HM questions turn on | purpose-built reference only if KOfam is vague or absent and an external set exists | per function, both signs, >= ~5 families |
+| 3 | internal steps with no observable phenotype | network posterior with gap-filling (circular, requirement 5) | indirect |
+
+Tier 2 is the only one that scales with agents, and its size is set by which functions are both
+decision-relevant and have phenotype data -- an estimate, to be counted: low hundreds, not thousands.
+
+**Tier 2, counted (2026-12-22).** The 24 20HM CarveMe GEMs carry 431 exchanges, **386 organic**, and 366 of
+those are not in every GEM. BacDive phenotypes usable for validation (>= 20 strains of each sign, >= 5
+families containing both signs; `reference/bacdive/usable_phenotypes.tsv`): **196 (metabolite, assay) pairs
+over 110 metabolites**, mostly carbon source / acid from / assimilation / fermentation. Matched by name to a
+universe exchange: 81; **64 of the 386 20HM organic exchanges have a usable phenotype**, 55 of them
+genome-variable (`reference/bacdive/tier2_candidates.tsv`). 13 usable phenotypes are for exchanges no 20HM GEM
+carries; 29 are substrates with no universe exchange (gelatin, casein, Tweens, DNA, esculin, pectin, inulin,
+methyl glycosides) -- extracellular hydrolysis functions outside the network. On the product side BacDive
+contributes **none**. So:
+
+- **validatable now: ~64 uptake functions** (one per metabolite: committed step, permissive transport);
+- **needs literature: the secretion side** (fermentation products, ~15-25 functions) and the ~150 variable
+  exchanges present in 1/4-3/4 of the GEMs that BacDive does not cover (153 such exchanges, 30 covered);
+- the other ~170 organic exchanges sit in one or two GEMs or all of them, and mostly carry no cross-feeding.
+
+That is ~250 functions at most and ~100 that both matter and can be validated with today's data, i.e. low
+hundreds, as estimated.
+
+### 2026-12-22 -- Stage B on GH1 β-glucosides: the phenotype-recruited profile recovers KOfam, and does not beat it
+
+The recruitment method end to end on one family. 3 752 GH1 proteins (KOfam K01223/K05350/K01220 at >= 0.3 x
+threshold) in 1 276 BacDive genomes (`reference/gh1/`). Five folds held out **by order**. Per fold:
+**hard negatives** = every GH1 copy in a training strain that is phenotype-negative (clean: none of them can be
+the active one); **recruited positives** = GH1 copies in training-positive strains that are more identical to
+another positive strain's GH1 than to any negative strain's (the phenotype gate). Both sets aligned to K01223 with
+`hmmalign` and built with `hmmbuild` (its position-based weighting is the clade weighting); held-out proteins
+scored by bits(pos) and by bits(pos) - bits(neg). `compare/gh1_profile.py`; the cruder nearest-neighbour version
+is `compare/gh1_pilot.py`.
+
+| sugar | KOfam (no fitting) | nearest-neighbour | recruited profile | profile pair |
+| --- | --- | --- | --- | --- |
+| salicin | **0.820** | 0.744 | 0.809 | 0.812 |
+| cellobiose | **0.753** | 0.652 | 0.736 | 0.721 |
+| arbutin | **0.715** | 0.715 | 0.677 | 0.703 |
+| lactose (GH1 route only) | 0.608 | 0.605 | 0.626 | **0.653** |
+
+(within-family AUC; whole-set AUC moves by <= 0.03 throughout.)
+
+1. **The recipe works**: starting from nothing but a seed alignment and strain phenotypes, the recruited profile
+   lands within 0.01-0.04 of KOfam's hand-curated per-KO thresholds on held-out orders. Where no KO exists, this
+   is how a reference gets built.
+2. **It does not beat KOfam** where KOfam already splits the family into substrate KOs. The hard-negative profile
+   adds nothing for the β-glucosides; the one gain (lactose, +0.045) is on a minor route (lacG; lactose is mostly
+   GH2 lacZ) and is inside the fold-seed spread, which was not measured.
+3. Nearest-neighbour identity is the wrong representation: across held-out orders the nearest GH1 is 40-60%
+   identical whatever its function.
+
+**Decision for Stage C.** With α-fucosidase (clusters null) and GH1 (profile ties), the measured rule is:
+**adopt KOfam + calibration wherever a substrate-specific KO exists; build only where none does**, using this
+recipe (seed alignment, order-held-out folds, hard negatives from phenotype-negative strains, phenotype-gated
+positives, hmmbuild weighting). The Stage C work list is therefore tier-2 functions **without** a specific KO --
+to be counted next by mapping each candidate function's committed step to KOs.
