@@ -503,3 +503,38 @@ is `compare/gh1_pilot.py`.
 recipe (seed alignment, order-held-out folds, hard negatives from phenotype-negative strains, phenotype-gated
 positives, hmmbuild weighting). The Stage C work list is therefore tier-2 functions **without** a specific KO --
 to be counted next by mapping each candidate function's committed step to KOs.
+
+### 2026-12-22 -- Gene neighbourhood: a real channel for β-glucosides, anti-correlated for galactosides
+
+GFF3 streamed for 1 592 genomes (`compare/stream_gff.py`, windows of ±5 CDS around all 6 929 GH1 and α-galactosidase
+hits, products kept, genomes not stored; `reference/nbhd/`). GFF coverage 1.00. Neighbour products: 22%
+transporters, 10% sugar transporters, **0.74% SusC/SusD** (these genomes are mostly not Bacteroidetes, so the PUL
+feature is rare by construction, not broken). `compare/nbhd_test.py`; scored **among carriers only** (the paralog
+question), within-family AUC, leave-one-order-out for the fitted rows.
+
+| sugar | carriers | KOfam ratio | sugar transporter ±5 | operon w/ transporter | regulator | neighbourhood logit |
+| --- | --- | --- | --- | --- | --- | --- |
+| salicin | 257 | 0.752 | 0.691 | 0.569 | 0.596 | 0.702 |
+| cellobiose | 276 | 0.769 | 0.674 | 0.627 | 0.586 | 0.700 |
+| arbutin | 249 | 0.619 | 0.627 | 0.581 | 0.563 | **0.643** |
+| raffinose | 243 | 0.689 | **0.443** | **0.378** | 0.498 | 0.490 |
+| melibiose | 224 | 0.623 | **0.424** | **0.373** | 0.507 | 0.446 |
+
+1. **Neighbourhood is an independent channel of comparable strength for β-glucosides** -- 0.63-0.70 within family
+   from gene position alone, with no sequence score at all, and on arbutin it beats the KOfam ratio (0.643 vs
+   0.619). Two 10%-prevalence features (sugar transporter, regulator) carry it; `SusCD` is inert at 0.5 from rarity.
+2. **It does not add to KOfam.** Every combined row is at or below the matched logit baseline on the full strain
+   sets. The two channels rank the same strains. (Note the matched baseline matters: logistic regression on the raw
+   ratio alone scores 0.02-0.05 *below* the raw ratio's own ranking, because the ratio is heavy-tailed -- compare
+   fitted rows with fitted rows.)
+3. **For the galactosides it is reversed, consistently and on ~230 strains each**: an α-galactosidase next to a
+   sugar transporter is *less* likely to be in a raffinose- or melibiose-acidifying strain (0.42-0.48, operon
+   0.37-0.38). So the galactoside gap (P(+ | call) 0.36-0.45) is **not** a missing-import problem, which is the
+   third independent refutation of that hypothesis after the generic and specific transporter KOs. Unexplained;
+   the plausible reading is that the organisms carrying melAB-style operons are not the ones scoring positive in
+   this assay, i.e. the feature is tracking a route rather than an activity.
+
+**So neighbourhood earns a place as evidence where no substrate-specific KO exists** (its strength matches KOfam's
+on the β-glucosides without using any sequence score) and is not the fix for the galactosides. Next: the
+phylogeny-controlled genome-wide co-location survey, to get operon/PUL priors from data rather than from a
+curated list -- the first rung being STRING's precomputed, phylogeny-normalised neighbourhood channel.
