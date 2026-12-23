@@ -1275,3 +1275,44 @@ validation.
 
 **Usefulness**: the prior and the drafts now carry the gene evidence the last three sessions measured, and the
 cellobiose EC patch has a model consequence. `kofam_prior.py` is the template for the remaining rules.
+
+### 2026-12-23 -- The patched prior on the carbon block: the right sign, an unresolvable AUC, and a large seed floor
+
+Three matched runs of `carbon_score.py` at 30 samples, identical code and medium, one variable each:
+`PRIOR_TSV=prior22_pre_kofam.tsv.gz SEED=0` (control), the patched prior at SEED=0, and the control again at
+SEED=1 (`RUN_TAG` writes `carbon_score_{pre,post,pre_s1}.tsv`). ~20 min each.
+
+**The control reproduces the stored `carbon_score.tsv` on all 173 cells to 1e-9**, so the prior had not drifted
+since that file was written and the sampler is deterministic at a fixed seed.
+
+| arm | cells moved vs control | median \|d\| | capability AUC | benefit AUC |
+| --- | --- | --- | --- | --- |
+| control (SEED 0) | - | - | 0.794 | 0.813 |
+| **patched prior** | **7** of 173 | 0.100 | **0.804** | **0.818** |
+| control at SEED 1 | **138** of 173 | 0.100 | 0.773 | 0.791 |
+
+1. **The AUC gain is not resolvable and must not be quoted as one.** Re-seeding the same prior moves 20x more
+   cells and the AUC twice as far (-0.021 against the patch's +0.010). At n = 2 seeds the +0.010 sits inside
+   the sampler's own spread. **Any future prior change scored on this block needs several seeds**; no entry in
+   this thread has used more than one.
+2. **What does separate is the direction.** The patch moves 7 cells and **all 7 go up** (mean +0.105), where
+   seed churn is symmetric -- 71 up, 67 down, mean +0.000 on the cells it moves. Under the churn's own up-rate
+   of 0.514, P(7 of 7 up) = **0.0095**. So the patch is a systematic signed credit and the seed is zero-mean
+   noise, which the AUC cannot tell apart because 7 cells cannot move it past the noise.
+3. **It credits positives harder than negatives, but it does credit negatives**: +0.113 mean on observed-positive
+   cells against +0.084 on observed-negative, 5 of the 7 being positives (*C. perfringens* raffinose 0.600 ->
+   0.767 and lactose 0.567 -> 0.733, *P. merdae* raffinose 0.700 -> 0.767, *S. parasanguinis* raffinose
+   0.600 -> 0.700 and lactose 0.600 -> 0.667), against *E. rectale* raffinose 0.367 -> 0.500 and
+   *F. nucleatum* lactose 0.033 -> 0.067 on label 0.
+4. **Every moved cell is in a genome whose prior this patch raised** -- no cell moved by chain noise alone, and
+   a raise that does *not* cross the 0.5 threshold still moves the sampled networks (*P. merdae* and
+   *F. nucleatum* gained no reaction in the draft and moved anyway). A sub-threshold credit is not inert.
+5. **A third of the change is unscored here**: 6 of the 15 added reactions are `AAMYL_1`, and the block has no
+   starch exchange, so alpha-amylase in *B. theta*, *B. fragilis* and four others is invisible to this ruler.
+   Lactose is also not an adopted function -- it moves because `RAFH`'s alpha-galactosidase sits on the same
+   galactoside route.
+
+**Usefulness**: the first downstream measurement of any gene rule in this thread, and it prices the instrument
+as well as the change -- a 173-cell block with a +-0.02 AUC seed floor can show the sign of a 29-cell prior
+edit and not its size. Scoring the starch additions needs a block with a starch exchange, which `njc19_panel`
+may have and BacDive's `starch hydrolysis` assay certainly does.
