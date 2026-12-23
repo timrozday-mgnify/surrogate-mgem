@@ -820,7 +820,7 @@ No patch has been applied; the candidates are in the TSV and `universe_mods.py` 
 **not** automated into an EC-inference step: `6PHBG_2` has no name at all, so any automatic assignment would be
 guessing at the chemistry, and a wrong EC propagates into the prior for every genome.
 
-### The controlled survey ran: the `>=3 orders` threshold does not hold at scale (2026-12-23)
+### 2026-12-23 -- The controlled survey ran: the `>=3 orders` threshold does not hold at scale
 
 `coloc_survey2.py 5 20 3 1` over the full **2 730 genomes / 256 clades** (139 real
 taxonomic orders plus one pseudo-order per unplaced strain), 1 867 051 family pairs,
@@ -863,7 +863,7 @@ That inflates the null, so the quoted FDRs are upper bounds — but it is the re
 pair should be read with its own `orders_sig_perm` beside it, not against the corpus
 FDR alone.
 
-### The tier-2 scorer over all 520 KOs: 20 of 73 adopt, and the clade baseline wins the median (2026-12-23)
+### 2026-12-23 -- The tier-2 scorer over all 520 KOs: 20 of 73 adopt, and the clade baseline wins the median
 
 The 499-profile search finished (139/139 chunks, **520 KOs with a usable threshold over
 2 761 genomes**) and `tier2_score.py` scored every tier-2 function against its own
@@ -924,3 +924,109 @@ list; nothing about them says a profile would help, only that KOfam's does not.
 **Caveat on the strictness**: `beats_null` is computed on the fixed max-rule while the
 table above gates on the held-out rule, so 22 functions pass the looser conjunction
 (`beats_null` and held-out above clade) and 20 the strict one. Quote the strict count.
+
+### 2026-12-23 -- Handover: state after the controlled survey and the full tier-2 scorer
+
+Supersedes the 2026-12-22 handover. **All five of its open items are closed or
+restated** -- see the ledger at the end. Everything is under
+`~/Documents/surrogate-mgems_runs/` (outside the repo); **disk is now 20 GiB free**
+(was 4.5), so nothing needs deleting, but `reference/tier2ko/` is 1.3 GB and
+`reference/nbhd/order{,_ext}/` 946 MB together, and all three regenerate from scripts.
+
+#### New on disk this session
+
+| path | what | size |
+| --- | --- | --- |
+| `reference/nbhd/genomes_ext.txt` | the 1 155 BacDive accessions the first survey omitted | 20 KB |
+| `reference/nbhd/order_ext/` | CDS order for 1 138 of them (17 had no GFF), 58 chunk files -- **with `order/` this is the 2 730-genome corpus** | 350 MB |
+| `reference/nbhd/colocation2.tsv` | **the controlled survey**: 1 867 051 pairs x 2 730 genomes / 256 clades, with the paired shuffle null (`orders_sig_perm`) | 183 MB |
+| `reference/nbhd/colocation2_supported.tsv` | the `orders_sig >= 20` slice, FDR 0.043, **23 122 pairs** -- this is the usable table | 2.5 MB |
+| `reference/nbhd/survey2.log` | per-phase progress of that run | 8 KB |
+| `reference/tier2ko/{want.txt,kos.tsv,tier2ko.hmm,search/}` | 499 candidate KOfam profiles searched over 2 779 genomes, 139 domtbl chunks | 1.3 GB |
+| `reference/kofam/profiles/` | extracted profiles, 63 -> 562 | 152 MB |
+| `reference/bacdive/tier2_ko.tsv` | 81 tier-2 functions -> committed step -> candidate KOs, with `test`/`build` verdict | 12 KB |
+| `reference/bacdive/tier2_score.tsv` | **the adopt/build result**: 73 functions x clade / max / best-of-k / held-out AUC, permutation null, `beats_null` | 20 KB |
+| `reference/bacdive/tier2_unannotated.tsv` | 317 universe committed steps reaching no KO (303 carry neither EC nor KEGG reaction) | 24 KB |
+
+#### New scripts in `compare/`
+
+- **`coloc_survey2.py`** `[W] [min_genomes] [MINOBS] [n_perm] [n_files]` -- the controlled
+  survey. Streams gene order as `array("i")` pairs (the old script peaked at 4-10 GB and
+  would not survive 1.7x more genomes), folds taxon synonyms via `SYN`, gives each
+  unplaced strain its own pseudo-order, tests each clade by Poisson tail (`psig`), and
+  runs a paired **label shuffle** null. Non-zero `n_files` is a smoke test and writes
+  `colocation2_smoke_W<W>.tsv`, so it can no longer clobber the real output.
+- **`tier2_ko.py`** `[universe.xml] [--check]` -- walks each function's committed step
+  (first *internal* reaction downstream of uptake, following uptake one step because PTS
+  substrates enter as the phosphate ester) and collects candidate KOs. `--check` asserts
+  the walk still recovers all 11 hand-picked KOs from the measured sugars.
+- **`tier2_score.py`** -- scores candidates against each function's own phenotype:
+  `best` (selection-inflated), `max` (fixed rule), `heldout` (KO picked on odd families,
+  scored on even), with the clade baseline scored **globally** and a 200-rep
+  within-family label-permutation null.
+- **`nbhd_clade.py`** -- per-clade breakdown plus the same permutation null for the
+  neighbourhood features, with a drop-the-largest-order refit.
+- **`tier2_unannotated.py`** -- universe committed steps that reach no KO.
+- `nbhd_test.py` was wrapped in `def main(mets)` so its `feat`/`tg`/`prots`/`KOS` are
+  importable; it still reproduces its published numbers.
+
+#### How to read each deliverable
+
+- **The survey**: use `colocation2_supported.tsv`, not `colocation2.tsv`. Read each pair
+  with its own `orders_sig_perm` beside it, because the within-contig shuffle is mildly
+  anti-conservative for a clustered family (ribosomal pairs score 50 of 256 under their
+  own null, genuine operons 0-5), so the corpus FDR is an upper bound.
+- **The scorer**: the adopt set is the 20 functions whose **held-out** AUC exceeds both
+  `null_hi` and `auc_clade`. `beats_null` is computed on the fixed max-rule, so the
+  looser conjunction gives 22; quote 20.
+
+#### The previous handover's five items
+
+| was | now |
+| --- | --- |
+| 1. Interpret `colocation.tsv` | **Closed, and the table it names is superseded.** Its `>= 3 orders` rule measures FDR 0.943 (`obs > exp`) and 0.464 (Poisson); `colocation2_supported.tsv` at `>= 20` replaces it. |
+| 2. The galactoside reversal is unexplained | **Closed as noise.** Raffinose 0.443 and melibiose 0.424 are *inside* their within-family permutation nulls [0.38, 0.62], and most clades agree rather than reverse. Retracts "consistently reversed on ~230 strains each" and its standing as the third refutation of the missing-import hypothesis -- that now rests on the two transporter-KO results alone. |
+| 3. Benchmark STRING | **Closed as unreachable by this route.** Normalised product names match only **361 of 9 912 families (3.6%)** against `cog-20.def.tab`. |
+| 4. Product names are the family ceiling | **Unchanged, and now merged with 3.** Both need one genome-wide re-annotation: full KOfam is ~26 000 profiles (~50x the 499-profile cost), the eggNOG DB will not fit, so **mmseqs linclust (~4 GB) is the feasible option**. |
+| 5. Map each tier-2 committed step to a KO | **Closed.** 79 of 81 have a candidate (D-tagatose and cellulose are genuine universe gaps); the scorer then split 73 into 20 adopt / 53 build. |
+
+#### Open for the next session
+
+1. **The 53 non-adopting functions are the "build a reference" list, and 24 of them are
+   the interesting ones** -- they beat their permutation null yet lose to the clade
+   baseline, i.e. the sequence signal is real and the phylogeny already knows it. Whether
+   a recruited profile can beat the *clade* baseline, rather than chance, is the Stage B
+   question and has never been asked that way. The other 29 fail the null outright and
+   nothing says a profile would help.
+2. **The clade baseline beating the gene rule on the median (0.663 vs 0.596, winning on
+   45 of 73) is the headline control result and is unexplained.** It may be real
+   (phylogeny carries metabolism) or an artefact of `within_auc` being computed inside
+   families while the clade baseline is global -- the two are not symmetric. A matched
+   comparison is cheap and should come before any new reference is built.
+3. **The cellobiose annotation patch is measured and unapplied**: `6PHBG_2` and `BGLK`
+   carry no EC, so the measured best rule K01223 is unproposable; adding it is worth
+   **+0.18 within-family AUC** (0.577 -> 0.759). `universe_mods.py` is where it goes.
+   Deliberately not automated -- `6PHBG_2` has no name, so inferring its EC is guessing,
+   and it is a user call.
+4. **The transporter slice of the survey is untested against anything.** 4 858 of the
+   23 122 supported pairs tie a transport function to something, which is the form a
+   prior for a gene-less transport reaction would take, but no one has checked whether
+   co-location with the committed-step enzyme predicts the phenotype better than the
+   enzyme alone. `nbhd_clade.py` is the harness; the KOs are already searched.
+5. **Robustness of the survey to `W` is unmeasured.** Everything is W=5. W=2 and W=10
+   smoke runs are minutes each now that smoke output is separately named.
+
+#### Traps that cost time, so they are not repeated
+
+- **A circular rotation is not a position null.** It maps *(n, n+k)* to *(n+r, n+k+r)* --
+  the same label pair -- so every adjacency survives; it read FDR 0.92 with the ribosomal
+  superoperon significant in 49 of 51 clades *under the null*. Shuffle, never rotate.
+- **A threshold calibrated on a smaller corpus does not transfer** (see the entry above).
+- **`pgrep -f <script>.py` matches the wrapper shell's own command line.** It reported a
+  scorer as RUNNING for 28 minutes after `timeout 900` had killed the python. Key waiters
+  on the pid; and do not wrap a job in a `timeout` shorter than its measured runtime.
+- **A `&` wrapper reports success when the wrapper exits**, not the job -- confirm with
+  `ps` before believing a "completed" notification. (Already on file; it happened twice
+  more this session.)
+- The HMM-parse overhead for 499 profiles is **0.58 s**, so a larger chunk size buys
+  nothing; the search's throughput drop was CPU contention with the survey.
