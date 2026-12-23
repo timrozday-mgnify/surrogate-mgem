@@ -1316,3 +1316,48 @@ since that file was written and the sampler is deterministic at a fixed seed.
 as well as the change -- a 173-cell block with a +-0.02 AUC seed floor can show the sign of a 29-cell prior
 edit and not its size. Scoring the starch additions needs a block with a starch exchange, which `njc19_panel`
 may have and BacDive's `starch hydrolysis` assay certainly does.
+
+### 2026-12-23 -- Handover: the prior and the drafts now carry the gene evidence
+
+Read this, then the two entries above it (the prior patch, and the carbon block that scored it). Everything
+below the earlier 2026-12-23 handover is history. Gene co-location stays retired (user, 2026-12-23).
+
+**Where the thread stands.** The 14 adopted rules are in the live prior and in a rebuilt draft set, closing the
+gap the last handover called "the gap between the table and the models". The prior patch is
+`compare/kofam_prior.py` (2 s, `--check`), an upward clip of the committed step's `P` to **0.865** wherever the
+function's validated KO scores at or above its KOfam threshold. It raises 29 of 85 fired cells, lowers none,
+and adds **exactly 15 reactions** to the 22 drafts -- `AAMYL_1` x6, `RAFH` x4, `6PHBG_2` x3 -- with nothing
+lost, no change to gap-fill, and growth still 22/22.
+
+**The two methodological results, which matter more than the 15 reactions.** (i) **Calibrate on the target's
+own truth**: the first version fitted `P(active | score)` on the phenotype labels the rules were adopted on and
+*lowered* 148 of 215 cells, because a KO at threshold implies only `P(acid from sucrose)` 0.08-0.71 -- that is
+penetrance, not presence. Refitting on the 8 curated genomes' reaction-presence truth gives 0.865 and the
+patch becomes one-directional. The adopted-14 list answers a ranking question; it cannot say what a score
+means for presence. (ii) **The carbon block has a +-0.02 AUC seed floor**: re-seeding the same prior moves 138
+of 173 cells against the patch's 7. The patch is visible only in its *sign* (7 of 7 up, p = 0.0095 against the
+churn's own up-rate), never in the AUC. Score any future prior change on several seeds.
+
+**State on disk** (all under `~/Documents/surrogate-mgems_runs/`, outside the repo). New this session:
+`compare/kofam_prior.py`; `compare/prior22_pre_kofam.tsv.gz` (the backup -- the live `prior22.tsv.gz` is
+patched); `compare/prob_cur_0.5_kofam/` (22 drafts on the patched prior);
+`compare/carbon_score_{pre,post,pre_s1}.tsv`; `reference/bacdive/{tier2_steps.tsv, kofam_prior.tsv,
+kofam_prior_moves.tsv}`; `reference/adopt22/all22.domtbl` and `reference/adopt8/bench.domtbl` (the 12 chosen
+KOs over the 22 panel genomes and the 8 curated ones). `tier2_ko.py` gained the `tier2_steps.tsv` dump;
+nothing else changed and its self-check still passes.
+
+**Next, in the order I would take it.**
+1. **Credit every committed reaction from its own KOs, not one winner per function.** The chosen KO maximises
+   within-family AUC over 2 597 culture-collection strains, which need not be the route a gut genome uses:
+   D-mannitol picks K00045 on `MNLDH2` and nitrate K00367 on `NAR_syn`, and neither fires in any of the 22,
+   while mannitol's other committed step `M1PD` carries the phosphotransferase K00009. 12 of 14 rules reach
+   the prior and 2 reach nothing. This widens the claim past what the adoption test measured, so it needs its
+   own presence calibration over the wider KO set (the curated search is cheap -- 12 KOs took one hmmsearch).
+2. **A ruler that can see the starch additions.** 6 of the 15 are `AAMYL_1` and the carbon block has no starch
+   exchange; BacDive's `starch hydrolysis` assay is the obvious external set, and it is one of the 14.
+3. **Stage B**, unchanged from the last handover: build one recruited profile for a function with n >= 300
+   whose KOfam adds nothing over clade, scored by `tier2_matched.one` -- not for one of the 14, where GH1 and
+   GH29 both say a recruited profile ties the KO that already works.
+
+**Usefulness**: a successor inherits a prior and a draft set that carry the measured gene evidence, the two
+rules that kept this patch honest, and a priced instrument for the next one.
