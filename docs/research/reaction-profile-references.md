@@ -1429,3 +1429,57 @@ tying the KO that already works. Candidates with the most power: D-mannose (n = 
 
 **Usefulness**: item 1 is executable from this entry plus `kofam_prior.py` without re-reading the thread, and
 its acceptance criteria are the three checks that caught this session's two mistakes.
+
+### 2026-12-23 -- Item 1: crediting every committed reaction splits the KO routes, and refutes its own premise
+
+Work-order item 1, run end to end. `compare/kofam_prior2.py` (`--check`, `--dry`), incremental on the live
+`prior22.tsv.gz`; backup `prior22_pre_kofam2.tsv.gz`, drafts in `prob_cur_0.5_kofam2/`. The 14 adopted
+functions' committed steps are **24 reactions carrying 37 KOs** with a KOfam threshold (the work order's 26/37
+counted two reactions whose KOs have none), searched over both proteomes in **5 s** -- the three-file
+`hmmfetch --index` trap is real and is handled by fetching per source file.
+
+**The premise is wrong: widening does not rescue the two dead functions.** The motivation was that D-mannitol's
+winner K00045 and nitrate's K00367 fire in none of the 22, while mannitol's other committed step `M1PD` carries
+the phosphotransferase K00009. **K00009 does not reach threshold in any of the 22 either**, nor does nitrate's
+other route `NITR` (K10534). So the 2 of 14 that reach nothing are not a one-winner-per-function artefact --
+no thresholded KO for those routes fires in these genomes at all, and the fix would have to be the profile, not
+the choice of KO. Stated as a prediction in the work order, measured here, refuted.
+
+**What the exercise did find is that the two annotation routes are not one channel.** `tier2_ko.py` reaches a
+KO from the universe's own `kegg.reaction` annotation or from its `ec-code`; the work order asked for the split
+and it decides the patch. P(reaction present | at least one of its own KOs at threshold), 8 curated genomes,
+192 cells, fitted on **the same max-over-a-reaction's-own-KOs statistic it is applied as**:
+
+| route | | Wilson 95% | no homology hit |
+| --- | --- | --- | --- |
+| **`kegg.reaction`** | **28/31 = 0.903** | [0.751, 0.967] | 5/8 |
+| `ec-code` | **14/28 = 0.500** | [0.326, 0.674] | 4/18 |
+| pooled | 41/58 = 0.707 | [0.580, 0.808] | 9/26 |
+
+**Only the KEGG route is credited.** An upward clip at the EC arm's own calibrated 0.500 would put 28 cells at
+*exactly* the 0.5 build threshold -- inclusion decided by a coin flip, with an interval spanning it -- and
+pooling would have diluted a good channel with an uninformative one. An EC-only KO identifies a family, not a
+function, and here that is a measured 0.40 of calibrated probability rather than an argument. Homology remains
+never wrong where it fires (0 absent of 47), so the patch stays an upward clip.
+
+**What moved: 48 cells over 9 reactions and 18 genomes, 11 raised (median +0.038), 0 lowered, and exactly 1
+crossing** -- `TRE6PH` in `CP048433.1`, 0.240 -> 0.903. Three reactions are new to any patch (`CEPA`, `TRE6PP`,
+`TREH`, the trehalose and cellobiose alternate routes); seven `GALKr` cells and three `CEPA` cells are raises
+of 0.038-0.219 that do not cross. Drafts **44 609 -> 44 610 reactions, exactly the predicted crossing, nothing
+lost in any genome**, gap-fill unchanged at 225, growth 22/22. Every other prior column byte-identical.
+
+**The tension to name rather than hide: patch 1 credits ec-code-route KOs at 0.865 and this calibration reads
+that route at 0.500.** Not a contradiction -- patch 1's EC KOs are the *chosen* ones, each having passed the
+out-of-fold matched ranking test, while 0.500 is the *whole* EC-reachable set including family-level KOs the
+adoption test never looked at. 6 of patch 1's 12 reactions (`6PHBG_2`, `AAMYL_1`, `AB6PGH`, `ARAI`, `FCI`,
+`RAFH`) are EC-route and are therefore **not re-credited here**; they keep 0.865 and nothing is lowered. The
+reading is that **the EC route is trustworthy only where the adoption test picked the KO**, and that a widening
+over it needs its own validation, not an inherited floor.
+
+Not run: the carbon block. 10 of the 11 raises are sub-threshold and the single crossing is trehalose, so on a
+173-cell block with a +-0.02 AUC seed floor this is at or below what three seeds could resolve; the self-check
+and the three acceptance criteria are the evidence here.
+
+**Usefulness**: the prior gains a small, verified increment and loses a false lead -- the "one winner per
+function" limitation is not what keeps mannitol and nitrate out, and the EC annotation route is now priced
+(0.500) rather than assumed to carry the KEGG route's weight.
