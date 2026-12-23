@@ -1206,3 +1206,72 @@ clade rate is doing the work today.
 
 **Usefulness**: a successor can pick up at Stage B or at the prior without re-deriving the ruler, and knows which
 three levers are already measured out.
+
+### 2026-12-23 -- The 14 adopted rules reach the live prior, and the calibration had to be refitted on presence
+
+The handover's item 2, and the first time any of this thread has moved a GEM. `compare/kofam_prior.py`
+(2 s, `--check`) -> `reference/bacdive/kofam_prior{,_moves}.tsv`; `tier2_ko.py` gains a `tier2_steps.tsv`
+dump of (function, committed reaction, KO), since `tier2_ko.tsv` keeps only the union over a function's
+reactions and a union cannot be put back on prior rows. The patch is a post-hoc edit of `prior22.tsv.gz` in
+the family of `reference_evidence.py` and `diffusion_evidence.py`; backup `prior22_pre_kofam.tsv.gz`.
+
+**The adopt list is now code, not a copied list.** BH must be the **step-up** form: the permutation p values
+sit on their 1/(1+NPERM) = 0.0099 floor, so comparing each row against its own rank rejects 10 of the 19 by
+tie-breaking alone and the adopt list reads 4 instead of 14. With ties handled it reproduces the 14 exactly.
+
+**Each rule lands on exactly one committed reaction, and they are the enzymes a person would name**: sucrose
+K01193 -> `SUCR`, L-arabinose K01804 -> `ARAI`, D-xylose K01805 -> `XYLI1`, myo-inositol K00010 -> `INS2D`,
+raffinose K01193 -> `RAFH`, L-fucose K01818 -> `FCI`, starch K01176 -> `AAMYL_1`, L-rhamnose K01813 -> `RMI`,
+D-galactose K00849 -> `GALKr`, arbutin K01223 -> `AB6PGH`, trehalose K01226 -> `TRE6PH`, cellobiose K01223 ->
+`6PHBG_2`, D-mannitol K00045 -> `MNLDH2`, nitrate K00367 -> `NAR_syn`.
+
+**Calibrating the score on the phenotype is wrong, and the sign says so immediately.** The first version fitted
+`P(active | score)` on the same BacDive strains the rules were adopted on and applied it: **148 of 215 cells
+went DOWN and 48 reactions left the 0.5 inclusion threshold**. It is not a bug in the fit -- a KO at its own
+KOfam threshold really does give `P(builds acid from sucrose)` 0.08-0.71, because the phenotype carries
+regulation, transport and assay penetrance on top of the gene. As a presence prior that is nonsense. The
+adopted-14 list answers a ranking question and cannot say what a score means for presence.
+
+**Refitted on the only reaction-presence truth there is** -- the 8 curated genomes x these 14 reactions, 112
+cells, 52 present -- and the table also fixes the patch's direction:
+
+| | prior has a homology hit | no homology hit |
+| --- | --- | --- |
+| KO at or above its threshold | 24/24 present | **8/13 present** |
+| KO below | 13/13 present | 7/62 present |
+
+Homology alone is never wrong on these reactions (37/37), so the KO's entire contribution is the one cell
+where it fires and homology does not. The patch is therefore an **upward clip to
+`P(present | KO >= threshold) = 32/37 = 0.865`** [Wilson 0.720, 0.941], pooled over the 14 (per function there
+are 8 cells, which calibrates nothing), and it raises or does nothing by construction. Adding the KO score to
+the two homology features lifts leave-one-genome-out AUC 0.850 -> 0.866 on those 112 cells; the KO score alone
+is 0.786 against `dmd_bits` 0.856, so this is a gap-filler for homology, not a replacement for it.
+
+**What moved.** The KO fires in **85** (genome, reaction) cells over 12 reactions and 18 genomes; **29 are
+raised** (median +0.517), 56 were already above the floor, none lowered -- verified against the backup, with
+every other column byte-identical. **15 cross the 0.5 build threshold**, on three reactions: `AAMYL_1`
+(alpha-amylase; 6 genomes, *B. theta*, *B. fragilis*, *B. vulgatus*, *S. salivarius*, *S. parasanguinis*,
+*C. perfringens*), `RAFH` (4), and **`6PHBG_2` (3) -- the cellobiose EC patch from earlier today reaching a
+model for the first time**, three genomes going 0.08 -> 0.865.
+
+**The drafts were rebuilt** (`OUT_SUFFIX=_kofam python3 build_prob.py cur 0.5` -> `prob_cur_0.5_kofam/`,
+22/22, ~8 min). Against the previous set: **44 594 -> 44 609 reactions, exactly the 15 predicted crossings and
+nothing else**, no reaction lost in any genome, gap-fill additions unchanged at 225, growth still 22/22. That
+also discharges the comparability worry -- if anything else had changed in the prior since the old set was
+built, the diff would not be exactly the predicted set.
+
+**Two of the 14 rules reach nothing, and the reason is a design limit worth naming.** The chosen KO maximises
+within-family AUC over 2 597 culture-collection strains, which need not be the route a gut genome uses:
+D-mannitol's winner is K00045 on `MNLDH2` and nitrate's is K00367 (assimilatory) on `NAR_syn`, and neither
+fires above threshold in any of the 22 -- while mannitol's *other* committed step `M1PD` carries K00009, the
+phosphotransferase route these genomes would use. **The adoption test needs one score per function; the prior
+does not.** Crediting every committed reaction from its own KOs is the obvious next version and goes beyond
+what was measured, so it was not done here.
+
+**Leakage, sized rather than assumed:** no panel genome is among the 2 597 BacDive strains by accession, and
+only 2 of the 22 panel species (3 strains of 2 597) appear at all -- *Dorea formicigenerans* and
+*Eggerthella lenta*. The panel is still the contradiction check by the validation rules, not an independent
+validation.
+
+**Usefulness**: the prior and the drafts now carry the gene evidence the last three sessions measured, and the
+cellobiose EC patch has a model consequence. `kofam_prior.py` is the template for the remaining rules.
