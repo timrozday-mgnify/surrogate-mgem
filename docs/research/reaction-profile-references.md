@@ -1526,3 +1526,40 @@ capability claim.
 
 **Usefulness**: kills a planned ruler before it was built, and converts "alpha-amylase is invisible to the
 carbon block" into a located, two-reaction weak link with a named reason the KO apparatus cannot reach it.
+
+### 2026-12-23 -- The item-1 increment on the carbon block: right direction, below the instrument's resolution
+
+Acceptance criterion (d), run as specified: a **sign** test against the seed churn's own up-rate over **3
+seeds**, never an AUC difference. Six runs of `carbon_score.py` at 30 samples (five new, ~16 min each) --
+the live prior at seeds 0/1/2 against `prior22_pre_kofam2.tsv.gz` (the patch-1 prior) at the same three,
+with the stored `carbon_score_post.tsv` serving as control seed 0.
+
+| | moved of 173 | up | down | churn up-rate | sign test |
+| --- | --- | --- | --- | --- | --- |
+| `P_capability` | 1 / 1 / 2 | **4** | 0 | 0.518 (419 cells, 3 control pairs) | **p = 0.072** |
+| `P_benefit` | 0 / 1 / 2 | **3** | 0 | 0.478 (393 cells) | p = 0.110 |
+
+**Every move is up, on an observed-positive cell, and every one is +0.033 = 1/30** -- one extra sampled
+network of thirty gaining the capability. And they are all in **one genome**: `GCA_000164675.2`
+(*S. parasanguinis*), on lactose at all three seeds and raffinose at one. That is the expected route --
+the patch's largest group is seven `GALKr` cells at 0.865 -> 0.903, galactokinase sits on the galactoside
+route, and lactose is where patch 1 moved too.
+
+**So the direction is right and the statistic is not there.** 4 of 4 up gives p = 0.072 against the churn,
+where patch 1's 7 of 7 gave p = 0.0095 -- the same instrument, the same test, three fewer cells. **The block
+needs roughly 7 moved cells to resolve a sign at this churn rate**, which prices it better than the previous
+entry could.
+
+**The AUC is again the wrong readout, now with a three-seed floor instead of a one-pair guess.** Paired
+deltas are **+0.0004 / +0.0005 / +0.0013** (capability) and 0.000 / +0.0004 / +0.0006 (benefit), against a
+seed sd of **0.0085** and **0.0157** -- the patch moves the AUC 10-20x less than re-seeding does. The earlier
+"+-0.02 seed floor" came from a single pair's 0.021; over three seeds the capability block's sd is 0.0085,
+so that figure was pessimistic by ~2x while the conclusion it supported is unchanged.
+
+This is the prediction made when item 1 was written up ("at or below what three seeds could resolve"),
+measured rather than asserted. **The item-1 increment is not supported by this block**; it rests on the three
+acceptance checks -- the exact predicted draft diff, the verified one-directionality, and the route-split
+calibration with its interval.
+
+**Usefulness**: the carbon block now has a resolution threshold expressed in moved cells (~7) rather than a
+vague AUC floor, so a future prior edit can be priced against it before 90 minutes of sampling are spent.
