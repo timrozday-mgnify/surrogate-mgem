@@ -862,3 +862,65 @@ genome-wide rate under its own null (50 of 256 clades, against 0-5 for the opero
 That inflates the null, so the quoted FDRs are upper bounds — but it is the reason a
 pair should be read with its own `orders_sig_perm` beside it, not against the corpus
 FDR alone.
+
+### The tier-2 scorer over all 520 KOs: 20 of 73 adopt, and the clade baseline wins the median (2026-12-23)
+
+The 499-profile search finished (139/139 chunks, **520 KOs with a usable threshold over
+2 761 genomes**) and `tier2_score.py` scored every tier-2 function against its own
+BacDive phenotype. The adopt criterion is deliberately strict — the **held-out** KO rule
+(KO chosen on odd-numbered families, scored on even) must beat **both** its own
+within-family label-permutation ceiling **and** its clade baseline:
+
+| | count |
+| --- | --- |
+| functions scored | 73 |
+| beat the within-family permutation null | 44 |
+| **also beat the clade baseline (adopt KOfam)** | **20** |
+
+**The uncomfortable control result: the clade baseline beats the gene rule on the
+median** — median held-out AUC **0.596** against median clade **0.663**, and the gene
+rule wins on only **28 of 73**. For the median tier-2 function, knowing the strain's
+taxonomic order is more informative than knowing whether it carries the committed-step
+KO. This is only visible because the clade baseline is now scored **globally**; the
+earlier within-family version of that control returned 0.000 for every function by
+construction and made every gene rule look like a winner.
+
+The 20 that adopt, held-out AUC with its clade baseline and permutation ceiling:
+
+| function | n | clade | held out | null <= | KO |
+| --- | --- | --- | --- | --- | --- |
+| N-acetyl-D-glucosamine assimilation | 55 | 0.480 | **1.000** | 0.770 | K28207 |
+| L-alanine carbon source | 98 | 0.722 | **1.000** | 0.778 | K00835 |
+| potassium 5-ketogluconate acid | 350 | 0.632 | **0.944** | 0.631 | K00046 |
+| L-arabinose acid | 674 | 0.750 | **0.920** | 0.585 | K01804 |
+| L-proline assimilation | 62 | 0.613 | 0.875 | 0.800 | K00286 |
+| D-glucose 6-phosphate carbon source | 52 | 0.480 | 0.875 | 0.776 | K00036 |
+| D-glucuronate carbon source | 61 | 0.545 | 0.875 | 0.773 | K01812 |
+| D-xylose acid | 616 | 0.706 | 0.868 | 0.605 | K01805 |
+| raffinose acid | 653 | 0.666 | 0.864 | 0.586 | K01193 |
+| salicin acid | 569 | 0.714 | 0.833 | 0.593 | K01223 |
+| D-galacturonic acid carbon source | 59 | 0.458 | 0.833 | 0.714 | K01812 |
+| L-histidine assimilation | 79 | 0.555 | 0.771 | 0.686 | K01590 |
+| L-glutamate degradation | 281 | 0.701 | 0.769 | 0.712 | K05825 |
+| arbutin acid | 496 | 0.686 | 0.762 | 0.609 | K01223 |
+| L-rhamnose acid | 629 | 0.725 | 0.760 | 0.595 | K01813 |
+| trehalose acid | 645 | 0.657 | 0.743 | 0.587 | K01226 |
+| L-fucose acid | 502 | 0.637 | 0.735 | 0.612 | K01818 |
+| sucrose acid | 740 | 0.622 | 0.732 | 0.559 | K01193 |
+| myo-inositol acid | 607 | 0.676 | 0.719 | 0.638 | K00010 |
+| D-galactose acid | 539 | 0.675 | 0.718 | 0.576 | K00849 |
+
+Three readings. **(1) The adopt set is the sugars** — 13 of 20 are a `builds acid from`
+assay, which is where sequence evidence for a committed step genuinely carries and where
+the clade baseline is weakest relative to it. **(2) One KO serves two functions on three
+occasions** (K01812 for both uronates, K01193 for raffinose and sucrose, K01223 for
+salicin and arbutin), which is the family-breadth caveat showing up as a *measurement*
+rather than a worry: these rules are substrate-class specific, not substrate specific.
+**(3) 44 beat their permutation null but only 20 beat the clade baseline, so for 24
+functions the sequence signal is real and still not worth adopting** — the phylogeny
+already knows it. Those 24 plus the 29 that fail the null are the "build a reference"
+list; nothing about them says a profile would help, only that KOfam's does not.
+
+**Caveat on the strictness**: `beats_null` is computed on the fixed max-rule while the
+table above gates on the held-out rule, so 22 functions pass the looser conjunction
+(`beats_null` and held-out above clade) and 20 the strict one. Quote the strict count.
