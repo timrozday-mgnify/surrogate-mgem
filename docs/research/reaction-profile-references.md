@@ -1483,3 +1483,46 @@ and the three acceptance criteria are the evidence here.
 **Usefulness**: the prior gains a small, verified increment and loses a false lead -- the "one winner per
 function" limitation is not what keeps mannitol and nitrate out, and the EC annotation route is now priced
 (0.500) rather than assumed to carry the KEGG route's weight.
+
+### 2026-12-23 -- Item 2: there is no starch ruler to build, because the route is severed one step later
+
+Work-order item 2 asked for an observable that can see the 6 `AAMYL_1` additions. It cannot be built as
+specified, and the reason is not the ruler. **In the BiGG universe the starch route is a four-link chain**, and
+the patch raised exactly one link:
+
+| link | reaction | `p_cur` over the 6 genomes | in the drafts |
+| --- | --- | --- | --- |
+| uptake | `EX_starch_e` | 0.18-0.27 | yes -- `scaffold()` keeps every boundary reaction regardless of evidence |
+| hydrolysis | **`AAMYL_1`** `starch_e -> dextrin_e` | **0.865 (patched)** | **yes** |
+| transport | **`DEXTRINt2`** `dextrin_e + h_e -> dextrin_c + h_c` | **0.07-0.12** | **no** |
+| degradation | `MLTG6` `dextrin_c + 2 h2o_c -> 2 glc__D_c` | - | no |
+
+`starch_e` has exactly two reactions in the universe (`EX_starch_e`, `AAMYL_1`) and `dextrin_e` three. With
+`DEXTRINt2` below the 0.5 threshold in all six drafts, **the hydrolysis product can only leave**: measured on
+`prob_cur_0.5_kofam2/`, opening `EX_starch_e` at -10 changes growth by **0.0000 in all 6 genomes** with starch
+uptake flux **0.000**, and a forced-uptake probe is feasible only by exporting the dextrin straight back out
+(`EX_dextrin_e` = +0.10). **A benefit probe must read zero for these six whatever block it is scored on**, so
+the carbon block's silence was never a missing exchange -- it is a missing transporter. Same weak-link shape as
+the butyrate and methane failures already on file, which lacked `BUTCT` and transporters.
+
+**And the presence fallback cannot resolve it either.** Blocks b/d hold **one** starch row in total
+(*S. parasanguinis*, observed **negative** -- one of the six the patch credited). Block `a` holds 140
+starch/dextrin cells for 5 of the 6, but they are **140 of 140 positive** and collapse to ~10 distinct
+(genome, exchange) cells once the per-strain and per-tool replicates are removed, so the only available
+statement is recall against a base rate on 10 cells, which cannot resolve a 6-cell change. One real mapping
+bug found on the way: `agora_to_bigg` sends `EX_strch1(e)` to `EX_strch1_e`, which does not exist here -- the
+BiGG id is `EX_starch_e`. Worth fixing, worth nothing on its own, since it buys that single negative row.
+
+**Why the thread's own machinery cannot credit the missing link.** `DEXTRINt2` and `MLTG6` carry **no `ec-code`
+and no `kegg.reaction`** in the universe -- MetaNetX ids only -- so both routes `tier2_ko.py` uses to reach a KO
+are blind to them. This is the mapping gap already recorded for transport reactions, landing on exactly the two
+links that block the ruler, and it is not the weak-acid case: a proton-symported polysaccharide needs a
+transporter gene, so no free diffusion credit is available.
+
+**So the next move on starch is the transporter, not the observable**, and the gene evidence for it has to come
+from somewhere other than EC or KEGG reaction annotation. Until then `AAMYL_1` is correctly present and
+metabolically inert, which is a defensible state for a presence prior and an undefensible one for any
+capability claim.
+
+**Usefulness**: kills a planned ruler before it was built, and converts "alpha-amylase is invisible to the
+carbon block" into a located, two-reaction weak link with a named reason the KO apparatus cannot reach it.
