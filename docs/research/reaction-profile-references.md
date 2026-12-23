@@ -769,3 +769,53 @@ and "ABC transporter permease" merging, which is what item 4 is about, and leave
 This is not a blocker for trusting our own statistic: the shuffle null and the per-order Poisson test are internal
 and measured (FDR 0.048), and the ribosomal superoperon is recovered as the positive control. STRING would answer a
 different question -- whether our numbers agree with the field's -- and it is not worth a 50x search to ask it.
+
+### 2026-12-23 -- The tier-2 scorer, and the annotation patch worth +0.18 on cellobiose
+
+`compare/tier2_score.py` scores each tier-2 function's candidate KOs against its own BacDive phenotype --
+within-family AUC, the clade-alone reference, a within-family permutation null, and the best-of-k selection paid for
+by choosing the KO on odd-numbered families and scoring it on the even ones. Run on the 33 KOs already searched
+(the 499-KO search is still going), it **reproduces every 2026-12-22 number exactly** (L-arabinose 0.860, D-xylose
+0.819, L-rhamnose 0.848, salicin 0.823, trehalose 0.671), which is the check that it is measuring the same thing:
+14 functions scorable, 8 of 14 at held-out >= 0.70, **9 of 14 beat their within-family permutation null**, clade
+alone 0.63-0.82 globally.
+
+**A control bug of mine, worth recording because the output looked plausible.** `auc_clade` first came out as
+**0.000 for every function**, because I scored the clade reference *within family*: inside one family a
+leave-one-out positive rate is lower for a positive strain than for a negative one by construction, `(p-1)/(n-1)`
+against `p/(n-1)`, so its within-family AUC is ~0 whatever the biology. Every gene rule then "beat its clade
+baseline" trivially. Score the clade reference globally, the gene rule within family, and compare the gene rule to
+the **permutation** null -- which is the control that actually binds (null ceilings 0.55-0.72, and it is what
+demotes L-xylose, glucose-fermentation, D-glucose and D-fructose).
+
+**The annotation finding, and it is actionable.** `compare/tier2_unannotated.py`: of **729 committed steps over 80
+metabolites, 317 reach no KO at all, and 303 of those carry neither an EC nor a KEGG reaction**
+(`reference/bacdive/tier2_unannotated.tsv`). Most of the bulk is hub chemistry where "committed step" is the wrong
+idea (2-oxoglutarate's transaminases), but the functions with **few** steps are blind outright:
+
+| function | steps | reaching no KO |
+| --- | --- | --- |
+| cellulose hydrolysis | 1 | 1 (`CELASE1`) |
+| D-xylose / L-xylose acid | 4 | 3 |
+| D-galactose, D-gluconate, 3-hydroxybutyrate | 3 | 2 |
+| cellobiose, arbutin, sucrose, D-ribose, myo-inositol, D-glucuronate | 2-4 | 1-2 |
+
+**Cellobiose is the measured case.** Its PTS route -- `6PHBG_2` (6-phospho-beta-glucosidase on cellobiose-6-P) and
+`BGLK` (beta-glucoside kinase) -- carries **no EC and no KEGG reaction**, while the identical enzyme class on
+salicin (`S6PG`) and arbutin (`AB6PGH`) does carry EC 3.2.1.86. So the walk proposes K00702/K05349/K05350 and
+cannot propose `bglA` K01223, which is the rule 2026-12-22 measured as cellobiose's best. Measured on the genomes
+already searched:
+
+| cellobiose rule, within-family AUC | |
+| --- | --- |
+| max over the candidates the walk finds today | **0.577** |
+| K00702 cellobiose phosphorylase alone | 0.577 |
+| **K01223 bglA alone** | **0.750** |
+| max over candidates if `6PHBG_2` carried EC 3.2.1.86 | **0.759** |
+
+**One EC annotation on one universe reaction is worth +0.18 within-family AUC on that function.** That is the
+cheapest annotation work on the board -- cheaper than a reference, cheaper than a new HMM -- and it generalises:
+patching an unannotated committed step whose chemistry already has an annotated sibling elsewhere in the universe.
+No patch has been applied; the candidates are in the TSV and `universe_mods.py` is where one would go. Deliberately
+**not** automated into an EC-inference step: `6PHBG_2` has no name at all, so any automatic assignment would be
+guessing at the chemistry, and a wrong EC propagates into the prior for every genome.
