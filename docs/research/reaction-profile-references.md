@@ -748,3 +748,24 @@ CDS), carriers only.
 3. **The lesson is about which null, not about more data.** A within-family AUC is not self-validating: permuting
    the label inside the clade is what prices it, and here it priced two of five results out of existence. Both
    signs of the 2026-12-22 table were read as findings; only one was.
+
+### 2026-12-23 -- STRING cannot be reached by name, so open items 3 and 4 are one job
+
+Open item 3 was to benchmark our co-location table against STRING's precomputed, phylogeny-normalised
+`neighborhood` channel (`reference/string/COG.links.detailed.v12.0.txt.gz`, 39.5 M COG pairs with the channel split
+out). It needs our families to carry COGs. The cheap route -- matching normalised product names against the COG
+definitions (`cog-20.def.tab`, 4 579 named COGs) -- covers **361 of 9 912 families, 3.6%**: NCBI product strings
+and COG names are different vocabularies ("yccs/yhfk family putative transporter", "high-affinity branched-chain
+amino acid abc transporter permease livh"), and the 3.6% that match are mostly ribosomal proteins, i.e. exactly the
+pairs that need no benchmark.
+
+So **item 3 is blocked on the same thing as item 4**: the family label. Assigning COGs (rpsblast/eggNOG) or KOs
+genome-wide over 2 730 proteomes is one streamed re-search, and it would make the families functional *and*
+STRING-comparable at once -- but the full KOfam set is ~26 000 profiles against the 499 that already cost ~100 s per
+20-genome chunk, so that route is hours x50, and eggNOG's database does not fit the 11 GiB free. The feasible
+version is **mmseqs linclust over the proteomes** (~4 GB stored, no external vocabulary): it fixes synonym splitting
+and "ABC transporter permease" merging, which is what item 4 is about, and leaves STRING comparability unsolved.
+
+This is not a blocker for trusting our own statistic: the shuffle null and the per-order Poisson test are internal
+and measured (FDR 0.048), and the ribosomal superoperon is recovered as the positive control. STRING would answer a
+different question -- whether our numbers agree with the field's -- and it is not worth a 50x search to ask it.
