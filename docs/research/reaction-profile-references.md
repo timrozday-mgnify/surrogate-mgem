@@ -716,3 +716,35 @@ The lesson they share is the one already on file for the first survey's taxonomy
 silently reads as a negative result.** Each of these four returned "this function has no gene evidence", which is
 a publishable-looking claim, and all four were my own plumbing. The guard that caught them was knowing 11
 functions' answers in advance -- which is why that self-check is now in the script rather than in a session log.
+
+### 2026-12-23 -- The galactoside reversal is inside its own null; the beta-glucoside channel survives
+
+`compare/nbhd_clade.py` gives the 2026-12-22 neighbourhood result the control it lacked. Within-family AUC
+controls clade only where a family holds both signs *and* several carriers, which for these features it mostly does
+not -- so the statistic gets a null by permuting the phenotype **within family** (clade structure, carrier
+composition and the feature all held fixed; only the feature-phenotype association destroyed), 200 permutations,
+plus a per-order breakdown and a drop-the-largest-order refit. Feature `sugtr` (a sugar transporter within +-5
+CDS), carriers only.
+
+| sugar | carriers | within-family | null mean [2.5, 97.5] | verdict | orders agree / reverse | drop largest order |
+| --- | --- | --- | --- | --- | --- | --- |
+| salicin | 257 | **0.691** | 0.506 [0.409, 0.614] | outside | 7 / 3 | 0.711 |
+| cellobiose | 276 | **0.674** | 0.493 [0.398, 0.591] | outside | 11 / 3 | — |
+| arbutin | 249 | **0.627** | 0.499 [0.391, 0.610] | outside | 4 / 2 | 0.649 |
+| raffinose | 243 | 0.443 | 0.497 [0.381, 0.616] | **INSIDE** | 8 / 5 | 0.443 |
+| melibiose | 224 | 0.424 | 0.505 [0.379, 0.642] | **INSIDE** | 6 / 3 | 0.419 |
+
+1. **RETRACTION: "for the galactosides it is reversed, consistently and on ~230 strains each" is not
+   established.** Both sit inside a null whose 95% interval is **+-0.13 wide** -- the pair count is large but
+   concentrated in a few families, so the effective sample is far smaller than 230 strains suggests. Per order the
+   galactosides mostly *agree* (median order AUC 0.625 raffinose, 0.543 melibiose) while the aggregate is pulled
+   under 0.5 by a few large orders: the reversal is the clade confound, not a signal. It was also offered as "the
+   third independent refutation" of the missing-import hypothesis -- **that refutation now rests on the two
+   transporter-KO results only**, which stand on their own (generic and specific KOs, `oligo_rule.py` /
+   `oligo2_rule.py`, where adding any transporter lowered within-family AUC on every sugar).
+2. **The beta-glucoside channel stands and is now controlled**: 0.63-0.69 against null ceilings of 0.59-0.61,
+   agreeing in 7-11 of 10-14 testable orders, and *better* with the largest order removed. So "neighbourhood is an
+   independent channel of comparable strength to KOfam where no substrate-specific KO exists" survives its null.
+3. **The lesson is about which null, not about more data.** A within-family AUC is not self-validating: permuting
+   the label inside the clade is what prices it, and here it priced two of five results out of existence. Both
+   signs of the 2026-12-22 table were read as findings; only one was.
