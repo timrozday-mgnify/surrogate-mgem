@@ -819,3 +819,46 @@ patching an unannotated committed step whose chemistry already has an annotated 
 No patch has been applied; the candidates are in the TSV and `universe_mods.py` is where one would go. Deliberately
 **not** automated into an EC-inference step: `6PHBG_2` has no name at all, so any automatic assignment would be
 guessing at the chemistry, and a wrong EC propagates into the prior for every genome.
+
+### The controlled survey ran: the `>=3 orders` threshold does not hold at scale (2026-12-23)
+
+`coloc_survey2.py 5 20 3 1` over the full **2 730 genomes / 256 clades** (139 real
+taxonomic orders plus one pseudo-order per unplaced strain), 1 867 051 family pairs,
+`reference/nbhd/colocation2.tsv` (183 MB). The paired label-shuffle null prices every
+threshold, and **the threshold calibrated on the 160-genome smoke test fails at full
+scale**:
+
+| per-clade criterion | passing | under shuffle | FDR |
+| --- | --- | --- | --- |
+| `obs > exp` in >= 3 orders (the published rule) | 997 475 | 940 384 | **0.943** |
+| Poisson tail in >= 3 orders (the smoke-test rule) | 350 416 | 162 505 | **0.464** |
+| Poisson tail in >= 10 orders | 52 035 | 4 691 | 0.090 |
+| **Poisson tail in >= 20 orders** | **23 122** | **995** | **0.043** |
+| Poisson tail in >= 50 orders | 7 621 | 101 | 0.013 |
+
+**The threshold is a count, not a fraction, and it has to be re-priced per corpus.**
+The smoke test measured FDR 0.048 at `>= 3` *because it had 51 clades*; with 256,
+three significant clades by chance is easy, and the same rule reads 0.464. Scaling the
+criterion to `orders_sig / orders_tested` is **worse at every level** (FDR 0.29 at >= 5%
+of orders, 0.11 even at >= 50%) — a pair present in few clades passes a ratio test on
+luck, where an absolute count cannot. So: **re-run the shuffle null whenever the corpus
+changes, and read the FDR curve rather than carrying a threshold over.**
+
+`reference/nbhd/colocation2_supported.tsv` (3.5 MB) is the `orders_sig >= 20` table.
+Positive control intact: ribosomal-protein pairs sit at `obs_exp` 259-277 and are
+significant in 254-255 of 256 clades against 50-55 under their own shuffle. The top
+non-ribosomal hits are real operons, not artefacts — the *Salmonella* STM4011-4015
+cluster (`obs_exp` 440-498, significant in every clade it occurs in, 1-5 under shuffle),
+the 2-aminoethylphosphonate ABC transporter pair (434), the alpha-D-ribose
+1-methylphosphonate operon (411). Composition of the 23 122: 795 ribosomal,
+**2 685 transporter-transporter and 2 173 transporter-other** — i.e. **4 858 pairs that
+pair a transport function with something**, which is the slice the GEM thread can use as
+a prior for a transport reaction with no gene of its own.
+
+**The within-clade shuffle is slightly anti-conservative for a clustered family** and
+the ribosomal row shows it: the content null's expectation `2*W*nA*nB/N` is genome-wide
+while the shuffle is per contig, so a family concentrated on one contig beats the
+genome-wide rate under its own null (50 of 256 clades, against 0-5 for the operons).
+That inflates the null, so the quoted FDRs are upper bounds — but it is the reason a
+pair should be read with its own `orders_sig_perm` beside it, not against the corpus
+FDR alone.
