@@ -19,14 +19,22 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-23 handover**, then the two entries above it
-> (matched clade comparison, cellobiose patch). It lists what is on disk (all outside the
-> repo, under `~/Documents/surrogate-mgems_runs/`), the scripts, and the next three steps.
+> — **start at its last entry, the 2026-12-23 handover** ("the prior and the drafts now carry
+> the gene evidence"), then the two entries above it (the prior patch, and the carbon block
+> that scored it). It lists what is on disk (all outside the repo, under
+> `~/Documents/surrogate-mgems_runs/`), the scripts, and the next three steps.
 > Results to carry: a candidate rule is judged by what it **adds** to the clade baseline
 > out-of-fold on the same strains and pairs (`compare/tier2_matched.py`), not by a bare AUC
 > — clade wins where relatives are phenotyped (0.683 vs 0.592) and loses on unseen families
 > (0.557 vs 0.595), so **14 of 78 functions adopt** their KOfam and 53 are build candidates.
-> The live prior and the draft GEMs predate all of it, including the `6PHBG_2` EC patch.
+> **The 14 are now in the live prior and in a rebuilt draft set** (`compare/kofam_prior.py`,
+> an upward clip to P = 0.865 on the committed step; backup `prior22_pre_kofam.tsv.gz`,
+> drafts in `prob_cur_0.5_kofam/`): +15 reactions, nothing lost, growth 22/22, and the
+> `6PHBG_2` EC patch reaching a model for the first time. Two rules came out of it —
+> **calibrate a score→probability map on the target's own truth** (fitting it on the
+> phenotype labels the rules were adopted on *lowered* 148 of 215 cells, penetrance not being
+> presence), and **the carbon block has a ±0.02 AUC seed floor**, so a 29-cell prior edit is
+> visible only in its sign (7 of 7 cells up, p = 0.0095) and never in the AUC.
 > **Gene co-location is retired (user's instruction, 2026-12-23)** — the survey and
 > `colocation2_supported.tsv` stay on disk, nothing reads them, and a neighbouring
 > transporter was measured to add nothing to clade plus the enzyme.
