@@ -626,3 +626,93 @@ made it unbearable (1 215 136 at `>= 3`). Peak RSS is 4-10 GB.
 **Not interpreted here, by instruction.** The table is the deliverable; open item 1 of the handover above is
 unchanged, and items 3 and 4 (STRING as the external benchmark, product names as the family label) are the two
 caveats that bound what can be concluded from it.
+
+### 2026-12-23 -- The co-location survey's controls were not sufficient, and the fix is a per-clade test
+
+Auditing `coloc_survey.py` before interpreting its table found that **`orders_adjacent` is not an enrichment
+statistic**: it counts the clades a pair is adjacent in, and **46% of the headline 693 681 pairs sit at
+`obs_exp < 1`** (69% below 2). A pair adjacent in 20 orders while being *less* adjacent than gene content predicts
+in each of them passes the published filter. So the survey's deliverable could not be read as "693k co-located
+pairs" at all. Two smaller defects on the same axis:
+
+- **Taxon synonyms split one clade in two.** `Clostridiales` 174 / `Eubacteriales` 78 are the same order, and
+  Firmicutes/Bacillota, Proteobacteria/Pseudomonadota, Actinobacteria/Actinomycetota, Bacteroidetes/Bacteroidota,
+  Fusobacteria/Fusobacteriota, Planctomycetes/Planctomycetota, Spirochaetes/Spirochaetota and
+  Deinococcus-Thermus/Deinococcota all co-occur in `enzyme_truth.tsv`. Each split **inflates** clade support.
+- **489 strains shared one `"not assigned to order"` pseudo-order**, merging unrelated genomes into a single clade,
+  which **deflates** it. They now get one pseudo-clade each.
+
+`compare/coloc_survey2.py` is the controlled version. Every taxonomic **order is tested on its own** against its
+own content expectation, and support is `orders_sig`, the number of orders in which the pair's adjacency count
+clears a one-sided **Poisson** tail at 0.05 -- not merely `obs > exp`, because per-order expectations are routinely
+below 1, so a single adjacency "enriches" an order. Sufficiency: gene order was streamed for the **1 155 BacDive
+genomes the first survey had left out** (`reference/nbhd/order_ext/`, `stream_gff.py`, ~20 min), taking the corpus
+from 1 592 genomes / 104 orders to **2 730 / 139** -- i.e. every BacDive strain with a resolved assembly, which is
+the whole population the phenotype work can test against.
+
+**The third null is what makes the clade control auditable.** Each contig's gene labels are **shuffled** -- content,
+copy number and contig structure identical, position destroyed -- and the entire statistic recomputed, so
+`orders_sig` has an empirical null that the analytic expectation cannot give it. Calibrated on 160 genomes / 51
+orders / 102 746 pairs:
+
+| per-order criterion | pairs at >= 3 orders | same under the shuffle | empirical FDR |
+| --- | --- | --- | --- |
+| `obs > exp` (as published) | 54 968 | 29 296 | **0.533** |
+| one-sided Poisson at 0.05 | 18 488 | 881 | **0.048** |
+
+**So the original filter's false-discovery rate is ~0.53 and the Poisson one's is ~0.05** -- an order of magnitude,
+measured rather than argued, and the direct answer to whether the controls were sufficient. They were not.
+
+**Trap, and it voided the first null: a circular rotation is not a position null.** Rotating a contig's labels by
+`r` maps the pair at offsets `(n, n+k)` to `(n+r, n+k+r)` -- the *same* label pair -- so every adjacency survives
+and only the contig's seam breaks. The first shuffle arm reported FDR **0.92** with the ribosomal superoperon
+scoring 49 of 51 orders *under the null*, which is what exposed it. Shuffle, never rotate. (Both runs keep the
+positive control: ribosomal-protein pairs at `obs_exp` ~ 210-300 across every order tested.)
+
+### 2026-12-23 -- Stage C work list: 79 of 81 tier-2 functions have a candidate KO, 2 are universe gaps
+
+Handover item 5, done: `compare/tier2_ko.py` walks each tier-2 function's **committed step** in the universe and
+maps it to KOs, so "adopt KOfam + calibration" can be separated from "build a reference".
+Output `reference/bacdive/tier2_ko.tsv` (81 usable (metabolite, assay) pairs over 66 exchanges).
+
+The committed step is the first **internal** reaction downstream of uptake -- transport excluded, requirement 4
+having measured it to be permissive -- and the KOs come from the `kegg.reaction` and `ec-code` annotations the
+universe reactions already carry. **Verdict: 79 `test`, 2 `build`.** Only **D-tagatose and cellulose** have no KO
+on any committed step: tagatose has no cytosolic form or phospho-ester in the universe at all, and cellulose's
+`CELASE1` carries neither an EC nor a KEGG reaction. Both are universe content/annotation gaps rather than
+reference-building jobs, which is [[universe-content-is-not-a-prediction-error]] again.
+
+**Self-check (`--check`): the walk recovers, for all 11 sugars whose rules were measured on 2026-12-22, the KO
+that measurement used** -- xylA K01805, araA K01804, rhaA K01813, lacZ K01190, alpha-gal K07406/K07407,
+bglA K01223 for *both* salicin and arbutin, K00702, treC K01226, malZ K01232. That is the only evidence the
+automatic walk finds what a person picked by hand, and it is asserted in the script.
+
+**Two specificity heuristics were tried and both are refuted; they are kept only as columns.**
+
+1. **The KO definition naming the metabolite.** KOs are named for the enzyme, so `lacZ` is "beta-galactosidase"
+   and never contains "lactose" -- this under-called every galactoside whose rule was measured to work (lactose
+   0.779, melibiose 0.789, raffinose 0.772).
+2. **The route** (reached by KEGG reaction id = specific, by EC only = generic). Only **1 242 of 6 002** universe
+   reactions carry a `kegg.reaction`, so L-arabinose read as generic because `ARAI` lacks the annotation, not
+   because araA K01804 is broad. **An annotation gap, not a biology one** -- [[annotation-gap-is-a-mapping-gap]].
+
+So the verdict is two-way by design: whether a candidate KO is substrate-specific is settled **by measurement**,
+which is how all 10 sugars were settled. `compare/tier2_score.py` is that scorer (within-family AUC against each
+function's own phenotype, beside the clade-alone baseline, with the best-of-k selection paid for by choosing the
+KO on odd-numbered families and scoring it on the even ones). The 499 candidate KOs not already searched are
+being searched now over the 2 779 BacDive genomes (`reference/tier2ko/`, ~80 s per 20-genome chunk, ~3.5 h;
+the local profile archive meant no downloads -- K29357 is the one KO newer than it).
+
+**Four traps, all of which read as biology until traced.** Each silently removed real functions:
+
+| symptom | cause |
+| --- | --- |
+| xylose, arabinose, rhamnose "have no KO" | **MetaNetX gives the two directions of one reaction different MNXR ids** (`XYLI1` -> MNXR146751 against `kegg.reaction:R01432` -> MNXR146750), so a bigg->mnx->kegg join misses by one. The universe's own annotations make the hop unnecessary |
+| 14 functions with "0 consuming reactions" | `usable_phenotypes.tsv`'s `exch` cell **lists several exchanges** (`EX_mal__D_e,EX_mal__L_e`); the regex swallowed the comma |
+| every PTS sugar has no committed step | a PTS substrate has **no cytosolic form** -- it enters as the phosphate ester (`salcn_e` -> `salcn6p_c` -> `S6PG`), so uptake must be followed one step |
+| salicin and arbutin still had none | compartments in these SBMLs are **`C_c`/`C_e`, not `c`/`e`**; a literal `compartment == "c"` test silently matched nothing |
+
+The lesson they share is the one already on file for the first survey's taxonomy join: **a join that fails
+silently reads as a negative result.** Each of these four returned "this function has no gene evidence", which is
+a publishable-looking claim, and all four were my own plumbing. The guard that caught them was knowing 11
+functions' answers in advance -- which is why that self-check is now in the script rather than in a session log.
