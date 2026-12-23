@@ -1361,3 +1361,71 @@ nothing else changed and its self-check still passes.
 
 **Usefulness**: a successor inherits a prior and a draft set that carry the measured gene evidence, the two
 rules that kept this patch honest, and a priced instrument for the next one.
+
+### 2026-12-23 -- Work order: finishing the prior patch (for a successor session)
+
+The handover above says what is left; this is how, with the sizes counted so none of it has to be re-derived.
+Items are independent -- 1 moves the prior, 2 builds a ruler, 3 is Stage B -- and 1 is the one worth doing
+first, being the only one that changes a model.
+
+#### Item 1 -- credit every committed reaction from its own KOs
+
+**Why.** `kofam_prior.py` credits one KO per adopted function, which is what `tier2_matched.py` validated. A
+prior does not want one winner: the chosen KO maximises within-family AUC over 2 597 culture-collection
+strains, which need not be the route a gut genome uses. D-mannitol's winner K00045 (`MNLDH2`) and nitrate's
+K00367 (`NAR_syn`, assimilatory) fire in **none** of the 22, while mannitol's other committed step `M1PD`
+carries the phosphotransferase K00009. So 12 of 14 rules reach the prior and 2 reach nothing.
+
+**Size, counted.** The 14 functions' committed steps are **26 reactions carrying 37 KOs** with a KOfam
+threshold (35 reached by `kegg.reaction`, 24 by `ec-code`, overlapping). The winners cover 12 KOs on 14
+reactions, so this adds **25 KOs and 12 reactions**. Per function: sucrose 11 KOs on 1 reaction, trehalose 8
+on 4, L-arabinose and cellobiose 6, raffinose and D-mannitol 5.
+
+**Steps.**
+1. KO set: `tier2_steps.tsv` joined to `kofam_prior.adopted(...)`, keeping every row with a KO in `thr`.
+2. Fetch profiles. They are split across three files -- `reference/{tier2ko/tier2ko,sugar/sugar,sugar2/sugar2}.hmm`
+   -- and **`hmmfetch` needs `--index` per file first**; fetching a KO from the wrong file fails with
+   "not found in SSI index", which is how the first attempt died.
+3. Search both proteomes: `pfam_evidence/bench.faa` (8 curated genomes, the presence truth) and
+   `compare/all22.faa` (the panel). ~1 min each for 12 profiles; budget ~5 min for 37.
+4. **Recalibrate, do not reuse 0.865.** Fit `P(present | KO >= threshold)` over the wider (reaction, KO) set
+   on the curated cells, with its Wilson interval, and **report the `kegg.reaction` and `ec-code` splits
+   separately** -- an EC-only KO identifies a family, not a function (`ko_breadth` in `tier2_ko.tsv` is the
+   existing guard), so the two routes may not deserve the same number. If the EC-only arm calibrates much
+   lower, credit it lower or not at all rather than pooling.
+5. Apply as the same upward clip, per reaction, taking the **max over that reaction's own KOs**. Never lower:
+   the 37/37 presence result that justified one-directionality is unchanged.
+6. Rebuild: `OUT_SUFFIX=_kofam2 python3 build_prob.py cur 0.5` (~8 min, 22 genomes).
+7. Score against **the current patched prior**, not `prior22_pre_kofam.tsv.gz` -- this is incremental.
+
+**Acceptance.** (a) The draft diff equals the predicted set of 0.5 crossings exactly, with nothing lost --
+that check is what validated the first patch and it is free. (b) The patch lowers nothing, verified against
+the backup with every other column byte-identical. (c) The calibration is quoted with its interval and its
+route split. (d) Any carbon-block claim is a **sign** test against the seed churn's own up-rate over **>= 3
+seeds**, never an AUC difference.
+
+**Traps already paid for.** BH must be the step-up form or the adopt list reads 4 instead of 14. The archaeal
+universe lacks several of these reactions, so `ix.get` returning `None` is normal, not an error. A raise that
+stays below 0.5 still changes the sampled networks, so "no reaction was added" does not mean "nothing moved".
+
+#### Item 2 -- a ruler that can see the starch additions
+
+6 of the 15 reactions this session added are `AAMYL_1` and the carbon block has **no starch exchange**, so
+alpha-amylase in *B. theta*, *B. fragilis*, *B. vulgatus*, *S. salivarius*, *S. parasanguinis* and
+*C. perfringens* is invisible to the only downstream ruler in use. BacDive's `starch hydrolysis` assay is one
+of the 14 adopted functions, so the labels exist; what is missing is the join from that assay to an
+observable the 20HM panel's networks can be scored on. Extracellular hydrolysis has no exchange by
+construction (`tier2_ko.py` already handles this case for the committed-step walk), so the probe is not an
+uptake test -- most likely "can the network consume the hydrolysis product while growing", or a direct
+presence read as in block `c`.
+
+#### Item 3 -- Stage B, unchanged
+
+Build one recruited profile for a function with **n >= 300** whose KOfam adds nothing over clade, scored with
+`tier2_matched.one` against that KOfam; the bar is `rand_add`/`fam_gene`, not chance, and below ~100 strains
+the test cannot resolve an improvement. **Not** one of the 14: GH1 and GH29 both measured a recruited profile
+tying the KO that already works. Candidates with the most power: D-mannose (n = 597, 10 KOs), trehalose
+(645, 8), citrate (616, 9).
+
+**Usefulness**: item 1 is executable from this entry plus `kofam_prior.py` without re-reading the thread, and
+its acceptance criteria are the three checks that caught this session's two mistakes.
