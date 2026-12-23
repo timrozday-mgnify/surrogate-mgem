@@ -548,7 +548,7 @@ this was written** -- `reference/nbhd/order/` is 596 MB and is the first thing t
 | path | what | size |
 | --- | --- | --- |
 | `reference/bacdive/util_truth.tsv` | 88 366 unanimous BacDive utilisation labels, 2 734 strains (`id, metabolite, kind, active, n_src, resolved`) | 5 MB |
-| `reference/bacdive/enzyme_truth.tsv` | strain -> `acc, phylum, order, family, genus, species, assay, active` (the taxonomy join for every clade control; **key is `acc`, not `resolved`**) | |
+| `reference/bacdive/enzyme_truth.tsv` | strain -> `acc, phylum, order, family, genus, species, assay, active` (the taxonomy join for every clade control; the key is `acc`, and it is an **unversioned `GCA_`** accession while every other file here is versioned and sometimes `GCF_` -- join on the bare number) | |
 | `reference/bacdive/usable_phenotypes.tsv` | the tier-2 count: 196 (metabolite, assay) pairs over 110 metabolites meeting >= 20 of each sign and >= 5 two-sign families, with the matched universe exchange | |
 | `reference/bacdive/tier2_candidates.tsv` | 386 organic 20HM exchanges x (n GEMs carrying it, has usable phenotype) | |
 | `reference/bacdive/search/` | 63 assay KOfam profiles x 2 761 genomes, domtbl | |
@@ -557,6 +557,8 @@ this was written** -- `reference/nbhd/order/` is 596 MB and is the first thing t
 | `reference/nbhd/targets.tsv` | 6 929 GH1 + α-galactosidase hits at >= 0.3 x threshold, 1 592 genomes | |
 | `reference/nbhd/win/` | ±5-CDS windows around every target: `acc, target, offset, strand, same_strand, gap_bp, product` | 7 MB |
 | `reference/nbhd/order/` | **full CDS order for all 1 592 genomes**, 6 574 129 rows: `acc, protein, index, contig, start, strand, product` | 596 MB |
+| `reference/nbhd/colocation.tsv` | **the survey output**: 1 213 913 product-family pairs, `adjacent/expected/obs_exp` plus the clade control at family, order and phylum level | 118 MB |
+| `reference/nbhd/colocation_BROKEN_no_taxonomy.tsv` | the void first run (taxonomy join failed, every clade count = 1). Kept only so it is not mistaken for the real one | 115 MB |
 | `reference/string/COG.links.detailed.v12.0.txt.gz` | STRING v12 COG-level links, including the phylogeny-normalised `neighborhood` channel | 250 MB |
 | `reference/kofam/profiles.tar.gz` | the whole KOfam profile set, so any new KO costs no download | 1.5 GB |
 
@@ -566,10 +568,10 @@ proteome fetch; **`stream_gff.py`** streams GFF3 -- target windows, or full gene
 argument; `ext_bench.py` holds `auc`, **`within_auc`** (the clade-safe statistic every result here uses) and the
 threshold loader; `sugar_rule.py` / `oligo_rule.py` / `oligo2_rule.py` gene-reaction rules vs carbon use;
 `gh1_pilot.py` / `gh1_profile.py` the Stage B recruitment pilot; `nbhd_test.py` the neighbourhood test;
-**`coloc_survey.py`** the genome-wide survey.
+**`coloc_survey.py`** the genome-wide survey (`W min_genomes MINOBS`; prints each phase).
 
 **Open for the next session**, in the order they were left:
-1. **Interpret `reference/nbhd/colocation.tsv`** (the survey's output, parameters W=5, min 20 genomes).
+1. **Interpret `reference/nbhd/colocation.tsv`** (the survey ran 2026-12-23: W=5, min 20 genomes, MINOBS 3; 1 213 913 pairs, 693 681 adjacent in >= 3 orders).
 2. **The galactoside reversal is unexplained** -- α-galactosidase next to a sugar transporter is *less* likely in
    an acidifying strain (0.42-0.48 within family, two sugars, ~230 strains each).
 3. **STRING is unused**: it needs a KO -> COG map to reach our functions. Its `neighborhood` channel is the
@@ -579,3 +581,48 @@ threshold loader; `sugar_rule.py` / `oligo_rule.py` / `oligo2_rule.py` gene-reac
    upgrades; both cost a full re-search.
 5. Stage C's work list still needs each tier-2 function's committed step mapped to a KO, to separate
    "adopt KOfam + calibration" from "build a reference".
+
+### 2026-12-23 -- The co-location survey landed, and its first completed run was void
+
+`compare/coloc_survey.py 5 20 3` over `reference/nbhd/order/` (6 574 129 CDS rows, 1 592 genomes).
+Output: **`reference/nbhd/colocation.tsv`**, 1 213 913 pairs, 118 MB, ~30 min.
+
+Method, as run: a product-name family is adjacent to another when two of their CDS sit within **W = 5** positions
+on the same contig; families are kept at **>= 20 genomes**; a pair is reported when seen adjacent in **>= 3
+genomes** (`MINOBS`, argv[3]). The expectation is a **content null** -- per genome, `2 W nA nB / N` -- which holds
+copy number and genome size and destroys position only. The **clade null** is separate and is the one that
+matters: `clades_adjacent` counts each taxonomic family at most once, so a pair carried by one radiation reads as
+1 however many genomes it spans, and `orders_adjacent` / `phyla_adjacent` do the same one level up.
+
+| column | |
+| --- | --- |
+| `adjacent`, `expected`, `obs_exp` | observed vs the content null, and their ratio |
+| `genomes_cooccur` | genomes carrying both families at all (the denominator) |
+| `clades_adjacent`, `clades_cooccur`, `clade_frac` | the clade control, at taxonomic-family level |
+| `orders_adjacent`, `phyla_adjacent` | the same at order and phylum |
+
+**693 681 pairs are adjacent in >= 3 orders**; of those, 211 179 are at `obs_exp >= 2`, 112 595 at `>= 5` and
+76 972 at `>= 10`. Taxonomy resolved for **2 733 accessions**. The top of the table is ribosomal-protein pairs at
+`obs_exp` ~ 280-300 across 104-105 orders and 26 phyla, which is the expected positive control -- the ribosomal
+superoperon is the most conserved gene order in bacteria, so a survey that did not find it would be broken. Below
+those, examples at >= 50 genomes and >= 3 orders: `stm4011/stm4012/stm4013` radical-SAM + hydrolase (18-19 orders,
+`obs_exp` ~ 525), `atpase bagA/bagB`, `hisB` + histidine-operon protein, `3-isopropylmalate dehydratase`
+small/large + `sco5555`.
+
+**Retraction: the first completed run of this survey was void and its table has been renamed.** It wrote
+1 213 913 pairs and reported `>= 3 orders: 0` with an empty filtered report. The cause was the taxonomy join:
+`enzyme_truth.tsv`'s `acc` is an **unversioned** `GCA_` accession (`GCA_000425045`) while `order/` and
+`util_truth.resolved` carry versioned ones, sometimes `GCF_` (`GCF_000007705.1`). Almost nothing matched, every
+genome fell back to `"?"`, and `clades_adjacent`/`orders_adjacent` were therefore 1 for every pair -- so the
+clade control, the whole point of the survey, was silently a no-op rather than an error. Fixed by joining genome
+accession -> BacDive id -> taxonomy on the **bare accession number**, ignoring prefix and version. The void table
+is kept as `reference/nbhd/colocation_BROKEN_no_taxonomy.tsv` so it cannot be read as a result.
+
+Two notes for anyone re-running it. The first attempt was killed at 16 min with nothing on disk and no way to tell
+which phase it was in, because the script printed nothing while running; it now prints each phase and a
+progress counter, and `MINOBS` exists because computing an expectation for all 4 299 515 observed pairs is what
+made it unbearable (1 215 136 at `>= 3`). Peak RSS is 4-10 GB.
+
+**Not interpreted here, by instruction.** The table is the deliverable; open item 1 of the handover above is
+unchanged, and items 3 and 4 (STRING as the external benchmark, product names as the family label) are the two
+caveats that bound what can be concluded from it.
