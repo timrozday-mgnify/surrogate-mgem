@@ -16,7 +16,19 @@
 > The existing **`src/surrogate_mgem/`** package (PyTorch + MICOM growth
 > surrogate, documented below) is **legacy/reference** — kept, not deleted.
 >
-> **Active thread (from 2026-12-20): FBA methodology for the 20HM's known metabolic
+> **Active thread (from 2026-12-21): reaction/process gene references and the gene
+> co-location survey.** Plan and dated log:
+> [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
+> — **start at its last entry, the 2026-12-23 handover**, which lists what is on disk
+> (all outside the repo, under `~/Documents/surrogate-mgems_runs/`), the new scripts, and
+> five open items. Two results to carry: the co-location survey's supported table is
+> `reference/nbhd/colocation2_supported.tsv` at **`orders_sig >= 20`, FDR 0.043** (the
+> earlier `>= 3 orders` rule reads 0.46-0.94 at full corpus), and the tier-2 scorer splits
+> 73 functions into **20 adopt KOfam / 53 build**, with the **clade baseline beating the
+> gene rule on the median (0.663 vs 0.596)** — an unexplained control result that should
+> be settled before a new reference is built.
+>
+> **Previous thread (from 2026-12-20): FBA methodology for the 20HM's known metabolic
 > behaviours.** Plan: [`docs/research/fba-methodology-20hm.md`](docs/research/fba-methodology-20hm.md).
 > Opened because annotation suitability is now established — reference GPR is **89.3% Pfam-consistent
 > over 817 reactions**, and the shuffled-annotation null shows the sequence evidence load-bearing for
@@ -49,7 +61,7 @@
 > against a null of 37%, 64% at P>=0.25 against 63%, so the baseline shows no genome-specific skill). The validation record behind all
 > of it is [`docs/research/20hm-validation-knowledge.md`](docs/research/20hm-validation-knowledge.md).
 >
-> **Previous thread (from 2026-12-18): the reaction-parameterised model, `mu(u, z)`
+> **Earlier thread (from 2026-12-18): the reaction-parameterised model, `mu(u, z)`
 > with internal reactions as inputs.** It is run from a research plan, not
 > milestones: [`docs/research/reaction-parameterised-model.md`](docs/research/reaction-parameterised-model.md)
 > (motivations, directions, a dated log of results and decisions). Gates and M-numbers
