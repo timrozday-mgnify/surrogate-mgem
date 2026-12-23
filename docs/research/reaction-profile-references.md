@@ -1030,3 +1030,67 @@ restated** -- see the ledger at the end. Everything is under
   more this session.)
 - The HMM-parse overhead for 499 profiles is **0.58 s**, so a larger chunk size buys
   nothing; the search's throughput drop was CPU contention with the survey.
+
+### 2026-12-23 -- The clade baseline's win, on a matched ruler: real for known clades, reversed for unseen families
+
+Closes the previous handover's open item 2 and re-prices items 1 and 3. `compare/tier2_matched.py` (17 s; `--check`
+runs planted cases) -> `reference/bacdive/tier2_matched.tsv`. `tier2_score.py`'s loader moved to `tier2_load.py`
+with a score cache; its output is byte-identical to before.
+
+**0.663 vs 0.596 compared two different quantities.** The gene number was same-family pairs over half the families;
+the clade number was all pairs over all strains. Here both are out-of-fold predictions on the same strains, scored by
+the same global pair AUC, with the KO chosen inside the training fold. 78 functions (the old table dropped 5 with
+fewer than 20 same-family pairs), medians:
+
+| test strain | clade | gene | clade + gene | gene > clade |
+| --- | --- | --- | --- | --- |
+| relatives in training (5-fold) | **0.683** | 0.592 | 0.698 | 30 of 78 |
+| whole family unseen | 0.557 | **0.595** | 0.566 | **57 of 78** |
+
+1. **The clade win is real, not an artefact, when relatives are phenotyped** -- and it reverses when they are not.
+   The gene rule transfers unchanged (0.592 -> 0.595); the clade rate does not (0.683 -> 0.557). So which one to
+   trust depends on whether the genome's family has phenotyped members.
+2. **"Gene or clade" was the wrong adoption question; it is what the gene adds to clade.** 19 of 78 functions pass
+   BH 0.05 against a null permuting KO rows within family (p sits at its 0.0099 floor), and **13** also have a
+   family-bootstrap CI on the added AUC above 0: sucrose +0.132, L-arabinose +0.113, D-xylose +0.106,
+   myo-inositol +0.101, raffinose +0.088, L-fucose +0.083, starch +0.080, L-rhamnose +0.080, D-galactose +0.059,
+   arbutin +0.058, trehalose +0.057, D-mannitol +0.042, nitrate reduction +0.017.
+3. **The 20-function adopt list is superseded.** 10 survive; starch, D-mannitol and nitrate are new. Of the 10
+   dropped, 7 have n < 100 (N-acetylglucosamine and L-alanine, both "1.000" held out, among them): that is lack of
+   power, not refutation. The other three are L-glutamate degradation (22 positives), 5-ketogluconate (+0.006) and
+   salicin (+0.046, CI just touching 0).
+4. **Robust to the arbitrary choices**: shrinkage pseudo-count 0.5 / 2 / 8, no genus level, and dropping strains with
+   no family give 13-14 adopted each; 11 are in all five sets (only arbutin and D-mannitol drop out of any).
+
+**Cellobiose patch (`6PHBG_2`/`BGLK` -> K01223), re-priced.** Within-family AUC still 0.577 -> 0.759, but over clade
+it adds **+0.036** [0.001, 0.081], against +0.009 without it; on unseen families the gene rule goes 0.587 -> 0.689.
+Worth applying, mostly for genomes from poorly phenotyped families. Quote +0.036, not +0.18, beside a clade prior.
+Still not applied: it assigns an EC to an unnamed reaction, which is a user call.
+
+**What this does not show**: AUC of a KO score, not of a GEM or the posterior; and the BacDive strains are
+culture-collection isolates, so "unseen family" here is milder than an uncultured one.
+
+**Usefulness**: gives the prior a rule -- phylogeny where relatives are phenotyped, plus gene evidence on 13
+functions; gene evidence first where they are not -- and gives Stage B its bar: a recruited profile must raise
+`rand_add` or `fam_gene` in `tier2_matched.py`, not beat chance.
+
+**Next**: (a) the transporter slice through the same harness (item 4); (b) a Stage B build only for a function with
+n >= 300, since below about 100 strains the test cannot resolve an improvement.
+
+### 2026-12-23 -- Cellobiose patch applied: `6PHBG_2` carries EC 3.2.1.86, and cellobiose joins the adopt list (14)
+
+Authorised by the user. `universe_mods.py` gains an `ANNOTATE` kind and a `python universe_mods.py annotations` mode
+that touches only annotations, so a patch like this needs no rebuild of the bounds and energy fixes.
+
+- **The EC is documented, not only inferred.** MetaNetX gives 6PHBG_2 (MNXR154116) no EC, but gives 3.2.1.86 to the
+  same cellobiose 6-phosphate hydrolysis under `CLB6PH`, `BGLA1` and rhea:10772.
+- **Nothing else moved**: all 6 002 reactions keep their stoichiometry, bounds, GPR and name; the 15 earlier ledger
+  rows are unchanged. The archaeal universe has no `6PHBG_2`.
+- **Downstream**: cellobiose's candidates gain K01223 and K01222, and it is the only changed row in `tier2_ko`,
+  `tier2_score` and `tier2_matched`. Clade 0.738 -> clade + gene 0.774 (**+0.036** [0.001, 0.081]); unseen
+  families 0.551 -> 0.689 for the gene rule. The adopt list is now **14**, cellobiose being the marginal one.
+- `BGLK` still has no EC (not part of the approval). **The live prior and the drafts are not rebuilt**, so no GEM or
+  posterior number has changed.
+
+**Usefulness**: 316 committed steps still reach no KO. Looking for the same chemistry under a sibling MetaNetX entry
+that does carry an EC would find more patches like this one, with a citation for each instead of a guess.

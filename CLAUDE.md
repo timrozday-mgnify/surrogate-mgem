@@ -19,14 +19,16 @@
 > **Active thread (from 2026-12-21): reaction/process gene references and the gene
 > co-location survey.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-23 handover**, which lists what is on disk
+> — **start at its last two entries (matched clade comparison, cellobiose patch), then the 2026-12-23 handover above them**, which lists what is on disk
 > (all outside the repo, under `~/Documents/surrogate-mgems_runs/`), the new scripts, and
 > five open items. Two results to carry: the co-location survey's supported table is
 > `reference/nbhd/colocation2_supported.tsv` at **`orders_sig >= 20`, FDR 0.043** (the
 > earlier `>= 3 orders` rule reads 0.46-0.94 at full corpus), and the tier-2 scorer splits
 > 73 functions into **20 adopt KOfam / 53 build**, with the **clade baseline beating the
-> gene rule on the median (0.663 vs 0.596)** — an unexplained control result that should
-> be settled before a new reference is built.
+> gene rule on the median (0.663 vs 0.596)** — **settled 2026-12-23,
+> on a matched ruler** (`compare/tier2_matched.py`): clade wins where relatives are phenotyped (0.683 vs 0.592) and
+> loses on unseen families (0.557 vs 0.595). The adopt list is now the **14** functions where gene
+> evidence adds to clade (cellobiose joined once `6PHBG_2` was given EC 3.2.1.86, applied 2026-12-23).
 >
 > **Previous thread (from 2026-12-20): FBA methodology for the 20HM's known metabolic
 > behaviours.** Plan: [`docs/research/fba-methodology-20hm.md`](docs/research/fba-methodology-20hm.md).
