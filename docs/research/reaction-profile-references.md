@@ -1149,3 +1149,60 @@ is a GEM-side claim this harness does not test.
 
 **Usefulness**: stops a profile being recruited for a transporter neighbourhood, and gives the rule for the next
 feature: read its base rate among carriers before scoring it. A feature present in 86% of carriers has no room.
+
+### 2026-12-23 -- Handover: the gene rule is scored against clade, 14 functions adopt, and gene co-location is dropped
+
+Read this entry, then the two above it (matched ruler, cellobiose patch). Everything below the 2026-12-23 handover
+further up is history. **Gene co-location is retired at the user's instruction** (2026-12-23) -- the survey, its
+supported table and `coloc_pheno.py` stay on disk, nothing reads them, and no further work goes there. Ignore the
+co-location paragraphs in CLAUDE.md's header and in the older entries.
+
+**Where the thread stands.** A candidate gene rule for a metabolic function is now scored the only way that answers
+the question the end goal asks: *out-of-fold, on the same strains and pairs as the phylogeny baseline, and judged by
+what it **adds** to that baseline*. Of 78 BacDive functions, **14 adopt** (BH 0.05 and a family-bootstrap CI above
+zero); 53 are "build" candidates with no KOfam that beats clade; the rest are underpowered. The adopted list, in
+order of added AUC: sucrose +0.132, L-arabinose +0.113, D-xylose +0.106, myo-inositol +0.101, raffinose +0.088,
+L-fucose +0.083, starch +0.080, L-rhamnose +0.080, D-galactose +0.059, arbutin +0.058, trehalose +0.057, cellobiose
++0.036, D-mannitol +0.042, nitrate reduction +0.017.
+
+**The ruler.** `compare/tier2_matched.py` (17 s, `--check` plants a clade-only decoy that must fail and a
+within-family signal that must pass) -> `reference/bacdive/tier2_matched.tsv`, one row per function, columns
+`rand_*` (relatives of the test strain phenotyped) and `fam_*` (whole family held out) x
+`clade / gene / both / add / add_lo / add_hi / p`. `compare/tier2_load.py` is the shared score loader
+(KOfam thresholds + domtbl parse, cached under `reference/tier2ko/scores_*.pkl`, keyed on file sizes and mtimes --
+it invalidates itself when the search grows). `compare/tier2_score.py` is the older within-family scorer; its
+`auc_clade` column is ~0 by construction and must not be compared with anything.
+
+**What is settled, so nobody re-runs it.** (i) The clade baseline's win is real only when relatives are phenotyped
+(0.683 vs 0.592) and reverses on unseen families (0.557 vs 0.595) -- the gene rule transfers, the clade rate does
+not; the adoption test is therefore `rand_add`/`fam_add`, never a bare AUC comparison. (ii) Adoption is robust to
+the shrinkage pseudo-count (M = 0.5/2/8), to dropping the genus level and to dropping strains with no family:
+13-14 adopt in all five settings, 11 in every one. (iii) Restoring enzyme numbers MetaNetX has and the universe
+dropped is a weak lever -- 89 of 219 committed steps are recoverable, but only 1 function moved and several patches
+would be wrong (`PEPA` carries 7 unrelated ECs, `PROD3` would get the wrong enzyme). `compare/ec_siblings.tsv`
+stays as a lookup. (iv) Only `6PHBG_2` has been patched; **`BGLK` still has no EC** and patching it was outside the
+user's authorisation.
+
+**State on disk** (all under `~/Documents/surrogate-mgems_runs/`, outside the repo, not version-controlled).
+`reference/bacdive/`: `util_truth.tsv` (phenotypes), `tier2_candidates.tsv`, `tier2_ko.tsv`, `tier2_score.tsv`,
+`tier2_matched.tsv`, `tier2_unannotated.tsv` (316 committed steps with no EC), `tier2_ko_want.txt`.
+`reference/tier2ko/search/` holds the finished KOfam search -- **500 KOs x 2 761 genomes, 139 chunks, completed
+2026-12-23 09:59**; `reference/{sugar,sugar2}/` are the earlier 16- and 17-KO sets the loader also reads.
+`universe_patched/universe_bacteria.xml` carries the one annotation; `universe_mods.py` records it with kind
+ANNOTATE and the user's authorisation, and `python3 universe_mods.py annotations` re-applies annotations alone.
+
+**Not rebuilt, and this is the gap between the table and the models.** The live prior, the draft GEMs and every
+posterior number predate the cellobiose patch. Nothing in the adopt list has been carried into a prior or a draft,
+so no GEM or cross-feeding number has moved for any of this work. Closing that is a bigger job than any single
+measurement here and it is what the end goal actually wants.
+
+**Next, in the order I would take it.** (1) **Stage B**: build one recruited profile for a large adopted sugar
+function (sucrose, L-arabinose and D-xylose are the biggest) and score it with `tier2_matched.one` against the
+KOfam it would replace -- the bar is `rand_add`/`fam_gene`, not chance, and below ~300 strains the test cannot
+resolve an improvement, so restrict to `n >= 300`. (2) Carry the 14 adopted rules into the live prior and re-run a
+draft, which is the first step that moves a GEM. (3) The 53 build candidates, of which ~24 have real sequence
+signal that phylogeny already captures -- those are the ones where a better profile could add something and the
+clade rate is doing the work today.
+
+**Usefulness**: a successor can pick up at Stage B or at the prior without re-deriving the ruler, and knows which
+three levers are already measured out.
