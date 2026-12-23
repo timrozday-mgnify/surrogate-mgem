@@ -1094,3 +1094,58 @@ that touches only annotations, so a patch like this needs no rebuild of the boun
 
 **Usefulness**: 316 committed steps still reach no KO. Looking for the same chemistry under a sibling MetaNetX entry
 that does carry an EC would find more patches like this one, with a citation for each instead of a guess.
+
+### 2026-12-23 -- The universe dropped ECs that MetaNetX has, and restoring them is worth little
+
+`compare/ec_siblings.py` (-> `reference/bacdive/ec_siblings.tsv`) looks up a citable EC for each committed step that
+reaches no KO; `ec_siblings_price.py` prices the result with `tier2_matched.py`. Nothing was applied.
+
+- **89 of 219 distinct unannotated steps have one**, 88 on the reaction's *own* MetaNetX record and 1 on a sibling
+  entry. So the cellobiose case (sibling only) was the unusual one. Across the bacterial universe, **515** of 3 572
+  non-exchange reactions with no EC have one on their own record.
+- **For the phenotype rules it buys nothing measurable.** 35 functions gain candidate KOs; of the 21 that can be priced
+  with KOs already searched, only gluconate assimilation moves (added AUC +0.021 -> +0.047, CI from 0.000, best of 21
+  tries). The other 14 need 60 KOs searched over 2 761 genomes; at 0 clear gains in 21, not run.
+- **For the prior the funnel is steep** (both universes): 571 recoverable, 465 with no Pfam evidence now, 277 would map
+  to a family, 72 to a specific one (< 5 ECs), 11 of those on a checkable route, **3** also in a draft (`PEPA`,
+  `BGLApp`, `PLPS_1`).
+- **Not safe to apply in bulk**: `PEPA` carries seven unrelated ECs, `HEX1_1` six, and `PROD3` (proline
+  dehydrogenase) carries 1.5.1.2, which is pyrroline-5-carboxylate reductase.
+- The universe's existing ECs agree with MetaNetX on 1 709 of 1 709 reactions. That probably shows a shared source; it
+  does not validate the ECs.
+
+**Usefulness**: retires "patch the missing ECs" as a general lever. The list stays as a lookup when a specific
+reaction turns out to matter, which is how `6PHBG_2` earned its patch.
+
+### 2026-12-23 -- A neighbouring transporter adds nothing to clade plus the enzyme, and it cannot: it is nearly always there
+
+Closes the previous handover's open item 4. `compare/coloc_pheno.py` (43 s, `--check` on planted data finds a real
+transporter effect at p = 0.01 and rejects a junk one at 0.85) -> `reference/bacdive/coloc_pheno.tsv`. For every
+candidate KO's passing copies, within +-5 CDS on the same contig: `tr`, any transporter; `sup`, a transporter whose
+product family is a **supported** co-location partner of the enzyme's own (`colocation2_supported.tsv`, built with no
+phenotypes). Scored as the added global AUC over clade + enzyme score, on `tier2_matched.py`'s folds, against a null
+permuting the feature within (family x carrier state).
+
+| 78 functions, added AUC | median | max | p <= 0.05 | survives BH |
+| --- | --- | --- | --- | --- |
+| any transporter nearby | **-0.0001** | 0.106 | 1 | **0** |
+| supported partner nearby | **0.0000** | 0.013 | 2 | **0** |
+
+Same for whole-family hold-out, and **none of the 14 adopted functions gains anything** (-0.003 to +0.007, no p below
+0.05 for `tr`). The two nominal hits (D-ribose, starch) do not survive multiple testing, and their effects are +0.003
+to +0.022.
+
+**The reason is in the feature's own rate, which cost nothing to read: 60-97% of carriers already have a transporter
+within 5 genes** (median 86%, `p_tr`) — catabolic genes live in operons, so "a transporter nearby" is near-constant and
+can carry almost no information. The supported-partner version is 10-63% and fares no better.
+
+**Why the 2026-12-22 pilot looked different.** It scored a *sugar-specific* transporter among carriers of one KO on
+within-family AUC, with no clade term and no enzyme score in the model (`nbhd_test.py`). That is a different quantity;
+this harness asks what the neighbourhood adds to the two predictors already in hand, and the answer is nothing.
+
+**So the survey's 4 858 transporter-pairing supported pairs are not a phenotype prior**, whatever else they are. The
+co-location table's remaining use is what it was built for -- a prior for a transport reaction with no gene -- and that
+is a GEM-side claim this harness does not test.
+
+**Usefulness**: stops a profile being recruited for a transporter neighbourhood, and gives the rule for the next
+feature: read its base rate among carriers before scoring it. A feature present in 86% of carriers has no room.
