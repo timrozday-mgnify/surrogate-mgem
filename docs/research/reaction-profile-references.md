@@ -1682,3 +1682,82 @@ different transport systems. Table on disk: `reference/mapping/transport_name_ro
 **Usefulness**: prices the transport gap (33% of the universe, 5% reachable), supplies a route that reaches
 29% of it with no new data, and -- more valuable -- shows that the specific blocker from item 2 is a universe
 representation problem, so no annotation work would have moved it.
+
+### 2026-12-24 -- Handover: the work order is closed, and the starch blocker turned out to be the universe
+
+Read this, then the four entries above it in order (item 1, item 2, the carbon block, Stage B, the transport
+routes). Everything below the 2026-12-23 handover is history. Gene co-location stays retired (user,
+2026-12-23).
+
+**Where the thread stands.** The 2026-12-23 work order's three items are all closed, two of them by refuting
+their own premise, and the net gain to the models is one reaction.
+
+| item | outcome |
+| --- | --- |
+| 1 -- credit every committed reaction from its own KOs | **done, small.** 48 cells over 9 reactions, 11 raised, **1 crossing** (`TRE6PH` in `CP048433.1`, 0.240 -> 0.903). Drafts 44 609 -> 44 610, exactly the predicted diff, nothing lost, gap-fill unchanged at 225, growth 22/22 |
+| 2 -- a ruler that can see the starch additions | **cannot be built, and should not be.** The route is severed at `DEXTRINt2` (P 0.07-0.12), so a benefit probe must read zero on any block |
+| 3 -- Stage B | **method validated, function not adopted.** A recruited profile beats its own KOfam for the first time in this thread (`rand_add` 0.006 -> 0.013, global AUC 0.617 -> 0.697) with the CI still spanning zero |
+
+**The three results worth carrying, in order of how much they should change what happens next.**
+
+1. **The `ec-code` annotation route calibrates to 0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**
+   [0.751, 0.967] on the 8 curated genomes. Only the KEGG route is credited in the wider patch. An EC-only KO
+   identifies a family, not a function, and that is now a number rather than an argument -- but note the
+   distinction that keeps patch 1 standing: 0.500 is the *whole* EC-reachable set, while patch 1's EC KOs are
+   the *chosen* ones that passed the out-of-fold matched test. **The EC route is trustworthy only where the
+   adoption test picked the KO.**
+2. **A correctly-identified KO is routinely empty in these 22 genomes.** Mannitol's K00009, nitrate's K10534
+   and now `DEXTRINt2`'s malEFG (K10108/9/10, 0 of 22) all name the right enzyme and fire in nothing. Three
+   instances in two days. **Check that a candidate KO fires in the panel before building anything on it** --
+   it costs one hmmsearch against the 28 039 KOfam profiles already on disk.
+3. **The starch blocker is a representation mismatch, not a missing annotation channel.** `starch_e`
+   participates in exactly `AAMYL_1` and `EX_starch_e`, so BiGG writes starch use as extracellular hydrolysis
+   then dextrin import, while the three Bacteroides carry the full Sus system (K21571/2/3, all three firing)
+   and import oligosaccharides through SusC. The gene evidence exists and has no reaction to attach to. No
+   annotation work would have moved this.
+
+**Instrument pricing, which is the reusable half.** The carbon block needs roughly **7 moved cells** to
+resolve a sign at its churn rate: patch 1's 7 of 7 up gave p = 0.0095, item 1's 4 of 4 gives p = 0.072. Its
+three-seed AUC sd is **0.0085** (capability) and 0.0157 (benefit), so the previously quoted +-0.02 floor was
+~2x pessimistic while the conclusion it supported is unchanged. Price a prior edit in moved cells before
+spending 90 minutes of sampling.
+
+**State on disk** (all under `~/Documents/surrogate-mgems_runs/`, outside the repo). New this session:
+`compare/kofam_prior2.py` (`--check`, `--dry`) and `compare/prior22_pre_kofam2.tsv.gz` (the backup -- the
+live `prior22.tsv.gz` carries both patches); `compare/prob_cur_0.5_kofam2/` (22 drafts, growth 22/22);
+`compare/carbon_score_k2_s{0,1,2}.tsv` and `carbon_score_k1_s{1,2}.tsv` (the stored `carbon_score_post.tsv`
+is control seed 0); `reference/ko37/` (the 37-KO profile set and both searches);
+`reference/bacdive/kofam_prior2{,_moves}.tsv`; `compare/maltose_{fetch,profile}.py` and
+`reference/maltose/` (2 864 sequences, `ratios.tsv`, six per-KO seeds, mmseqs all-vs-all) plus
+`reference/bacdive/maltose_stageb.tsv`; `compare/transport_route.py`,
+`reference/mapping/transport_name_route.tsv` and `reference/dextrint/`.
+
+**Next, in the order I would take it.**
+
+1. **The universe patch for SusC-mediated oligosaccharide import -- the only item here that would move a
+   model, and it needs the user's go-ahead** because it touches all 22 drafts rather than one prior row.
+   Add a SusC-type import for a starch-derived oligosaccharide, credit it from K21572/K21573 where they fire
+   (5 of 22 genomes), and only then does item 2's ruler question become answerable. Tracked mechanism already
+   exists: `universe_modifications.tsv` under `compare/universe_patched/`. **Check first that the product has
+   an intracellular degrader** -- `MLTG6` is the only dextrin consumer and it has no EC and no KEGG reaction
+   either, so this may be a two-reaction patch, and a one-reaction version would repeat item 2's dead end.
+2. **Scale Stage B, or stop it.** The maltose result says a recruited profile is a better instrument than a
+   generic KO (+0.080 global AUC) and that **most of that is clade** (within-family only +0.010, matched
+   `rand_add` +0.007). Either pick functions with more positives per family, or make the recruitment
+   explicitly decorrelated from clade -- recruiting on a clade-structured phenotype learns the clade, which
+   is what the matched ruler is built to strip and mostly does.
+3. **The transport name route as a candidate generator**, if anything downstream needs one: 29.2% reach at a
+   median of 4 KOs per reaction and a median KO claimed by 8 reactions, so it needs the same within-family
+   validation as any other rule. `reference/mapping/transport_name_route.tsv`.
+
+**Traps paid for this session, so they are not paid again.** BiGG metabolite names carry the molecular
+formula (`Dextrin C12H20O10`), which made the name route's first run both an underestimate and silently empty
+on its motivating case. A RefSeq `WP_` accession can belong to several genomes, so an accession-keyed fetch
+dict drops a genome's family member -- 18 of 2 864 here. `kofam_prior.py` only backs up when no backup
+exists, so a second patch must take its own. Maltose's six KOs span unrelated folds, so Stage B recruits per
+KO against its own seed; one shared seed is the silent wrong answer, and `--check` asserts the six differ.
+And `ko_list.gz` has rows whose threshold is `-`, which crashes a naive float parse.
+
+**Usefulness**: a successor inherits a closed work order with two premises refuted rather than carried
+forward, a carbon block priced in moved cells, and one clearly-scoped piece of work -- the Sus universe patch
+-- that is the only route left to a model consequence for starch.
