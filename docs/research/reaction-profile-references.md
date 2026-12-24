@@ -2981,3 +2981,101 @@ rather than run alongside it, which is why both have clean timings.
 **Usefulness**: the weakest block's standing is corrected on its own adopted metric, the null it is measured against
 now has a known draw-to-draw floor, and its worst product goes from 7 of 10 observed producers credited to 10 of
 10 -- with the credit measured, reversible and still out of the live prior pending one decision.
+
+### 2026-12-24 -- Succinate is export-limited in every network, and its export leans on a fumarate leak the suppression list missed
+
+The previous handover named succinate the next product and said to **ask whether the misses are production- or
+export-limited before looking for a gene**. Asked, and the answer removes the gene question entirely.
+
+**1. Production is never the constraint. Not once in 1080 networks.** `succ_limit.py` re-samples each genome's
+networks with the same prior, seed and sampler as `vfa_posterior.py` -- verified, `max |P_export - P_ctl| = 0.000`
+over all 36 (genome, seed) cells, so this is a decomposition of the shipped number and not a new measurement -- then
+asks each network two questions at the same growth threshold: can it reach `EX_succ_e`, and can it drain `succ_c`
+through a free demand reaction. 18 genomes x 2 seeds x 30 networks:
+
+| | observed producers (7) | unlisted (11) |
+| --- | --- | --- |
+| `P(can make succ_c)` | **1.000** | **1.000** |
+| `P(can export)` = `P_succ` | 0.52-0.64 | 0.50-0.55 |
+| export-limited share of networks | **0.357 / 0.476** (seeds 0/1) | 0.447 / 0.504 |
+| production-limited share | **0.000** | **0.000** |
+
+So all 55 succinate-producing reactions are irrelevant to the gap: the top eight being at 0.6-0.97 in nearly every
+genome is sufficient, and `succ_c` is reachable in **every single network of every genome, archaea included**. The
+previous handover's framing -- "55 reactions rather than one, a different and harder shape" -- is retracted: on the
+only question that matters it is a *simpler* shape than H2, because one half of it is saturated.
+
+**2. The single-reaction rescue is unanimous and it is the inner-membrane efflux step.** Of the failing networks,
+switching on any one of `SUCCt`, `SUCCt1pp` or `SUCCt3pp` rescues **175 of 175** observed-producer failures and
+314 of 314 unlisted ones. The first two are in `diffusion_evidence.py`'s suppression list at 0.02 by the charged-
+anion argument, so `SUCCt3pp` (`h_p + succ_c --> h_c + succ_p`, prior **0.05-0.06** in all 22) is the only
+unsuppressed one -- and it has no sequence evidence of any kind.
+
+**3. The export that does succeed runs on `FUMt1pp`, and that reaction is the suppression list's own blind spot.**
+Following the second-ranked rescue (`SUCFUMtpp`, the succinate/fumarate antiporter, prior 0.82-0.84 in the four
+*Bacteroides* and 0.77 in *V. parvula*) shows the antiporter is **present in 250 of 300 Bacteroidales networks and
+exporting in 181 of them** -- it is the working route. But an antiporter needs fumarate coming back, and in
+**69 of 69** networks where it was present and still could not export, the fix was a free `fum_p` supply, with
+`FUMt1pp` (`fum_p <=> fum_c`) rescuing all 69 alone. Closing it on the networks that *do* export
+(`succ_leak.py`, re-using the saved network matrices, no resampling):
+
+| | networks | exporting | export survives closing `FUMt1pp` |
+| --- | --- | --- | --- |
+| 5 Bacteroidales | 300 | 196 | **108 (55%)** |
+| *V. parvula* | 60 | 49 | 45 (92%) |
+
+**88 of 196 Bacteroidales exports depend on it.** And `FUMt1pp` is the fumarate **dianion** (charge -2, confirmed in
+the universe) crossing the inner membrane unaided, with `dmd_bits` 0, `pf_score` 0 and no GPR anywhere -- i.e.
+*exactly* the class the 2026-12-20 diffusion work suppressed to 0.02 as "a charge translocation [that] cannot be
+unaided". Its own prior is **0.45-0.62**, 25x its suppressed siblings, because `CHARGED` is a hand-written list of
+six names -- `ACtr`, `PPAtr`, `LACLt2`, `SUCCt`, `FORt`, `SUCCt1pp` -- drawn up while looking at the VFAs.
+Succinate's uniports are on it; fumarate's, which succinate's own antiporter needs, is not.
+
+**The class is ~14 reactions wide, not 6.** Scanning both universes for single-species two-compartment uniports of a
+charged metabolite with no sequence evidence: 270 exist, 33 sit at median `p_cur >= 0.3`, and dropping the `*tex`
+rows (outer-membrane porin diffusion, which this file credits deliberately and separately) leaves about **14
+inner-membrane ones at 0.31-0.89** -- `NH4tpp` 0.89, `TCYNTtpp` 0.73, `CD2tpp` 0.69, `BZt` 0.62, `PPAP_Et` 0.57,
+`FUMt1pp` 0.53, `ARBT6Pt` 0.51, then `ASO4t`, `PIMEtr`, `SELTt`, `THMtrbc`, `ASPtpp`, `NMNP`, `MNL1P_Et`. Some of
+those have real families behind them (Amt for ammonium is a genuine transporter, so `NH4tpp` is not obviously
+wrong); the point is that **which ones got suppressed was decided by what the author was reading that week, not by
+the chemistry the argument is made of.**
+
+**4. So there is a gene signal and it is useless, for the fifth time in this thread.** One hmmsearch of nine
+C4-dicarboxylate transporter KOfam profiles against the 22 proteomes (`reference/succ22/`, 6 s) gives, at the FeFe
+arm's `rel >= 0.6` cut:
+
+| rule | observed | unlisted | p |
+| --- | --- | --- | --- |
+| **DcuA `K07791` / DcuB `K07792` / SucE `K07085`** (each, identically) | **5/7** | **1/11** | **0.0128** |
+| any of the six exporter KOs | 5/7 | 3/11 | 0.0882 |
+| `SUCFUMtpp` prior >= 0.5 (the existing homology route) | 5/7 | 1/11 | 0.0128 |
+
+The rule passes tests 1-3 of the yardstick on the gene side and **fails the only test that matters**: the five
+observed producers it fires on are the four *Bacteroides* plus *P. merdae*, which already read `P_succ`
+**0.48-0.75**, and the two it misses -- *E. ramosum* **0.30** and *C. perfringens* **0.52**, the actual misses --
+have `0.00` on every exporter KO. The rule is **identical in coverage to the `SUCFUMtpp` prior the model already
+has** (same 5 genomes, same single unlisted hit, *V. parvula*, which carries the full Dcu set and is a genuine
+succinate producer not on the NJC19 list). Fifth instance of
+[[read-the-prior-before-adopting-a-rule]]: a validated rule whose cells are already open.
+
+**Recommendation, and it is a suppression rather than a credit.** The honest edit here lowers `P_succ` instead of
+raising it -- adding `FUMt1pp` (and the other fumarate uniports `FUMtr`/`FUMt3`, already at 0.03-0.08, so inert) to
+`CHARGED` would remove the leak that 45% of Bacteroidales exports run on. **Not applied**: it is a downward move on
+the live prior while two other decisions are pending, and it would make the block's weakest product weaker on
+paper while making the model more correct. The two weak genomes would then need `SUCCt3pp` or `SUCCt2_3pp` credited
+on evidence that does not exist for either.
+
+**Not done.** The suppression's effect on the carbon block is unmeasured (fumarate and malate are C4 probes, so
+unlike the twin patch this one *can* move block b+d, and `MALtex` 0.41 is in the same scanned class). The other 13
+reactions were not individually adjudicated. And the DcuAB signal is confounded with clade -- all five firing
+genomes are Bacteroidales, so the matched-ruler test this file requires (`compare/tier2_matched.py`) was not run,
+which is a second reason the rule is not adopted.
+
+**On disk**: `succ_limit.py` + `run_succ_limit.sh` (36 jobs, 4.6 min, 0 timeouts), `succ_report.py`, `succ_fum.py`
+(12 jobs, 1.9 min; saves the network matrices to `succ_fum/*.npz` so later questions cost no resampling),
+`succ_leak.py` (15 s over the saved matrices), `succ_kofam.py`, `reference/succ22/` (9 profiles, domtbl, ~1 MB),
+`log/succ/yardstick.txt` written before the search. The live prior, both nulls and all 22 drafts are untouched.
+
+**Usefulness**: the last unexplained product in the secretion block is explained without a patch -- every succinate
+miss is one missing efflux step, not a missing pathway -- and the audit turns up a leak in the live prior's own
+diffusion argument, which is the kind of error that inflates a capability without ever looking like a credit.
