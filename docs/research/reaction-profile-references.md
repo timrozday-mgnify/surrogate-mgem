@@ -3319,3 +3319,39 @@ The control (live prior re-run on one genome) reproduces the shipped row exactly
 
 **Usefulness**: the butyrate cross-feeding call can be described as annotation-supported rather than hand-credited, and a
 single-step credit is shown to need the rest of its route before it moves a phenotype.
+
+### 2026-12-24 -- The evidence-free uniport class: 19 reactions, three load-bearing, and no patch recommended
+
+Item 2 of the 2026-12-24 handover. `uniport_class.py` lists every charged single-species uniport that is not
+outer-membrane; **19** have no DIAMOND or Pfam hit in any genome and reach P >= 0.3. Each was closed alone, and all
+together, in the 22 drafts (`uniport_ko.py`: growth, and maximum export of the nine scored products at >= 10% growth).
+Only **12** are in any draft, and only **three** change anything.
+
+| reaction | effect of closing it | verdict |
+| --- | --- | --- |
+| `NH4tpp` | 7 drafts lose growth (up to -56%, `CR626927.1`) and/or product export | **keep.** Those 7 are exactly the genomes with no Amt (PF00909) hit, i.e. the ones where `NH4t` is low (0.16-0.24). NH3 crosses unaided at millimolar ammonium, so the prior supplies the diffusion route where the channel is absent |
+| `NMNP` | `CP009913.1` and `GCA_000164675.2` stop growing | **keep.** Both carry the PnuC family (PF04973). Any one niacin-type uptake rescues them (`NCAMUP`, `NACt`), so the need is a pyridine source |
+| `BZt` | both archaeal drafts stop growing | **keep.** Benzoic acid is a lipophilic weak acid. The draft uses it at a flux of 1e-5 to make benzoyl-CoA, and no neighbouring reaction replaces it |
+| the other nine present | none, alone or with the rest | inert |
+| `MNL1P_Et`, `ASPtpp`, `TYMte`, `COAt`, `RHA40tpp`, `COBALT2tpp`, `MG2tpp` | in no draft | inert |
+
+1. **"No gene evidence" was not "no mechanism".** The three that matter each have one, which is the opposite of
+   fumarate's `FUMt1pp`. Clipping the class as a sweep would have cut growth in the seven Amt-free genomes and killed
+   four drafts.
+2. **Why `NH4tpp` stays a uniport.** Writing NH3 diffusion exactly (NH4+ in, H+ out) beside the electrogenic `NH4t`
+   would let the pair pump protons for free, so the uniport is the safer approximation.
+3. **Five are fictions on chemistry**: `PPAP_Et`, `ARBT6Pt`, `MNL1P_Et`, `DRU1Ptex` and `COAt` move phosphorylated
+   intermediates or CoA through a membrane with no protein. They are also inert here, so clipping them would mean a new
+   prior, both nulls and a full guard for no expected change. **Not applied**; add them to `CHARGED` with the next prior
+   edit that has to pay for a guard anyway.
+
+**Limits.** Drafts, not sampled networks, and one medium: a sampled network that lacks the usual route could still use
+one of the inert reactions. `FUMt1pp` was found in sampled networks, so this check is weaker than the one that found it.
+
+**Seen in passing, not followed up**: both `NMNP`-dependent drafts make NAD by running `NADDPp_1`, an NAD
+pyrophosphatase, backwards (AMP + NMN -> NAD, no ATP). That direction looks wrong and may hide a real cofactor need.
+
+**On disk**: `uniport_{class,alt,ko,why}.py`, `uniport_class.tsv`, `log/uniport/`. The live prior is untouched.
+
+**Usefulness**: closes the class without a patch, and shows the ammonium route is right for a checkable reason in all
+22 genomes.

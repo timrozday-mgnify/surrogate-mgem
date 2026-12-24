@@ -48,7 +48,8 @@
 > five genomes already read 0.48-0.75, the two actual misses score 0.00 on every exporter KO, and it is identical
 > in coverage to the `SUCFUMtpp` prior already there. **`CHARGED` was six hand-written names and the class is ~14
 > inner-membrane reactions wide** (`NH4tpp` 0.89 … `ARBT6Pt` 0.51, all evidence-free); only fumarate's three were
-> adjudicated.
+> adjudicated then. **The rest are now adjudicated with no patch (2026-12-24)**: 19 reactions, only `NH4tpp`, `NMNP` and `BZt`
+> are load-bearing in the drafts and each has a real mechanism (`NH4tpp` matters in exactly the 7 Amt-free genomes).
 > Three results from that session: **one null draw is not a null** (the draw-to-draw sd of a shuffled arm is
 > 0.013, larger than several gaps published in these documents, and every "real minus null" here is a difference
 > against an n=1 reference); **block a does beat null A on the metric it was re-based onto**, +0.056
