@@ -19,7 +19,8 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry** ("the outer-membrane lead is closed"), then the 2026-12-24 handover above it ("the search
+> — **start at its last entry, the 2026-12-24 handover** ("the outer-membrane lead is closed, and the twin
+> patch is applied, measured and awaiting a revert"), then the 2026-12-24 handover above it ("the search
 > is declined on a measurement"), then the three-grain pricing, then the handover before
 > those ("the universe is consistent and re-scored") and its own two entries. **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
 > refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
@@ -58,7 +59,12 @@
 > genomes have an outer membrane** (Omp85: five Bacteroidales, *F. nucleatum*, *V. parvula*), holding 194 of the 734 blocked
 > pairs, and opening *every* `tex` completes **0 of 90** scored uptake cells there. **Read the genome's architecture before the
 > path**: `ABFX02`'s "stranded" `MELIBt2pp` is in a monoderm, where it is just `MELIBt2`; **257 monoderm cells** hold evidence
-> on such a periplasmic copy (`monoderm_twin.tsv`). Moving it is an open decision the scored block cannot confirm. The route was **blind to all 48 PTS and 216 modified-in-transit reactions**
+> on such a periplasmic copy (`monoderm_twin.tsv`). **That move was then made, and the measurement says revert it**: 241 upward cells over the 15 monoderm genomes,
+> drafts 22/22 grow (+240 reactions), and **every capability cell it moves is an observed negative** -- *E. lenta* reads
+> **0.967** on glycerol and glucose, an asaccharolytic organism. The error is the shape of the edit, not the biology:
+> **a re-attribution done as an upward clip alone is an addition**, since raising the direct twin without suppressing the
+> `pp` copy leaves the genome two doors where the argument says one. **The live `prior22.tsv.gz` still carries it**
+> (revert: `cp prior22_pre_twin.tsv.gz prior22.tsv.gz`). The route was **blind to all 48 PTS and 216 modified-in-transit reactions**
 > (a PTS phosphorylates in transit, so nothing spans the membrane), which is where both validated answers live; fixed, 29.2% ->
 > 31.5%. Still open: the Sus floor; and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
 > floor was ~2x pessimistic). Stage B is validated as a method and adopted nothing: a recruited profile beat

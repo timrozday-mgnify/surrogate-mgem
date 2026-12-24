@@ -2660,3 +2660,78 @@ task, never `nohup &` inside one.**
 **Usefulness**: an architecture fix is measured rather than assumed, and the measurement names the condition under
 which it would be correct (paired move, not a copy); the instrument that caught it is the same cheap sign test, and the
 cost of getting the framing wrong was one rebuild and 48 scoring runs.
+
+### 2026-12-24 -- Handover: the outer-membrane lead is closed, and the twin patch is applied, measured and awaiting a revert
+
+Read this, then the two entries above it (the twin patch, then the outer-membrane closure). Everything below the
+previous handover ("the search is declined on a measurement") is history. **Gene co-location and Stage B stay
+retired.**
+
+**The one thing to decide first.** `prior22.tsv.gz` **carries the monoderm twin patch, and the measurement says to
+revert it** (entry above: every capability cell it moves is an observed negative, and *E. lenta* glycerol reads 0.967
+in an asaccharolytic organism). I recommended reverting and the user had not answered when the session ended, so the
+live prior is in the state the measurement argues against. One command, nothing to recompute:
+
+    cd ~/Documents/surrogate-mgems_runs/compare && cp prior22_pre_twin.tsv.gz prior22.tsv.gz
+
+`prior22_pre_twin.tsv.gz` is md5 `9884371e...` (the pre-patch file); the patched live prior is `534299fc...`.
+The pre-patch drafts are `prob_cur_0.5_recharge/`, untouched. If it is reverted, the live prior carries **three**
+patches again (kofam, kofam2, Sus + the charge/electron universe work) and not four.
+
+**Where the thread stands.**
+
+| item | outcome |
+| --- | --- |
+| the outer-membrane / porin lead | **closed, no patch.** OmpF/OmpC/PhoE hits **0 proteins in 22 genomes**; only **7 genomes have an outer membrane** (Omp85); opening *every* `tex` completes **0 of 90** scored uptake cells there |
+| the monoderm twin move | **applied and measured; revert recommended.** 241 upward cells, 15 genomes, drafts 22/22 grow (+240 reactions), and the only cells it moves are observed negatives |
+| the Sus 0.865 floor | **untouched**, unchanged for four handovers |
+| secretion, the weakest block | **untouched** (+0.054 over null B, CI [-0.069, 0.177]) |
+
+**The three results worth carrying.**
+
+1. **A re-attribution done as an upward clip is an addition, not a move.** The argument was that a monoderm has one
+   door written twice; raising the direct twin while leaving the `pp` copy open gives it two, so the genome gets
+   strictly more permissive and a capability probe turns into a false positive. The halves are not separable, however
+   much safer one of them looks on its own.
+2. **Read the architecture before the path.** 540 of the 734 "outer leg shut" pairs are in genomes with no outer
+   membrane, and the headline example (`ABFX02`, melibiose) was one of them. Equal per-genome counts (23, 23, 23...)
+   looked like one shared mechanism and were not: *P. merdae* shares only 15 of its 23 substrates with each of the
+   other Bacteroidales.
+3. **Price a credit's ceiling before asking whether its gene fires.** Opening everything `tex` could ever open moved
+   0 of 90 cells, which closed the lead for no solves and before any search was designed. The search that *was* run
+   (240 profiles, 17 s) then answered the mechanism question too.
+
+**State on disk** (all under `~/Documents/surrogate-mgems_runs/`, outside the repo). New this session:
+`compare/porin_precheck.py` and `compare/monoderm_twin.py` (both `--check`, no solves), `compare/porin_ceiling.tsv`,
+`compare/monoderm_twin.tsv` (the 257 cells), `reference/porin22/{want.txt,porin.hmm,all22.domtbl}` (the whole Pfam 39
+beta-barrel clan plus SusD/Plug/OEP/SLH, 17 s to rebuild), `compare/twin_prior.py`, `compare/twin_report.py`,
+`compare/run_twin_score.sh`, `compare/rebuild_twin.sh`, `compare/prior22_pre_twin.tsv.gz`,
+`compare/prob_cur_0.5_twin/` (176 MB), `compare/carbon_score_twinrun_*.tsv` (48 runs). Both universes are
+byte-identical to the previous handover. **Disk is at 21 GiB free** -- `prob_cur_0.5_twin/` is the first thing to
+delete if a rebuild needs room, since `twin_prior.py` plus the backup regenerates it.
+
+**Next, in the order I would take it.**
+
+1. **Revert the live prior** (above), unless the user says otherwise.
+2. **The paired twin move, if it is worth re-opening at all:** raise the direct twin *and* suppress the `pp` copy in
+   the same edit, growth checked 22/22, scored on the same 6 runs. It is the only form the architecture argument
+   licenses. Expect the periplasm to be load-bearing in these universes, so check growth before scoring, and expect
+   the carbon block to see almost nothing either way (1 genome of 8 has a probe whose own reactions were touched).
+3. **The Sus 0.865 floor** and **secretion**, both still the honest weak links, both untouched for four sessions.
+4. The Gram-positive half of the 734 is a separate question about *direct* routes, and the twin result is the first
+   evidence on it: those cells are not uniformly wrong, they are uniformly unexamined.
+
+**Do not re-chase.** A porin credit on `tex`, gene-gated or unconditional. The monoderm twin move as an upward clip
+alone. The 560-profile search. Melibiose and L-rhamnose as rules. `FE3DCITexs`. Xylan via a credited `XYLANabc`. An
+extracellular dextrin hydrolase for *E. ramosum*. A conjunction rule over transporter subunits.
+
+**Traps paid for this session.** `nohup cmd &` inside a backgrounded call reported success while its job ran on, and a
+second copy of the same scoring run was then started while the first was alive -- two runs writing the same files;
+both were killed and all nine partial outputs deleted rather than reused. `pgrep -c` and `find -newermt` do not exist
+on macOS, and the wrapper holding them failed and killed the run it was watching. **Run a long job in the foreground
+of a background task.** A CarveMe universe carries no GPRs, so a "does this reaction have a gene?" question must go to
+the reference models or the prior's own `no_gpr_anywhere` column.
+
+**Usefulness**: the thread's standing lead is closed on a measurement that cost one 17 s search; an architecture fix is
+applied, measured and found to be the wrong *shape* of edit, with the condition for re-opening it stated; and the
+panel's outer-membrane status is now a measured fact rather than a Gram-stain assumption.
