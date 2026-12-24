@@ -2796,3 +2796,101 @@ and every draft are untouched.
 **Usefulness**: the weakest block's standing improves on the metric it is supposed to be read on, and the
 instrument that decides it -- the draw-to-draw spread of a shuffled arm -- is now measured, so the next credit can
 be judged against a null with a known floor instead of against one permutation.
+
+### 2026-12-24 -- H2: the block's worst product had one lever, and two incomplete evidence routes cover it
+
+Having found block a's standing better than recorded (entry above), the next question was which product is still
+bad. It is H2 -- median `P` **0.53** over its 10 observed producers against 1.00 for acetate, formate, lactate and
+ethanol -- and it has exactly one lever.
+
+**1. `FNRR3` is the only H2-producing reaction with genome-specific evidence, and its prior is DIAMOND alone.** Six
+reactions in the bacterial universe can make `h2_c`; `H2tpp`/`H2td` are the pinned diffusion steps (0.99 in all 22
+by the gas credit) and three more sit at 0.05-0.19 in every genome. That leaves `FNRR3` -- which this project
+already identified as BiGG `HYDA`, equation similarity 1.000 -- and `P_h2` tracks it almost exactly: the 10 genomes
+at `FNRR3` 0.72-0.77 read `P_h2` 0.43-0.80, the 7 at 0.08-0.12 read 0.13-0.30. Its `pfam` column reads **`nofam` in
+all 22 genomes**, so the whole split comes from one DIAMOND hit.
+
+**2. The misses carry profile evidence the homology route never saw.** One hmmsearch of the 12 hydrogenase KOfam
+profiles against the 22 proteomes, 2 s (`reference/hyd22/`). Three observed producers with no DIAMOND hit --
+*Veillonella parvula*, *Collinsella aerofaciens*, *Dorea formicigenerans* -- carry a single 476-603 aa protein
+scoring **0.77-0.79** of the KOfam threshold, *above* three credited genomes (*B. vulgatus* 0.66, *B. fragilis*
+0.63, *B. uniformis* 0.62 on the same profiles). Plausible genes, the right length for an FeFe catalytic subunit.
+
+**3. The EC spans two enzyme families and only one carries the signal -- which the curated truth says, not a
+guess.** `FNRR3` is EC 1.12.7.2, and six KOs carry that EC: four FeFe (`K00532`/`K00533`/`K00534`/`K06441`) and two
+membrane-bound NiFe (`K18016`/`K18017`, Mbh). Against the 8 curated genomes' reaction-presence truth -- the only
+such truth there is, and `FNRR3` has all 8 rows:
+
+| rule on `max rel >= 0.6` | curated positives caught | curated negatives caught | precision |
+| --- | --- | --- | --- |
+| all six KOs | 2 of 2 | **2** (*E. coli* 0.78, *S. oneidensis* 1.44) | 0.500 |
+| **FeFe only** | 2 of 2 | **1** (*S. oneidensis* 1.44) | **0.667** |
+| Mbh only | 1 of 2 | 1 (*E. coli* **0.78, above both positives**) | 0.500 |
+
+The FeFe half gives the two positives 0.80/0.82 against **0.00-0.16 for four of six negatives**; the Mbh half puts
+*E. coli* above both positives and splits the truth 1/1. The one surviving false positive is *S. oneidensis*, which
+does carry an FeFe hydrogenase and whose reference GEM omits `FNRR3` -- the urease class of reference-GPR error,
+**not relabelled**, so 0.667 is used as fitted. Note the all-six precision of **0.500**, which reproduces this
+thread's independently-measured `ec-code` calibration (0.500 [0.326, 0.674]) from a different direction; the
+subfamily split is what rescues it.
+
+**Without the split the rule also fires on *Eggerthella lenta*** (0.77 on Mbh, **0.20** on FeFe), which is not on
+the H2 list -- the same genome whose spurious sugar credit sank the monoderm twin patch. A free negative control,
+passed.
+
+**4. Neither route alone is significant; their union is** (`fefe_hydrogenase.tsv`, no solves). Credited vs observed
+H2 secretion over the 18 genomes with NJC19 truth, Fisher one-sided:
+
+| route | observed credited | unlisted credited | p |
+| --- | --- | --- | --- |
+| DIAMOND alone (the live prior) | 7/10 | 3/8 | 0.184 |
+| FeFe profile alone | 5/10 | 3/8 | 0.480 |
+| **union, either route** | **10/10** | 3/8 | **0.0065** |
+| FeFe within the 8 DIAMOND-uncredited | **3/3** | **0/5** | 0.0179 |
+
+The cut is robust over a 3.3x range: among the uncredited the three firing genomes score 0.77-0.79 and the next is
+0.23, so any cut in (0.24, 0.77] gives the same three rows. Unlisted is **not** a measured negative (NJC19 is
+presence-only), so the 5 are "not on the list", not known non-producers.
+
+**5. The arm passes all four pre-stated tests on both seeds** (`log/fefe/yardstick.txt`, written first;
+`fefe_evidence.py` -> `prior22_fefe.tsv.gz`, 3 rows, live prior verified untouched; `run_fefe_arm.sh` 72 jobs /
+9 min / 0 failures, matched control re-running the live prior at the same seeds):
+
+| | seed 0 ctl -> arm | seed 1 ctl -> arm |
+| --- | --- | --- |
+| H2 recall at `P>=0.5` | **6/10 -> 9/10** | **5/10 -> 8/10** |
+| H2 median `P` on observed | 0.53 -> 0.65 | 0.55 -> 0.68 |
+| overall block a recall | 0.918 -> **0.959** (null 0.856 -> 0.879) | 0.904 -> **0.945** (null 0.846 -> 0.869) |
+| its p against the permutation null | 0.0088 -> **0.0005** | 0.0217 -> **0.0013** |
+| the 3 moved genomes' `P_h2` | +0.400 / +0.466 / +0.433 | +0.533 / +0.300 / +0.333 |
+| **gain on observed vs on unlisted** | **+0.041 vs +0.000** | **+0.041 vs +0.000** |
+| every other product's observed median | unchanged to 2 dp | unchanged to 2 dp |
+
+Test 2's moves are 3-5x the seed floor (per-genome `|delta|` p90 ~0.10). Test 3 is the one that matters: the
+unlisted rate does not move **at all**, so this is discrimination and not the ceiling raise the gas credit was --
+as it must be, the rule firing on three genomes that are all observed producers. Test 4's guard found no redox side
+effect on the other eight products, which was not guaranteed: `FNRR3` is reversible and carries ferredoxin, and the
+gas credit reached the carbon block through exactly that route.
+
+**The shape of the edit is an addition, so an upward clip is the right form** -- unlike the monoderm twin move,
+which claimed a re-attribution and therefore needed a second half it never got. Two credited genomes disagree the
+other way (*Roseburia* 0.19, *E. rectale* 0.31 on these profiles, both DIAMOND-credited, both observed producers);
+that disagreement is **left alone** rather than used to clip them down, and it is also why the FeFe route is
+sufficient and not necessary -- five of the ten observed producers score below the cut and must make H2 another
+way.
+
+**Not promoted.** The live prior, both nulls and all 22 drafts are untouched. Promotion is a backup, the 3-row
+patch, a 66-job draft rebuild with growth checked 22/22, and a carbon re-score -- **all three moved genomes carry
+carbon-block probes** (15 of 22 genomes do), so unlike the twin patch the carbon block *can* move here and the
+guard has to be run rather than reasoned about.
+
+**On disk**: `fefe_evidence.py` (`--check` re-runs the calibration, no solves), `run_fefe_arm.sh`,
+`fefe_report.py`, `fefe_hydrogenase.tsv`, `prior22_fefe.tsv.gz`, `log/fefe/` (yardstick + 72 logs),
+`vfa_posterior_{fefe,ctl}_s{0,1}*.tsv`, `reference/hyd22/` (12 profiles, both domtbls, ~7 s to rebuild from
+`kofam/profiles.tar.gz` with a `-T` file list).
+
+**Usefulness**: the secretion block's worst product gains 3 of its 4 missing genomes with no new reference data and
+no universe change, and "who can dispose of H2" -- half a cross-feeding question, and the one most relevant to a
+methanogen in this panel -- becomes answerable for 10 of 10 observed producers instead of 7. The transferable
+result is that **two incomplete evidence routes for one reaction should be unioned, not ranked**: homology and
+profile each cover ~half the producers, neither is significant alone, and their union is.
