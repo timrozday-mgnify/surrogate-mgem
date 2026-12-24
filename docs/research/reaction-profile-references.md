@@ -3161,3 +3161,88 @@ reason in a comment. **Disk is at 20 GiB free**; `prob_cur_0.5_twin/` (176 MB) i
 no longer exports succinate through a channel that cannot exist -- so both halves of the cross-feeding question
 this panel is for are now answered on evidence the chemistry supports, with the cost of the second half measured
 rather than hidden.
+
+### 2026-12-24 -- Handover: both decisions are promoted and guarded, succinate is closed, and there is no open decision
+
+Read this, then the three entries above it (the promotion, the succinate diagnosis, the FeFe arm). Everything below
+the previous handover ("the twin patch is reverted, block a beats its null, and the FeFe credit is measured and
+awaiting a decision") is history. **Gene co-location and Stage B stay retired.**
+
+**Nothing is awaiting a decision.** Both of the last handover's open items are promoted, guarded and logged.
+
+**The live prior is `6f9e49cc...`.** Backups: `prior22_pre_fefe.tsv.gz` (`9884371e...`, the state the last
+handover shipped) and `prior22{,_nullA,_nullB}_pre_fum.tsv.gz`. It carries four gene patches -- kofam, kofam2,
+Sus, **FeFe** -- plus the charge/electron/diffusion universe work and now the **fumarate suppression**. Drafts are
+`prob_{cur,with,no}_0.5_fefefum/`; `vfa_posterior.tsv` is refreshed to it at seed 0.
+
+**Where the thread stands.**
+
+| item | outcome |
+| --- | --- |
+| the FeFe credit for `FNRR3` | **promoted.** 3 rows up, out of both nulls. H2 recall 6/10 -> 9/10 and 5/10 -> 8/10 |
+| the fumarate suppression | **promoted.** 64 rows clipped to 0.02, **in** both nulls (genome-invariant chemistry). Succinate 0.70 -> 0.37 on observed, 16 of 18 cells down |
+| growth and the carbon guard | **both pass.** 22/22 grow; 90-job guard over all 15 probe-carrying genomes is inert (capability 3 up / 0 down of 519, benefit 4/12 of 468, every move <= the 0.10 seed floor) |
+| succinate as a gene question | **closed without a patch.** Production is never the limit; the gene signal is real and already covered by the prior |
+| block a overall | recall 0.918 / 0.890, null p **0.0088 -> 0.0008** at seed 0. Its standing against the nulls is **unrestated** -- see below |
+| the Sus 0.865 floor | **untouched**, unchanged for six handovers |
+
+**The three results worth carrying.**
+
+1. **A correction can lower the metric, and that is not a reason to withhold it.** The fumarate clip inverted
+   succinate's discrimination -- observed-minus-unlisted **+0.20 -> -0.06** -- because the antiporter-carrying
+   *Bacteroides* were exactly the genomes using `FUMt1pp` as the return leg. The block's apparent skill on that
+   product was partly the artefact. Check whether a removed mechanism was load-bearing for the *discrimination*
+   and not just the level; if the cells it moves are the observed positives, the skill was unearned.
+2. **A named list cannot cover a class.** `CHARGED` was six hand-picked carboxylate uniports and the rule's actual
+   predicate -- charged single-species uniport, no sequence evidence -- matches ~14 inner-membrane reactions at
+   p >= 0.3. Enumerate a rule's property over the universe and compare it with the names listed. No solves.
+3. **Ask which half is limiting before looking for a gene.** Succinate looked like the hard product (55 producing
+   reactions against H2's one) and was the easy one: `P(can make succ_c)` = **1.000** in all 1080 networks, so
+   every miss is one efflux step. The decomposition cost 36 jobs of a scorer that already existed, and it is the
+   reason no reference data was bought for it.
+
+**State on disk** (all under `~/Documents/surrogate-mgems_runs/`, outside the repo). New this session:
+`compare/{succ_limit.py,run_succ_limit.sh,succ_report.py,succ_fum.py,succ_leak.py,succ_kofam.py}` with
+`succ_limit/` (36 json), `succ_fum/` (12 json + 12 npz network matrices + `leak.txt`) and
+`reference/succ22/` (9 KOfam profiles + domtbl, ~1 MB); `compare/{run_fefefum_score.sh,ff_report.py}` +
+`ff_score_runs/` + 90 `carbon_score_ffrun_*.tsv`; `compare/{run_ff_arm.sh,ff_arm_report.py}` + 36
+`vfa_posterior_ff_s*` shards; `vfa_posterior_pre_fefefum.tsv`; `prob_*_0.5_fefefum/` (530 MB);
+`log/{succ,ff,growth_fefefum_*,ff_score.log,ff_arm.log,rebuild_fefefum.log}`. In the repo,
+`diffusion_evidence.py`'s `CHARGED` gained the three fumarate reactions with the reason in a comment. Both
+universes are byte-identical to the previous handover. **Disk is at 20 GiB free** -- `prob_cur_0.5_twin/`
+(176 MB) is still the first regenerable thing to delete, and `prob_*_0.5_fefefum/` (530 MB) is the second-largest
+removable set now that its measurement is logged.
+
+**Next, in the order I would take it.**
+
+1. **Re-score both nulls on the promoted prior** (44 jobs) if any claim needs a real-minus-null number. They carry
+   the fumarate clip but were not re-run, so `+0.056 [+0.020, +0.095]` against null A belongs to the
+   *pre-promotion* prior and should not be quoted for this one. After [[one-null-draw-is-not-a-null]] the
+   10-draw treatment is the honest version, and null A's needs `shuffle_null.py`'s refit path with the live prior
+   protected.
+2. **Adjudicate the rest of the evidence-free uniport class** -- 14 inner-membrane reactions at p 0.31-0.89,
+   `NH4tpp` 0.89, `TCYNTtpp` 0.73, `CD2tpp` 0.69, `BZt` 0.62, `PPAP_Et` 0.57, `ARBT6Pt` 0.51, then `ASO4t`,
+   `PIMEtr`, `SELTt`, `THMtrbc`, `ASPtpp`, `NMNP`, `MNL1P_Et`. Some have real families (Amt for ammonium), so
+   this is one-by-one chemistry, not a sweep. `MALtex` 0.41 and the other `*tex` rows are **not** in scope: outer-
+   membrane porin diffusion is credited deliberately.
+3. **The Sus 0.865 floor**, still assumed, still unchanged.
+4. **Block a has no product with observed misses at both seeds** after this session, so the next question for it
+   is the nulls (item 1) rather than another product.
+
+**Do not re-chase.** A succinate exporter gene -- DcuA/DcuB/SucE is real (5/7 vs 1/11, p = 0.0128), fires only on
+genomes already at 0.48-0.75, and is identical in coverage to the `SUCFUMtpp` prior. `SUCCt3pp` or `SUCCt2_3pp`
+credited on evidence that does not exist. The monoderm twin move as an upward clip alone. A porin credit on `tex`.
+The 560-profile search. Melibiose and L-rhamnose as rules. Xylan via a credited `XYLANabc`. An extracellular
+dextrin hydrolase for *E. ramosum*. The Mbh half of EC 1.12.7.2. Clipping *Roseburia*'s or *E. rectale*'s `FNRR3`
+down because the FeFe profile disagrees with their DIAMOND hit.
+
+**Traps paid for this session.** `genome_growth.py` takes its domain as `sys.argv[1]`, not an env var, so a run
+with `DOM=` set exits silently having checked nothing -- the first growth gate read as 0 ok / 0 FAILS and looked
+like a pass. And the two scoring runs were deliberately **serialised** rather than overlapped, per the previous
+handover's own core-saturation note; `succ_fum.py` saves its network matrices to npz so `succ_leak.py` answered a
+follow-up question in 15 s instead of resampling.
+
+**Usefulness**: the live prior now answers both halves of this panel's cross-feeding question on evidence the
+chemistry supports -- H2 disposal for 10 of 10 observed producers, and succinate export without a channel that
+cannot exist -- and the one remaining instrument question (what the block's standing is against a null that shares
+its corrections) is a 44-job re-run rather than new research.

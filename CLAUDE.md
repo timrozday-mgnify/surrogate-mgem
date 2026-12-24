@@ -19,8 +19,11 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-24 handover** ("the twin patch is reverted, block a beats its null,
-> and the FeFe credit is measured and awaiting a decision"), then the two entries above it (the FeFe arm, then
+> — **start at its last entry, the 2026-12-24 handover** ("both decisions are promoted and guarded,
+> succinate is closed, and there is no open decision"), then the three entries above it (the promotion,
+> the succinate diagnosis, the FeFe arm), then the handover before those ("the twin patch is reverted,
+> block a beats its null, and the FeFe credit is measured and awaiting a decision") and the null
+> calibration above it, then the 2026-12-24 handover before those ("the outer-membrane lead is closed, and the
 > the null calibration), then the 2026-12-24 handover before those ("the outer-membrane lead is closed, and the
 > twin patch is applied, measured and awaiting a revert"), then the one before that ("the search
 > is declined on a measurement"), then the three-grain pricing, then the handover before
