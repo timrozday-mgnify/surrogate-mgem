@@ -25,10 +25,26 @@
 > twin patch is applied, measured and awaiting a revert"), then the one before that ("the search
 > is declined on a measurement"), then the three-grain pricing, then the handover before
 > those ("the universe is consistent and re-scored") and its own two entries.
-> **Open decision: whether to promote the FeFe-hydrogenase credit for `FNRR3`** — it passes all four pre-stated
-> tests on both seeds and is deliberately *not* in the live prior; the promotion commands and the carbon guard
-> it requires are in that handover. The live prior is `9884371e…`, the **pre-twin** file: the monoderm twin
-> patch was reverted, and re-opening it needs the *paired* move, never another upward clip.
+> **Both open decisions are closed (2026-12-24): the FeFe `FNRR3` credit and the fumarate suppression are
+> promoted**, live prior md5 **`6f9e49cc…`** (pre-both: `prior22_pre_fefe.tsv.gz`, `9884371e…`). Growth 22/22,
+> drafts rebuilt in `prob_*_0.5_fefefum/`, and the carbon guard over all 15 probe-carrying genomes is inert
+> (capability 3 up / 0 down of 519 cells, benefit 4/12 of 468, every move ≤ the 0.10 seed floor). H2 recall
+> **6/10 → 9/10** and 5/10 → 8/10; **succinate 0.70 → 0.37** on observed, 16 of 18 cells down, which is the
+> suppression working. **The leak was holding up succinate's apparent discrimination**: observed-minus-unlisted
+> goes +0.20 → **−0.06**, because the antiporter-carrying *Bacteroides* were the ones using `FUMt1pp` as its
+> return leg — a model correction can lower a validation statistic. Overall block a holds (recall 0.918 / 0.890,
+> null p 0.0088 → 0.0008 at seed 0). **No real-minus-null number applies to the promoted prior**: both nulls carry
+> the fumarate clip but were not re-scored, so `+0.056 [+0.020, +0.095]` against null A belongs to the
+> pre-promotion prior. The monoderm twin patch stays reverted; re-opening it needs the *paired* move, never
+> another upward clip.
+>
+> **Succinate is closed as a gene question.** Production is never the limit — `P(can make succ_c)` = **1.000** in
+> all 1080 networks — so every miss is one missing efflux step, and `SUCCt`/`SUCCt1pp`/`SUCCt3pp` rescue 489 of
+> 489 failures. The DcuA/DcuB/SucE signal is real (5/7 observed vs 1/11 unlisted, p = 0.0128) and **useless**: its
+> five genomes already read 0.48-0.75, the two actual misses score 0.00 on every exporter KO, and it is identical
+> in coverage to the `SUCFUMtpp` prior already there. **`CHARGED` was six hand-written names and the class is ~14
+> inner-membrane reactions wide** (`NH4tpp` 0.89 … `ARBT6Pt` 0.51, all evidence-free); only fumarate's three were
+> adjudicated.
 > Three results from that session: **one null draw is not a null** (the draw-to-draw sd of a shuffled arm is
 > 0.013, larger than several gaps published in these documents, and every "real minus null" here is a difference
 > against an n=1 reference); **block a does beat null A on the metric it was re-based onto**, +0.056
