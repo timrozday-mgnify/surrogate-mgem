@@ -118,6 +118,12 @@
 > phenotype labels the rules were adopted on *lowered* 148 of 215 cells, penetrance not being
 > presence), and **the carbon block has a ±0.02 AUC seed floor**, so a 29-cell prior edit is
 > visible only in its sign (7 of 7 cells up, p = 0.0095) and never in the AUC.
+> **Independent reaction sampling is priced and the obvious fix is a wash (2026-12-24)**: `gibbs_networks(..., groups=)`
+> draws reactions sharing a gene set as one enzyme (`gene_groups.py`; 1677 groups, a third of uncertain cells). The pilot
+> **fails all three pre-stated criteria** -- 10 observed positives cross below 0.5, separation flat, and *E. lenta* maltose
+> goes up on two of three seeds. Strict identity also missed `AMALT1` over one gene in one of 374 reference models, so the
+> motivating case was never grouped. Off by default, kept with the negative result.
+>
 > **Gene co-location is retired (user's instruction, 2026-12-23)** — the survey and
 > `colocation2_supported.tsv` stay on disk, nothing reads them, and a neighbouring
 > transporter was measured to add nothing to clade plus the enzyme.

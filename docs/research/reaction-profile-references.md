@@ -3486,3 +3486,41 @@ the sampler and every score, so it needs a pilot and a decision first.
 
 **Usefulness**: explains a class of false positives (importer present, breakdown guessed) and separates calibrated
 single-reaction uncertainty from the over-confidence that comes from drawing one enzyme several times.
+
+### 2026-12-24 -- Grouping an enzyme's reactions: the pilot fails all three criteria, and strict gene-set identity missed the motivating case
+
+`gibbs_networks(..., groups=)` draws reactions sharing a gene set as one unit at the mean of their `P`, so the prior becomes
+"this enzyme is present" rather than one draw per reaction it catalyses. Off by default; with every reaction on its own the
+chain is bit-identical to before (asserted in `tests/test_cfs_structure.py`). `gene_groups.py` builds the ids from the
+reference GPR: **1677 groups over 11 533 reactions**, median size 3, and **a third of all uncertain cells** fall in one.
+Pilot on 7 genomes x 3 seeds x 21 metabolites, criteria written to `log/group/criteria.txt` first.
+
+| criterion | result | |
+| --- | --- | --- |
+| 1. *E. lenta* maltose falls >= 0.10 | 0.722 -> **0.733**; by seed 0.733 -> 0.600, 0.733 -> **0.833**, 0.700 -> **0.767** | **fail** |
+| 2. no observed positive crosses below 0.5, mean over positives falls <= 0.05 | **10 positive cells cross below 0.5** (lactose in four genomes, raffinose, cellobiose); mean 0.745 -> 0.745 | **fail** |
+| 3. separation does not fall | capability +0.354 -> +0.350, benefit +0.341 -> +0.332 | **fail**, just |
+
+Aggregate: 131 cells up / 129 down of 333, mean +0.002. Every move is <= 0.17 and nearly all within the recorded 0.10 seed
+floor. Grouping at the mean lifts a group's weak members and lowers its strong ones, and over a whole panel the two cancel.
+
+1. **Strict gene-set identity is the wrong equivalence, and it broke on the motivating case.** `AMALT2/3/4` are grouped;
+   **`AMALT1` is not**, because one reference model of 374 (iJN1463) lists one extra gene for it. So "one enzyme drawn four
+   times" became "drawn twice", which is why maltose did not fall. A near-identity rule (say Jaccard >= 0.99) would fix
+   that and make criterion 2 worse, since bigger groups are what drop the positives.
+2. **The smoke test lied, and it was the same trap as the shuffled nulls.** Seed 0 alone showed maltose 0.733 -> 0.600 and
+   read as the mechanism working; the other two seeds go **up**. One seed of a stochastic scorer is not a measurement, and
+   this is now the third time in this thread that an n=1 reading pointed the wrong way.
+3. **What it does not refute.** Overcounting is real: `AMALT1-4` are present or absent together in all 8 curated genomes,
+   and groups agree in 87% of curated (genome, group) cells. Drawing them independently does inflate "at least one
+   present". The pilot shows that correcting it **at the group mean** buys nothing on this panel, not that the
+   independence assumption is right. A correction that keeps each member's own `P` and only couples the draws (a copula,
+   or the group's max rather than its mean) is untested.
+
+**Recommendation: leave it off.** The code stays with the negative result on file, as `--w-prox` and `--gm-temp-final` do.
+
+**On disk**: `gene_groups.py` + `gene_groups.tsv`, `group_pilot.py`, `group_report.py`, `log/group/`,
+`carbon_score_grp_s?_*.tsv` (21). The live prior is untouched (`73d1cb40...`).
+
+**Usefulness**: prices the project's biggest remaining structural assumption -- reaction-independent sampling -- at one
+pilot, and finds that the obvious correction is a wash on the carbon panel.

@@ -91,3 +91,16 @@ def test_gibbs_matches_exact_posterior_on_toy():
     assert np.abs(S.mean(0) - exact).max() < 0.03, (S.mean(0), exact)
     assert stats["free_removals"] > 0
     assert all(m.reactions.get_by_id(r).bounds == (0.0, 1000.0) for r in R)  # restored
+
+    # every reaction on its own must reproduce the ungrouped chain exactly, or no grouped
+    # number is comparable with anything already measured
+    Sa, _ = gibbs_networks([m], [thr], R, p, n_samples=200, rng=np.random.default_rng(1))
+    Sb, _ = gibbs_networks([m], [thr], R, p, n_samples=200, rng=np.random.default_rng(1),
+                           groups=[-1] * len(R))
+    assert np.array_equal(Sa, Sb)
+
+    # grouped members move together, and the group is drawn at the mean of its p
+    g = [0, 0, -1, -1, -1, -1]
+    Sg, _ = gibbs_networks([m], [thr], R, p, n_samples=1500, rng=np.random.default_rng(2), groups=g)
+    assert (Sg[:, 0] == Sg[:, 1]).all()                # R1 and R2 are never split
+    assert abs(Sg[:, 0].mean() - Sa[:, :2].all(axis=1).mean()) > 0.05  # and it is not the old chain
