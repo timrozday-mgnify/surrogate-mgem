@@ -1912,3 +1912,82 @@ substrate. Crediting those two needs an importer nobody has identified yet.
 **Usefulness**: three known dextrin misses fixed and starch use reaching a model for the first time, from 8 prior
 cells and no universe change; and the carbon block is re-priced -- it resolves an edit of this size at p = 1e-4,
 so "below the instrument's resolution" was a statement about the previous edits, not about the block.
+
+### 2026-12-24 -- Handover: the Sus patch landed, Stage B is closed, and the audit that would have found it
+
+Read this, then the three entries above it in order (the Sus premise check, Stage B's closure, the applied patch).
+Everything below the 2026-12-23 handover is history. Gene co-location stays retired (user, 2026-12-23), and
+**Stage B is now retired on the same footing** -- do not reopen either without a new argument.
+
+**Where the thread stands.** Yesterday's three next-steps are all resolved: the Sus patch is applied and is the
+first edit in weeks to change what a model can do, Stage B is closed with both of its legs refuted, and the
+transport name route is still an unused candidate generator.
+
+| item | outcome |
+| --- | --- |
+| 1 -- the SusC universe patch | **applied, and needed no universe change.** 8 prior cells, +6 reactions, gap-fill byte-identical, growth 22/22; dextrin capability **<= 0.233 -> 0.567-0.900 with no overlap**, 12 of 12 cells up, p = 0.0001 |
+| 2 -- scale Stage B or stop | **stopped.** Decorrelated recruitment is worse on every axis; the GH1 profile halves salicin's added AUC on the matched ruler |
+| 3 -- the transport name route | **untouched.** `reference/mapping/transport_name_route.tsv`, 29.2% reach, needs within-family validation like any other rule |
+
+**The three results worth carrying, in order of how much they should change what happens next.**
+
+1. **The gain came from a representation mismatch, not from better gene evidence -- and that class is now
+   findable in 24 seconds.** `compare/severed_audit.py` lists included reactions whose products can only leave
+   the cell, restricted to extracellular processing (substrates outside too). On the patched drafts it returns
+   **three** reactions, and `AAMYL_1` is one of them -- in **exactly the four genomes where the route is still
+   severed**, the three that got the patch having correctly dropped off. It would have found in seconds the
+   blocker that cost two sessions by hand. The substrate restriction is what makes it usable: without it every
+   ordinary secretion `x_c -> x_e` qualifies, which was 6 of the first 9 hits.
+2. **A recruited profile rescues a weak KO partway and degrades a strong one.** Maltose's KOfam is 0.617 global
+   and recruitment lifts it to 0.697; salicin's is 0.765 and recruitment leaves it at 0.763 while losing half the
+   added AUC (0.051 -> 0.025). Across three functions and two recruitment designs **nothing recruited has cleared
+   the clade baseline's CI.** The ceiling is the phenotype's within-clade determinacy, not profile sharpness.
+3. **An in-sample within-family AUC cannot see the cost of fitting on the phenotype.** The GH1 pilot called
+   salicin a tie on its own ruler (0.823 vs 0.820) and the matched out-of-fold ruler halves it. That verdict
+   stood for two days. Any feature fitted on the target goes through `tier2_matched.one` before it is called a
+   tie or a win.
+
+**State on disk** (all under `~/Documents/surrogate-mgems_runs/`, outside the repo). New this session:
+`compare/sus_prior.py` (the patch; asserts the four credited genomes, so a profile change fails loudly),
+`compare/prior22_pre_sus.tsv.gz` (backup -- the live `prior22.tsv.gz` now carries **three** patches: kofam,
+kofam2, sus), `compare/prob_cur_0.5_sus/` (22 drafts, growth 22/22),
+`compare/sus_score.py` + `sus_report.py` + 24 `carbon_score_susrun_*.tsv` + `sus_score_runs/*.log`,
+`compare/starch_knockin.py` (the in-memory knock-in probe, 12 s over 22 drafts),
+`compare/severed_audit.py`, `reference/dextrint/sus9_{all22,bench}.domtbl` (the 9-profile Sus/amylase search);
+and for Stage B `compare/stageb_decorr.py`, `compare/gh1_matched.py`,
+`reference/bacdive/{stageb_decorr,salicin_stageb}.tsv`, `reference/gh1/salicin_scores.tsv`, plus three small
+edits to `gh1_profile.py` (`$SCRATCH` instead of a stale hard-coded path, the driver under `__main__` so `run()`
+imports, and it saves `<metabolite>_scores.tsv`).
+
+**Next, in the order I would take it.**
+
+1. **`XYLe`, the audit's one new substantive lead** -- `xylan8_e + h2o_e -> 2 xylan4_e`, dead-ending in
+   *P. distasonis*, *B. vulgatus* and *E. rectale*. Same shape as starch and the Bacteroidales carry xylan PULs,
+   so the gene evidence probably exists. **Check the two things that decided the starch case first, both free:**
+   does `xylan4_e` have an importer in the universe at all (if not, this is a universe ADD and a different
+   conversation), and does the candidate KO actually fire in these genomes (one hmmsearch against the 28 039
+   local KOfam profiles). The third hit, `FE3DCITexs` (`2 cit_e + fe3_e -> fe3dcit_e`, 13 drafts), is
+   siderophore assembly and the dead end is probably correct -- ferric dicitrate needs its own uptake system --
+   so price it before working on it.
+2. **The dextrin importer for *C. perfringens* and *E. ramosum***, which the Sus rule does not reach. Both are
+   dextrin-positive and *C. perfringens* holds `AAMYL_1` at 0.865 with the route severed below it. malEFG fires
+   in 0 of 22 and the one ABC ATPase that does fire there (K10111, malK) is the family's shared nucleotide-binding
+   subunit and names no substrate. This may be unanswerable without a new reaction; say so rather than forcing it.
+3. **Calibrate the 0.865 floor, or state it as assumed every time it is quoted.** The Sus rule fires in exactly
+   one curated genome, *B. theta*, whose reference model lacks both reactions despite an observed-positive dextrin
+   phenotype -- 0 of 1 against a positive. It is the weakest link in an otherwise well-supported patch, and
+   widening the curated set is the only honest fix.
+4. **The transport name route as a candidate generator**, unchanged from yesterday's list.
+
+**Traps paid for this session.** The handover's own "5 of 22 genomes carry SusC/D" was a family count, not
+evidence: K21572/K21573 fire **50-93 times per genome** in every Bacteroidales here, so crediting from them would
+have included *P. merdae*, which has none of the three starch-specific genes. **Count a KO's copies per genome
+before using its presence as evidence** -- a hit count in the dozens means a family, not a function. Two probes
+are needed where a route can be satisfied futilely: starch *capability* was already 0.83-0.93 pre-patch because a
+network could take starch up and re-export the dextrin, so capability alone reads the patch as inert and only
+*benefit* shows the +0.50-0.70. And `kofam_prior.py` only backs up when no backup exists, so a third patch must
+take its own -- `sus_prior.py` asserts its backup is absent rather than trusting that.
+
+**Usefulness**: the models gain starch use and three fixed dextrin misses; the thread loses its longest-running
+open method question; and it gains a 24-second audit for the one failure class that has actually paid off twice
+now -- evidence that exists with no route in the model to carry it.

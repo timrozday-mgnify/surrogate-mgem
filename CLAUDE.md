@@ -19,7 +19,7 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at the last three entries** (the Sus patch, Stage B's closure, the Sus premise check) ("the work order is closed, and the starch blocker
+> — **start at its last entry, the 2026-12-24 handover** ("the work order is closed, and the starch blocker
 > turned out to be the universe"), then the five entries above it in order (item 1, item 2, the carbon block,
 > Stage B on maltose, the transport routes). **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
 > refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
@@ -36,7 +36,9 @@
 > since the rule fires in one curated genome whose reference lacks both reactions. **Stage B is closed**: decorrelated
 > recruitment is worse on every axis and the GH1 profile halves salicin's added AUC on the matched ruler, so across
 > three functions nothing recruited has cleared the clade baseline's CI -- a recruited profile rescues a weak KO
-> partway and degrades a strong one. Still open: the dextrin importer for *C. perfringens* and *E. ramosum*;
+> partway and degrades a strong one. **`severed_audit.py` finds this failure class in 24 s** -- included extracellular-processing reactions whose
+> products can only leave -- and its one new lead is `XYLe` (xylan, 3 drafts). Still open: the dextrin importer
+> for *C. perfringens* and *E. ramosum*;
 > and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
 > floor was ~2x pessimistic). Stage B is validated as a method and adopted nothing: a recruited profile beat
 > its own KOfam for the first time (+0.080 global AUC) but **within-family only +0.010**, i.e. mostly clade. It lists what is on disk (all outside the repo, under
