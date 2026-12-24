@@ -19,10 +19,22 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-24 handover** ("the outer-membrane lead is closed, and the twin
-> patch is applied, measured and awaiting a revert"), then the 2026-12-24 handover above it ("the search
+> — **start at its last entry, the 2026-12-24 handover** ("the twin patch is reverted, block a beats its null,
+> and the FeFe credit is measured and awaiting a decision"), then the two entries above it (the FeFe arm, then
+> the null calibration), then the 2026-12-24 handover before those ("the outer-membrane lead is closed, and the
+> twin patch is applied, measured and awaiting a revert"), then the one before that ("the search
 > is declined on a measurement"), then the three-grain pricing, then the handover before
-> those ("the universe is consistent and re-scored") and its own two entries. **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
+> those ("the universe is consistent and re-scored") and its own two entries.
+> **Open decision: whether to promote the FeFe-hydrogenase credit for `FNRR3`** — it passes all four pre-stated
+> tests on both seeds and is deliberately *not* in the live prior; the promotion commands and the carbon guard
+> it requires are in that handover. The live prior is `9884371e…`, the **pre-twin** file: the monoderm twin
+> patch was reverted, and re-opening it needs the *paired* move, never another upward clip.
+> Three results from that session: **one null draw is not a null** (the draw-to-draw sd of a shuffled arm is
+> 0.013, larger than several gaps published in these documents, and every "real minus null" here is a difference
+> against an n=1 reference); **block a does beat null A on the metric it was re-based onto**, +0.056
+> [+0.020, +0.095], the "beats neither null" line having been the retired AUC; and **two incomplete evidence
+> routes for one reaction should be unioned, not ranked** (DIAMOND 7/10 and profile 5/10 observed H2 producers,
+> neither significant; union 10/10 vs 3/8, p = 0.0065). **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
 > refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
 > route calibrates to 0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**, so only the KEGG route is
 > credited in the wider patch and EC is trustworthy only where the adoption test picked the KO; **a correctly
