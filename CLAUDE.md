@@ -19,8 +19,9 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — ****start at its last entry, the 2026-12-24 handover** ("the prior carries a six-reaction clip, grouping is retired, and the
-> nulls are one re-run behind"), then read up to the ten-draw nulls, then the 2026-12-24 handover above it** ("both decisions are promoted and guarded,
+> — **start at its last entry, the 2026-12-24 handover** ("the prior carries a six-reaction
+> clip, grouping is retired, and the nulls are one re-run behind"), then read up to the ten-draw
+> nulls, then the 2026-12-24 handover above those ("both decisions are promoted and guarded,
 > succinate is closed, and there is no open decision"), then the three entries above it (the promotion,
 > the succinate diagnosis, the FeFe arm), then the handover before those ("the twin patch is reverted,
 > block a beats its null, and the FeFe credit is measured and awaiting a decision") and the null
