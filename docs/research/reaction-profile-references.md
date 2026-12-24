@@ -2894,3 +2894,90 @@ no universe change, and "who can dispose of H2" -- half a cross-feeding question
 methanogen in this panel -- becomes answerable for 10 of 10 observed producers instead of 7. The transferable
 result is that **two incomplete evidence routes for one reaction should be unioned, not ranked**: homology and
 profile each cover ~half the producers, neither is significant alone, and their union is.
+
+### 2026-12-24 -- Handover: the twin patch is reverted, block a beats its null, and the FeFe credit is measured and awaiting a decision
+
+Read this, then the two entries above it (the FeFe arm, then the null calibration). Everything below the previous
+handover ("the outer-membrane lead is closed, and the twin patch is applied, measured and awaiting a revert") is
+history. **Gene co-location and Stage B stay retired.**
+
+**The one thing to decide first.** The FeFe-hydrogenase credit for `FNRR3` **passes all four pre-stated tests on
+both seeds and is not promoted** -- I asked and the user had not answered when the session ended. Promoting it is:
+
+    cd ~/Documents/surrogate-mgems_runs/compare
+    cp prior22.tsv.gz prior22_pre_fefe.tsv.gz        # backup first; the arm's patcher writes prior22_fefe.tsv.gz only
+    cp prior22_fefe.tsv.gz prior22.tsv.gz            # 3 rows differ, all upward, all R_FNRR3
+    sh rebuild_drafts.sh                             # 66 jobs, ~4 min, then check 22/22 grow
+    # then the carbon guard: all three moved genomes carry carbon-block probes, so block b+d CAN move here
+    #   (unlike the twin patch) -- score pre/post at seeds 0/1/2 the way run_twin_score.sh does, 3 genomes only
+
+It stays **out of both nulls** (a genome permutation changes it). If it is promoted the live prior carries **four**
+gene patches (kofam, kofam2, Sus, FeFe) plus the charge/electron universe work; if not, three.
+
+**The live prior is `9884371e...`, the pre-twin file** -- the revert the last handover recommended is done. The
+patched twin prior is kept as `prior22_twin.tsv.gz` (`534299fc...`) and `run_twin_score.sh` repointed at it, so that
+negative result stays reproducible.
+
+**Where the thread stands.**
+
+| item | outcome |
+| --- | --- |
+| the monoderm twin patch | **reverted**, kept on disk with its measurement; re-opening needs the *paired* move (raise the twin AND suppress the `pp` copy), not another upward clip |
+| block a's standing | **better than four handovers recorded.** On the metric adopted for it, real - null A = **+0.056 [+0.020, +0.095]**, excluding zero; the "+0.054, CI spans zero" line is the *retired AUC against null B* |
+| null B's apparent skill | **one unlucky permutation.** Ten draws: skill median +0.004, sd 0.013, 0 of 10 below p = 0.05; the shipped null B is above all ten, the real arm 5.0 sd above the draw mean |
+| the FeFe credit for `FNRR3` | **measured, all tests passed, not promoted.** H2 recall 6/10 -> 9/10 and 5/10 -> 8/10; gain on observed +0.041, on unlisted **+0.000**; other products unchanged |
+| the Sus 0.865 floor | **untouched**, unchanged for five handovers |
+| secretion's remaining misses | H2 1 of 10 and **succinate 3 of 7** are still below 0.5 at one or both seeds. Succinate is the next product, and it has 55 producing reactions rather than one -- a different and harder shape |
+
+**The four results worth carrying.**
+
+1. **One null draw is not a null.** Every "real minus null" number in this thread is a difference against an n=1
+   reference, and the draw-to-draw sd of a shuffled arm is **0.013** -- nearly as large as several published gaps
+   here. 180 jobs of an existing scorer measured it. Null A was **not** re-drawn (its construction refits), so
+   +0.056 prices the sampling of genomes and not of the permutation, and could be overstated by up to that 0.013.
+2. **Read the block on the metric it was re-based onto.** "Secretion beats neither null" survived four handovers
+   because the retired AUC was still being quoted; on the mean-`P` statistic, and on the same genome bootstrap, both
+   statistics agree the block clears null A.
+3. **Two incomplete evidence routes for one reaction should be unioned, not ranked.** DIAMOND 7/10 observed vs 3/8
+   unlisted (p = 0.18), FeFe profile 5/10 vs 3/8 (p = 0.48), union **10/10 vs 3/8 (p = 0.0065)**. Neither alone
+   would have been adopted.
+4. **A single-EC KO set is still not reaction-specific.** EC 1.12.7.2 spans FeFe and membrane-bound NiFe
+   hydrogenases; all six of its KOs calibrate to **0.500** on the curated truth -- reproducing the `ec-code` route's
+   own number from a different direction -- and the FeFe-only split gives 0.667. The Mbh half puts *E. coli* above
+   both curated positives. Split the subfamily, then calibrate.
+
+**State on disk** (all under `~/Documents/surrogate-mgems_runs/`, outside the repo). New this session:
+`compare/{null_draws.py,run_null_draws.sh,null_draw_report.py}`, `prior22_nullBd{1..10}.tsv.gz` (22 MB) and
+`vfa_posterior_nBd{1..10}.tsv` + 180 shards; `compare/{fefe_evidence.py,run_fefe_arm.sh,fefe_report.py}`,
+`fefe_hydrogenase.tsv`, `prior22_fefe.tsv.gz`, `log/fefe/` (yardstick written before scoring + 72 logs),
+`vfa_posterior_{fefe,ctl}_s{0,1}*.tsv`, `prior22_twin.tsv.gz`; `reference/hyd22/` (12 hydrogenase profiles, both
+domtbls, 6 MB). Both universes are byte-identical to the previous handover. **Disk is at 20 GiB free** --
+`prob_cur_0.5_twin/` (176 MB) is still the first thing to delete, since `twin_prior.py` plus the backup regenerates
+it.
+
+**Next, in the order I would take it.**
+
+1. **Decide the FeFe promotion** (above). If promoted, the carbon guard is required, not optional.
+2. **Succinate**, the one remaining product with observed misses at both seeds (*E. ramosum* 0.43/0.17, *C.
+   perfringens* 0.77/0.27, *F. nucleatum* 0.37/0.60). It is not a one-lever product: 55 reactions make `succ_c`, the
+   top eight are at 0.6-0.97 in nearly every genome, and the two discriminating ones are **transport**
+   (`SUCFUMtpp` 0.64 observed vs 0.24 unlisted, `SUCCt2_3pp` 0.60 vs 0.17). Start by asking whether the misses are
+   production- or export-limited before looking for a gene.
+3. **Re-draw null A** (10 draws, as null B now has) if any future claim rests on real minus null A. It needs
+   `shuffle_null.py`'s path with the live prior protected.
+4. **The Sus 0.865 floor**, still assumed, still unchanged.
+
+**Do not re-chase.** The monoderm twin move as an upward clip alone. A porin credit on `tex`. The 560-profile
+search. Melibiose and L-rhamnose as rules. Xylan via a credited `XYLANabc`. An extracellular dextrin hydrolase for
+*E. ramosum*. The Mbh (`K18016`/`K18017`) half of EC 1.12.7.2. Clipping *Roseburia*'s or *E. rectale*'s `FNRR3`
+**down** because the FeFe profile disagrees with their DIAMOND hit -- the route is sufficient, not necessary, and
+five of the ten observed producers score below its cut.
+
+**Traps paid for this session.** `rtk grep` intercepted a pattern beginning with `[` and printed its own help, so a
+"0 LP timeouts" read was really a mangled search -- check that a grep for a bracketed pattern actually searched.
+And a 180-job scoring run saturated all 12 cores for 44 min: the second measurement was held until it finished
+rather than run alongside it, which is why both have clean timings.
+
+**Usefulness**: the weakest block's standing is corrected on its own adopted metric, the null it is measured against
+now has a known draw-to-draw floor, and its worst product goes from 7 of 10 observed producers credited to 10 of
+10 -- with the credit measured, reversible and still out of the live prior pending one decision.
