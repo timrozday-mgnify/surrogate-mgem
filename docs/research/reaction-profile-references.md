@@ -2318,3 +2318,77 @@ curated 8 cannot calibrate transporters either. The 560-profile search would ext
 **Usefulness**: the route is validated as a candidate generator on two functions with two clean negative controls, and
 fixed where it was structurally blind to the mechanism those two use. The thread gains a precheck -- read the prior at the
 cells the rule touches -- that would have closed this, and two earlier items, before any search.
+
+### 2026-12-24 -- Handover: the universe is consistent and re-scored, and the transport route is validated and inert
+
+Read this, then the two entries above it (the charge chain and re-score; the transport name route). Everything below the
+2026-12-23 handover is history. **Gene co-location and Stage B stay retired** -- do not reopen either without a new argument.
+
+**Where the thread stands.** All three items from the previous handover are closed. **No prior cell and no draft changed this
+session**; seven metabolite charges did, and one script was found to be blind to a mechanism.
+
+| item | outcome |
+| --- | --- |
+| 1 -- finish the charge chain | **done, and it needed seven corrections, not three.** `hmccm`/`2omcm` are dicarboxylates at charge 0, which the parity test cannot see. LP-identical universe; the guard now asserts the whole chain. A re-fit of `charge_l1.py` is safe for this chain but **must not be adopted** -- it wrongly blames `FADE30` |
+| 2 -- re-score the nulls and blocks | **done: 0 cells moved in every arm.** Live prior pre/post universe, null A and null B, over carbon use (173 cells) and secretion (22 x 9). The null tables are now current for this universe |
+| 3 -- the transport name route | **validated and inert.** 2 of 11 scorable functions adopt; the route was blind to all 48 PTS reactions, which is where both answers live (fixed, 29.2% -> 31.5%); and the prior already carries both at 0.74-0.99 |
+
+**The three results worth carrying, in order.**
+
+1. **Read the prior's existing value at the cells a rule would touch, before adopting it.** `TREpts` sits at **0.964-0.986**
+   in all six genomes where treB fires, and `LACpts` at 0.742-0.803 in all three -- homology already has them, so a floor
+   would move nothing and cross no threshold. The earlier failures (mannitol, nitrate, malEFG) were the mirror image: a
+   correctly identified KO firing in **0 of 22**. Both make a rule unactionable, from opposite directions, and both are one
+   free lookup away. This now joins the base-rate precheck as a thing to do before any search.
+2. **A feature extractor can be structurally blind to the mechanism it is meant to find.** `transported()` asked for a
+   metabolite appearing in two compartments, so every system that **modifies its substrate in transit** was invisible: 48 PTS
+   and 216 modified-in-transit reactions, including `LACpts` and `TREpts` -- the correct targets for the only two functions
+   the route has ever validated, and the mechanism these Firmicutes use. Its own answers for them were the non-PTS
+   symporters. **Check the representation an extractor assumes against the mechanism you are looking for**, not just its
+   headline reach.
+3. **Lactose is the first function where the transporter is informative and the enzyme is not** (+0.022 added over clade plus
+   the enzyme, whose own route adds 0.002 at p = 0.149 and was never adopted). Trehalose adds +0.017 on top of an already
+   adopted enzyme. Both on two fold schemes, with D-arabinose/L-xylose as free negative controls -- the substring match
+   crosses stereochemistry and the phenotype says those crossings are empty.
+
+**State on disk** (all under `~/Documents/surrogate-mgems_runs/`, outside the repo). New or changed this session:
+`compare/run_recharge_score.sh` + `compare/recharge_report.py` + `carbon_score_r{G,A,B,P}.tsv`,
+`vfa_posterior_r{G,A,B,P}.tsv`, `enzyme_score_r{G,A,B}.tsv`, `log/recharge_score/` (G live, A/B nulls, P live prior on the
+pre-reopening universe); `compare/transport_pheno.py` + `reference/bacdive/transport_pheno.tsv`; a rebuilt
+`reference/mapping/transport_name_route.tsv` (31.5%). Edited: `electron_guard.py` (12 charges, whole-chain assert),
+`recharge_patch.py` (re-runnable), `transport_route.py` (PTS, and the compartment read off the id suffix),
+`vfa_posterior.py` (`PATCH_DIR`), `null_ci.py` (`TAGS`). The untagged score tables are still the 2026-12-21 ones.
+**Disk is at 20 GiB free.**
+
+**Next, in the order I would take it.**
+
+1. **The 560-profile search is the only way to extend the route's validation from 11 functions to 48** -- ~560 KOfam
+   profiles over the 2761 phenotyped genomes, which is the thread's largest remaining compute item. After today the honest
+   expectation is that most of what it validates will already be in the prior, so **decide it on that expectation, not on
+   the two adoptions**: the cheap version is to look up the prior for each candidate function's transport reactions first
+   (item 1 above) and search only the ones where it is low.
+2. **The Sus 0.865 floor**, unchanged, and now known to be harder: the curated 8 cannot calibrate a transporter either
+   (`LACpts`'s KOs fire in 0 of them; `TREpts` is 2 of 2 but both are genomes where homology already calls it). Widening the
+   curated set is still the only honest fix.
+3. **Secretion remains the weakest block** -- +0.054 over null B with a CI spanning zero [-0.069, 0.177], and none of the
+   gene patches has ever touched it. If a block is to be improved next, it is this one, and nothing on the current list aims
+   at it.
+4. **`TREptspp` and `LCTSt` are the only cells a floor would move across 0.5**, and both are wrong or thin: `TREptspp` is the
+   periplasmic leg, wrong for the Gram-positive genomes where treB fires, and `LCTSt` is one genome at 1.03x threshold.
+
+**Do not re-chase.** `FE3DCITexs` (siderophore assembly, the dead end is probably correct). Xylan via a credited `XYLANabc`
+(three observations in the panel; prior 0.02-0.32). An extracellular dextrin hydrolase for *E. ramosum* (`dextrin_e` has two
+reactions in all of BiGG). A conjunction rule over transporter subunits: `sys` and `any` agree to 0.002 wherever anything is
+found, so SusC/D's lesson does not generalise here.
+
+**Traps paid for this session.** A multi-edit script that asserts all its matches and writes once at the end leaves the file
+**untouched** when one assert fails -- which is the right atomicity, but the next run then silently used the old code and the
+old scratch input and **reproduced the previous numbers, which read as confirmation**. Check the write happened. Relatedly,
+`transport_pheno.py` had been reading its work list from a scratch file that a reboot would delete and that the route rebuild
+made stale; it now derives it from the route table itself. The `compartment` attribute in these SBML files is `C_c`, not `c`,
+so a test against `"c"` never fires and reports an unchanged number that looks like a real negative. And a reaction id need
+not contain its substrate's id -- grepping the universe for `lcts` misses `LACpts`.
+
+**Usefulness**: the universe is internally consistent and its null tables are current, so the next prior patch can be compared
+against them directly; the transport route is validated as a candidate generator and fixed where it was blind; and the thread
+gains a precheck that would have closed this item, and two earlier ones, before any search was run.

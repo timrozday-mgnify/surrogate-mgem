@@ -20,7 +20,8 @@
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
 > — **start at its last entry (2026-12-24, "the charge chain is finished, and the reopened bounds
-> move no scored cell") and the transport-route entry beside it, then the handover above them** and the three entries before that. **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
+> **start at its last entry, the 2026-12-24 handover** ("the universe is consistent and re-scored, and the transport route is
+> validated and inert"), then the two entries above it and the three entries before that. **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
 > refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
 > route calibrates to 0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**, so only the KEGG route is
 > credited in the wider patch and EC is trustworthy only where the adoption test picked the KO; **a correctly
