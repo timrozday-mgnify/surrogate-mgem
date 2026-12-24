@@ -2472,3 +2472,77 @@ phenotype gate, which is the combination this thread has already refused twice.
 an expectation; the adopted precheck is corrected at the grain where it was giving the wrong sign; and a
 shared, genome-invariant gap in outer-membrane transport is identified with its mechanism (a generic porin
 GPR) and its open question (whether that family is the right one for Bacteroidetes).
+
+### 2026-12-24 -- Handover: the search is declined on a measurement, and the outer membrane is the new lead
+
+Read this, then the entry above it (the three-grain pricing). Everything below the previous handover ("the
+universe is consistent and re-scored") is history. **Gene co-location and Stage B stay retired.**
+
+**Where the thread stands.** Handover item 1 is closed -- the 560-profile search is **declined on a measurement,
+not an expectation**. **No prior cell, no draft and no universe reaction changed this session**; one 2.5 s
+hmmsearch was run and one precheck was corrected at the grain where it had been giving the wrong sign.
+
+| item | outcome |
+| --- | --- |
+| 1 -- price the 560-profile search | **closed, declined.** Honest headroom is **14 of 43** firing (genome, substrate) pairs, and all 14 are melibiose and L-rhamnose -- the two functions the phenotype test does *not* support. Every validated substrate is already open on every pair, so **validated and actionable are disjoint** on the 11 searched functions |
+| 2 -- the Sus 0.865 floor | **untouched**, unchanged from the last two handovers |
+| 3 -- secretion, the weakest block | **untouched** (+0.054 over null B, CI [-0.069, 0.177]) |
+| new -- the outer-membrane gap | **found, measured, not patched.** 734 (genome, substrate) pairs with the inner leg open, no direct route, and the outer leg shut |
+
+**The three results worth carrying, in order.**
+
+1. **Price a transport credit at the grain of a complete e->c path, never at one reaction.** The same question
+   gives 175 sub-threshold cells (reaction), 35 of 43 already-open pairs (substrate) and **14 of 43 shut**
+   (path), and only the last is actionable: parallel transporters are redundant for capability, two legs of one
+   route are not. `ABFX02` has `MELIBt2pp` at **0.866** behind a `MELIBtex` at **0.240** -- in the draft and
+   stranded. The precheck adopted last session reads single cells and would have called melibiose inert at
+   0.866, **backwards**. This corrects that memory rather than adding to it.
+2. **A validated rule and an actionable rule can be disjoint sets.** Nothing that cleared the phenotype gate has
+   a shut door, and both things with a shut door fail the gate. That is a stronger argument against a large
+   search than "most of it is already in the prior", and it is the third distinct way this thread has found a
+   rule unactionable (KO fires in 0 genomes; prior already high; headroom only where the phenotype says no).
+3. **The outer membrane is a shared, genome-invariant gap with a known mechanism.** `tex` reactions read
+   frac >= 0.5 of **0.086** against 0.19-0.24 for the other legs and carry homology in **4.7%** of cells,
+   because BiGG writes outer-membrane crossing as porin diffusion with a *generic* GPR -- **240 of iML1515's
+   325 `tex` reactions share `phoE or ompF or ompN or ompC`**, and 21 genes cover all 325. Same class as the
+   weak-acid result, one compartment out: a genome-level credit, not a per-reaction one. 695 of the 734 blocked
+   substrates are under 600 Da, inside the porin exclusion limit.
+
+**State on disk** (all under `~/Documents/surrogate-mgems_runs/`, outside the repo). New this session:
+`compare/transport_prior.py` (the three-grain precheck; `--check` asserts that one leg of two is not a path and
+that crediting the outer leg completes it), `compare/tex_blocked.tsv` (the 734 pairs with MW),
+`reference/troute22/{want.txt,troute.hmm,all22.domtbl}` (the 18 searched route KOs x the 22 panel genomes, 2.5 s
+to rebuild), `reference/bacdive/transport_prior.tsv`. **Nothing was edited and nothing was patched** --
+`prior22.tsv.gz` and both universes are byte-identical to the previous handover. **Disk is at 20 GiB free.**
+
+**Next, in the order I would take it.**
+
+1. **Does a porin credit fire?** One hmmsearch for the OmpF/OmpC/PhoE families **and the Bacteroidetes
+   equivalents** across the five Gram-negative panel genomes. This is the base-rate precheck and it is the
+   thing that decides the whole lead: Bacteroidetes do not use OmpF-type porins -- their outer-membrane uptake
+   is SusC-type TonB-dependent transport, the family already patched for starch -- so the credit may not fire
+   in the genomes it would help. **Measure before crediting.**
+2. **If it fires**, `tex` is a genome-invariant credit like diffusion: it goes in **both nulls** (as
+   `diffusion_evidence.py` did, unlike `kofam_prior.py`) and is scored on the carbon block. The
+   already-measured lesson says such a credit cannot create discrimination but can unmask what a shared
+   bottleneck was hiding. Check growth 22/22 beside export after any universe or bound change.
+3. **The Gram-positive half of the 734 is a separate question.** Counts run a uniform **23 per Gram-negative**
+   against **35-51 per Gram-positive**, the opposite of what a porin story predicts, because a Gram-positive
+   has no outer membrane and the `tex`/`pp` branch is not its architecture at all. For those genomes the real
+   question is why the *direct* e->c route is also below threshold. Do not fix it with a porin credit.
+4. **The Sus 0.865 floor** and **secretion**, both unchanged and both still the honest weak links.
+
+**Do not re-chase.** The 560-profile search on the strength of the two adoptions (item 1 above). Melibiose and
+L-rhamnose as rules -- they have the headroom and fail the phenotype gate, the combination this thread has
+already refused twice. `FE3DCITexs`. Xylan via a credited `XYLANabc`. An extracellular dextrin hydrolase for
+*E. ramosum*. A conjunction rule over transporter subunits.
+
+**Traps paid for this session.** `T.sub` on a DataFrame is the `sub` **method**, not the `sub` column, and it
+fails with `'method' object is not iterable` several lines later -- use `T["sub"]` for any column whose name
+collides with pandas. A CarveMe **universe carries no GPRs at all**, so "do `tex` reactions have a gene?" cannot
+be asked of it; the answer is in the reference models (iML1515) and in the prior's own `no_gpr_anywhere` column.
+
+**Usefulness**: the thread's largest remaining compute item is closed on a measurement that cost one 2.5 s
+search; the adopted precheck is corrected at the grain where it was giving the wrong sign on real cells; and a
+shared gap in outer-membrane transport is identified with its mechanism and with the one measurement that
+decides whether it is actionable.

@@ -19,9 +19,9 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-24 handover** ("the universe is consistent and re-scored, and the
-> transport route is validated and inert"), then the two entries above it (the charge chain and re-score; the
-> transport name route) and the handover before those. **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
+> — **start at its last entry, the 2026-12-24 handover** ("the search is declined on a measurement, and the
+> outer membrane is the new lead"), then the entry above it (the three-grain pricing), then the handover before
+> those ("the universe is consistent and re-scored") and its own two entries. **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
 > refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
 > route calibrates to 0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**, so only the KEGG route is
 > credited in the wider patch and EC is trustworthy only where the adoption test picked the KO; **a correctly
