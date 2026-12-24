@@ -1860,3 +1860,55 @@ disk with the negative results. Three small edits to `gh1_profile.py`: a stale h
 **Usefulness**: closes the thread's longest-running open method question with a stated pass condition and a
 mechanism, at ~2 minutes of compute and no new data, and prices future profile work -- a recruited profile is
 worth building only where the generic KO is measurably poor, and even then not as a prior rule.
+
+### 2026-12-24 -- The Sus patch is applied, and it is the largest prior edit this instrument has ever resolved
+
+Applied on the user's go-ahead. `compare/sus_prior.py`, incremental on the live `prior22.tsv.gz`, backup
+**`prior22_pre_sus.tsv.gz`** (sha matches the pre-patch file); drafts in `compare/prob_cur_0.5_sus/`.
+
+**The rule.** SusB (K21574) + SusA (K21575) + SusE/F (K21571) all at KOfam threshold credits `DEXTRINt2` and
+`MLTG6`. Fires in exactly *B. fragilis*, *B. vulgatus*, *B. thetaiotaomicron* and *B. uniformis* -- asserted in
+code as `EXPECT`, so a re-run on different profiles fails loudly rather than silently crediting someone else.
+**The floor 0.865 is assumed, not calibrated** (`kofam_prior.py`'s value): the rule fires in one curated genome,
+*B. theta*, whose reference model lacks both reactions despite an observed-positive dextrin phenotype, i.e. 0 of 1
+against a positive. That is the weakest link in this patch and it is a judgement.
+
+**Three acceptance checks, all met.** 8 cells raised, nothing lowered, every other column byte-identical; drafts
+**44 610 -> 44 616**, exactly the predicted diff (`DEXTRINt2` x4, `MLTG6` x2, nothing lost in any genome);
+gap-fill **byte-identical** -- the same 25 additions in the same order with mu unchanged to 3 dp -- and growth
+22/22.
+
+**The carbon block, 24 runs** (4 genomes x 3 seeds x pre/post, 30 samples, `compare/sus_score.py` adding dextrin
+and starch as probes, `compare/sus_report.py`):
+
+| | moved | up | down | churn up-rate | sign test |
+| --- | --- | --- | --- | --- | --- |
+| `P_capability` | 12 of 12 (4 cells x 3 seeds) | **12** | 0 | 0.457 (151 cells, 3 pairs) | **p = 0.0001** |
+| `P_benefit` | 23 | **23** | 0 | 0.421 (140 cells) | **p < 0.0001** |
+
+**This is not the item-1 regime.** Those moves were +0.033 -- one network in thirty -- and needed ~7 cells to
+resolve a sign. Dextrin capability goes from **<= 0.233 to 0.567-0.900 with no overlap between the two arms**, on
+every genome at every seed. The block's resolution was never the problem; the previous edits were simply small.
+
+**And the starch result confirms item 2's mechanism rather than contradicting it.** Starch **capability is
+unchanged to the last digit** -- it was already 0.83-0.93 pre-patch, because a network could take starch up and
+dump the dextrin straight back out, which is exactly what item 2 measured. What moves is starch **benefit**,
++0.50 to +0.70 in the three genomes carrying `AAMYL_1` (and +0.07/+0.13 in *B. uniformis*, which has none). So the
+patch converts a futile cycle into a usable carbon route, and the two probes separate cause from artefact.
+
+**What the asterisks do and do not mean.** Of the four credited genomes, **three have an observed-positive dextrin
+row** in block a (*B. vulgatus*, *B. thetaiotaomicron*, *B. fragilis*) and those misses are now addressed.
+*B. uniformis* has no dextrin row, and **no genome here has a starch row** -- the panel's only starch observation
+is a negative for a streptococcus, which this patch does not touch. The `observed=1` flag `sus_score.py` attaches
+to its two added probes is therefore truth for 9 of the 12 capability cells and an assertion for the rest; it is
+used only for reporting and never enters the sampling.
+
+**Still open, and it is a different importer.** *C. perfringens* and *E. ramosum* are dextrin-positive with no Sus
+genes, and *C. perfringens* holds `AAMYL_1` at 0.865 with the route still severed below it. The transport name
+route's answer there (malEFG) fires in 0 of 22, and the one ABC ATPase that does fire in *C. perfringens* (K10111,
+malK) is the nucleotide-binding subunit shared across the whole maltose/maltodextrin family, so it names no
+substrate. Crediting those two needs an importer nobody has identified yet.
+
+**Usefulness**: three known dextrin misses fixed and starch use reaching a model for the first time, from 8 prior
+cells and no universe change; and the carbon block is re-priced -- it resolves an edit of this size at p = 1e-4,
+so "below the instrument's resolution" was a statement about the previous edits, not about the block.

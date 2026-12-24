@@ -19,18 +19,24 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at the 2026-12-24 handover, then the entry after it** ("the work order is closed, and the starch blocker
+> — **start at the last three entries** (the Sus patch, Stage B's closure, the Sus premise check) ("the work order is closed, and the starch blocker
 > turned out to be the universe"), then the five entries above it in order (item 1, item 2, the carbon block,
-> Stage B on maltose, the transport routes). **The 2026-12-23 work order's three items are all closed, two by
-> refuting their own premise, for a net gain of one reaction.** Results to carry: the **`ec-code` annotation
+> Stage B on maltose, the transport routes). **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
+> refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
 > route calibrates to 0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**, so only the KEGG route is
 > credited in the wider patch and EC is trustworthy only where the adoption test picked the KO; **a correctly
 > identified KO is routinely empty in these 22 genomes** (mannitol's K00009, nitrate's K10534, `DEXTRINt2`'s
 > malEFG at 0 of 22 — check a candidate fires before building on it, one hmmsearch against the 28 039 local
 > KOfam profiles); **the starch blocker is a representation mismatch, not an annotation gap** — the three
 > Bacteroides carry the whole Sus system (K21571/2/3) and BiGG gives it no reaction to attach to, so the
-> universe patch turned out unnecessary: crediting the existing `DEXTRINt2` + `MLTG6` from SusB/SusA/SusE (not the
-> generic SusC/D) enables starch in memory; **applying it to the live prior needs the user's go-ahead** (last log entry);
+> **the Sus patch is applied and needed no universe change** -- SusB/SusA/SusE (not the generic SusC/D) credits the
+> existing `DEXTRINt2` + `MLTG6` in the four Bacteroidales, +6 reactions, growth 22/22, dextrin capability
+> **<= 0.233 -> 0.567-0.900 with no overlap, 12 of 12 cells up, p = 0.0001**, and starch benefit +0.50-0.70 while
+> starch *capability* is unchanged (it was already a futile cycle, as item 2 measured); the 0.865 floor is **assumed**,
+> since the rule fires in one curated genome whose reference lacks both reactions. **Stage B is closed**: decorrelated
+> recruitment is worse on every axis and the GH1 profile halves salicin's added AUC on the matched ruler, so across
+> three functions nothing recruited has cleared the clade baseline's CI -- a recruited profile rescues a weak KO
+> partway and degrades a strong one. Still open: the dextrin importer for *C. perfringens* and *E. ramosum*;
 > and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
 > floor was ~2x pessimistic). Stage B is validated as a method and adopted nothing: a recruited profile beat
 > its own KOfam for the first time (+0.080 global AUC) but **within-family only +0.010**, i.e. mostly clade. It lists what is on disk (all outside the repo, under
