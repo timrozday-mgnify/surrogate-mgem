@@ -37,8 +37,9 @@
 > recruitment is worse on every axis and the GH1 profile halves salicin's added AUC on the matched ruler, so across
 > three functions nothing recruited has cleared the clade baseline's CI -- a recruited profile rescues a weak KO
 > partway and degrades a strong one. **`severed_audit.py` finds this failure class in 24 s** -- included extracellular-processing reactions whose
-> products can only leave -- and its one new lead, `XYLe` (xylan, 3 drafts), is cut by **our own electron fix**: `GLCURS1` (with `2DDARAA`, `HOPNTAL2`) was closed on a mischarged metabolite; **reopened 2026-12-24**, leak-free, drafts now `prob_cur_0.5_recharge/`; xylan use still needs an importer no gene supports (log, last entry). Still open: the dextrin importer
-> for *C. perfringens* and *E. ramosum*;
+> products can only leave -- and its one new lead, `XYLe` (xylan, 3 drafts), is cut by **our own electron fix**: `GLCURS1` (with `2DDARAA`, `HOPNTAL2`) was closed on a mischarged metabolite; **reopened 2026-12-24**, leak-free, drafts now `prob_cur_0.5_recharge/`; xylan use still needs an importer no gene supports (log, last entry). **The dextrin importer is closed (2026-12-24) without a patch**: mdxEFG fires as a 3-gene cluster in
+> *C. perfringens* but the dextrin block is untestable at its 90% base rate (13/13 carriers positive, p = 0.44; no carrier in
+> any informative family), and *E. ramosum* needs an extracellular dextrin hydrolase that is **not in BiGG at all**. Still open:
 > and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
 > floor was ~2x pessimistic). Stage B is validated as a method and adopted nothing: a recruited profile beat
 > its own KOfam for the first time (+0.080 global AUC) but **within-family only +0.010**, i.e. mostly clade. It lists what is on disk (all outside the repo, under

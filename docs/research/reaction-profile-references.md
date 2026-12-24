@@ -2057,3 +2057,50 @@ chain**, or it may blame these reactions instead.
 **Next**: the dextrin importer for *C. perfringens* and *E. ramosum*.
 
 **Usefulness**: a correctness fix with a guard against its return; no capability gained yet.
+
+### 2026-12-24 -- The dextrin importer: the gene exists for one genome, the ruler cannot test it, and the other needs a reaction BiGG lacks
+
+The handover's second item. **Nothing applied** -- no prior, universe or draft changed. It splits in two, and neither half
+clears the gate.
+
+**Leg 1, *C. perfringens*: the textbook importer is there and cannot be validated.** malEFG (K10108-10), the transport
+name route's answer, fires in 0 of 22 -- but **mdxEFG (K15770/1/2), the Firmicute maltodextrin ABC transporter, fires as a
+three-gene cluster** in `DACTBY01` (consecutive genes `_94/_95/_96`) and in *S. parasanguinis*. All three subunits are each
+protein's best-scoring family by bitscore, so this is not the SusC/D trap; across the 22 genomes all three are at threshold
+in exactly those two. Knock-in confirms the route needs **both** `DEXTRINt2` and `MLTG6` there (+0.46 on dextrin and starch;
+either alone gives 0).
+
+Scored against BacDive by `tier2_matched.one`, the same out-of-fold ruler that decided the 14 adopted rules
+(`compare/mdx_rule.py`, search `reference/mdxsearch/` over the 288 genomes these phenotypes cover):
+
+| block | n | pos | clade | gene | add | 95% CI | p |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| dextrin, carbon source | 134 | 120 | 0.693 | 0.417 | **-0.065** | -0.148, 0.023 | 0.52 |
+| glycogen, carbon source | 114 | 92 | 0.394 | 0.557 | **+0.138** | -0.087, 0.406 | 0.76 |
+
+**The negative AUC is not a refutation, and reading it as one would be the error here.** All **13 of 13** dextrin carriers
+are positive, and **every one of the 7 families carrying both labels contains no carrier at all** -- so no within-family
+contrast exists and the pair AUC is computed from sub-threshold score noise among non-carriers. The base rate is what kills
+it: at 120 of 134 positive, 13 of 13 is expected 44% of the time (hypergeometric). **A 90%-positive block cannot test a rule
+that fires 13 times**, whatever the rule is.
+
+Glycogen is the one nominal signal -- **15 of 15 carriers positive against a base rate of 0.807, p = 0.031** -- but it is a
+global test with no clade control, its own clade baseline is *below* chance (0.394), and the matched add spans zero. By the
+standing rule that a permutation null is not the baseline and both gates must pass, **it does not adopt**. It is also the
+wrong substrate for `DEXTRINt2`. A panel with more informative families is the only thing that would settle it.
+
+**Leg 2, *E. ramosum*: unanswerable, and the reason is the namespace.** It carries no maltodextrin ABC importer -- none of
+mdxEFG, none of malEFG; the only ABC gene that fires is the shared ATPase msmX (K10112, 1.06), which names no substrate and
+is the same trap as malK. Its dextrin benefit comes from `DEXTRINt2` alone (+0.713, `MLTG6` already included). The route
+could instead be extracellular hydrolysis to maltose, which it has genes for (pullulanase K01200 at 1.03x threshold, 1 copy)
+and which would bypass polymer import entirely -- **but `dextrin_e` has exactly two reactions in all of BiGG**, `AAMYL_1`
+making it and `DEXTRINt2` importing it. The nearest reactions are `MLTG1e` (acts on maltotriose, not dextrin), `AMYe` and
+`PULLe` (on `starch1200`/`pullulan1200`, which the gut universe does not contain). So this needs a reaction **that is not in
+the reference namespace**, which fails the ledger's own ADD criterion.
+
+**So the item closes without a patch**, as the handover predicted it might. What it leaves behind: `mdx_rule.py` and a
+288-genome search, and the measurement that **the dextrin block is untestable at its base rate** -- worth knowing before
+anyone scores another dextrin rule on it.
+
+**Usefulness**: one candidate priced out and one proven unreachable, so neither is re-chased; and a base-rate check that
+belongs before any rule is scored on a lopsided block.
