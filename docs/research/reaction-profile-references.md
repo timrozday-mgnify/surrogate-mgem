@@ -3524,3 +3524,58 @@ floor. Grouping at the mean lifts a group's weak members and lowers its strong o
 
 **Usefulness**: prices the project's biggest remaining structural assumption -- reaction-independent sampling -- at one
 pilot, and finds that the obvious correction is a wash on the carbon panel.
+
+### 2026-12-24 -- Handover: the prior carries a six-reaction clip, grouping is retired, and the nulls are one re-run behind
+
+Read this, then the entries above it in order back to the ten-draw nulls ("block a beats both at ten draws each"). Everything
+below that is history. **Gene co-location, Stage B and now enzyme grouping are retired.**
+
+**Nothing is awaiting a decision.**
+
+**The live prior is `73d1cb40...`** (`prior22.tsv.gz`), and **both nulls carry the clip**. Backups: `prior22{,_nullA,_nullB}_pre_pepa.tsv.gz`
+(`6f9e49cc...`, the state the previous handover shipped) and the identical patched copies `prior22*_pepa.tsv.gz`. Drafts are
+**`prob_{cur,with,no}_0.5_pepa/`**; `vfa_posterior.tsv` is at seed 0 on this prior (previous: `vfa_posterior_pre_pepa.tsv`).
+Five gene patches (kofam, kofam2, Sus, FeFe, BUTCT) plus the charge/electron/diffusion universe work, the fumarate
+suppression and the six-reaction clip. Universes are byte-identical to the previous handover.
+
+**What happened this session.**
+
+| item | outcome |
+| --- | --- |
+| re-score both nulls on the promoted prior | **done at ten draws each.** real - null A **+0.052 [+0.019, +0.087]**, - null B **+0.059 [+0.019, +0.101]**, 0 of 20 draws reach the real arm |
+| is the butyrate gap the hand-added `BUTCT` credit? | **no.** Removed from the real arm the gap is still +0.041 [+0.008, +0.078] |
+| the evidence-free uniport class | **19 reactions adjudicated, no patch.** `NH4tpp`, `NMNP`, `BZt` are load-bearing and each has a mechanism |
+| `NADDPp_1` running backwards | **harmless.** Closed in all 15 drafts that carry it, nothing moves |
+| the six-reaction clip (`PEPA` + five phosphate/CoA uniports) | guarded, **failed two pre-stated checks, reverted, then promoted on the user's decision.** 28 capability cells down, 0 up |
+| *E. lenta* x maltose, the false positive the clip was for | **explained, no patch.** A union of seven gene-less routes; closing all of them takes 0.72 -> 0.09, any one group -0.00 to -0.21 |
+| drawing an enzyme's reactions as one unit | **built, piloted, retired.** Fails all three criteria; off by default |
+
+**Open, in the order I would take it.**
+
+1. **The ten-draw nulls predate the clip.** The real arm is unchanged at seed 0 (the clip moved 1 secretion cell by 0.10 at
+   seed 1), but `prior22_n{A,B}f{1..10}.tsv.gz` do not carry it, so **+0.052 / +0.059 belongs to `6f9e49cc`**. Re-stating it
+   on the live prior is 360 jobs (`run_null_draws_f.sh` is resumable; apply `diffusion_evidence.py` to each draw first, as
+   `null_draws_a.py` does). Worth it only if a claim needs the number.
+2. **The "inert" verdicts in the uniport entry are weaker than they read.** They come from draft knockouts, and
+   `MNL1P_Et` was called inert that way and then moved 8 scored cells. `NH4tpp`, `NMNP` and `BZt` were only ever tested in
+   drafts too. Re-testing the nine present-but-inert ones in sampled networks is ~30 jobs with `malt_arms.py` as the pattern.
+3. **The Sus 0.865 floor**, still assumed, unchanged for eight handovers.
+4. **A coupled-draw correction that is not the group mean** (keep each member's own `P`, couple only the draws; or use the
+   group's max). The overcounting it targets is real -- `AMALT1-4` co-occur in all 8 curated genomes -- but the carbon panel
+   moved 131 up / 129 down under the mean version, so a variant needs a sharper test than this panel, not another pilot on it.
+
+**Do not re-chase.** Anything in the previous handover's list. Clipping *E. lenta*'s maltose routes (fitting the validation
+set). A near-identity gene-set rule (it fixes `AMALT1` and makes criterion 2 worse). `PTHRP` (inert in all 14 drafts).
+`NADDPp_1`. A single-seed smoke test as evidence of a direction.
+
+**Traps paid for this session.** `/tmp/gpr3.tsv` had been cleaned up, so `prior22.py` and eight other scripts could not run;
+the table is three columns of `all_databases_gpr.csv.gz` and is now `pfam_evidence/gpr3.tsv.gz`, verified against the stored
+provenance features on all 6354 reference reactions. The prior fit needs `~/miniforge3/bin/python` (the repo venv has no
+numpyro). And in zsh an unquoted `$VAR` does not word-split, so a `for g in $G` over a genome list silently ran one job.
+
+**Disk is at 17 GiB free.** `prob_*_0.5_fefefum/` (530 MB) and `prob_cur_0.5_twin/` (176 MB) are the regenerable sets whose
+measurements are logged; `prob_*_0.5_pepa/` is the live one and must stay.
+
+**Usefulness**: the panel's secretion claim now rests on a null with a measured spread, its one checkable gene credit is shown
+not to carry it, and the prior no longer phosphorylates maltose or imports mannitol phosphate for free -- while the two
+remaining false positives are traced to the sampler's independence assumption rather than to any annotation.

@@ -19,7 +19,8 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry (the six-reaction clip is promoted) and read up to the ten-draw nulls, then the 2026-12-24 handover above it** ("both decisions are promoted and guarded,
+> — ****start at its last entry, the 2026-12-24 handover** ("the prior carries a six-reaction clip, grouping is retired, and the
+> nulls are one re-run behind"), then read up to the ten-draw nulls, then the 2026-12-24 handover above it** ("both decisions are promoted and guarded,
 > succinate is closed, and there is no open decision"), then the three entries above it (the promotion,
 > the succinate diagnosis, the FeFe arm), then the handover before those ("the twin patch is reverted,
 > block a beats its null, and the FeFe credit is measured and awaiting a decision") and the null
@@ -27,8 +28,9 @@
 > twin patch is applied, measured and awaiting a revert"), then the one before that ("the search
 > is declined on a measurement"), then the three-grain pricing, then the handover before
 > those ("the universe is consistent and re-scored") and its own two entries.
-> **Both open decisions are closed (2026-12-24): the FeFe `FNRR3` credit and the fumarate suppression are
-> promoted**, prior md5 **`6f9e49cc…`** (since superseded, see the uniport paragraph below; pre-both: `prior22_pre_fefe.tsv.gz`, `9884371e…`). Growth 22/22,
+> **Live prior md5 `73d1cb40…`** (`prior22_pre_pepa.tsv.gz` = `6f9e49cc…`), drafts **`prob_*_0.5_pepa/`**, both nulls carrying
+> the six-reaction clip; the ten-draw null numbers below predate it. **Earlier decisions, all closed: the FeFe `FNRR3` credit
+> and the fumarate suppression are promoted** (pre-both: `prior22_pre_fefe.tsv.gz`, `9884371e…`). Growth 22/22,
 > drafts rebuilt in `prob_*_0.5_fefefum/`, and the carbon guard over all 15 probe-carrying genomes is inert
 > (capability 3 up / 0 down of 519 cells, benefit 4/12 of 468, every move ≤ the 0.10 seed floor). H2 recall
 > **6/10 → 9/10** and 5/10 → 8/10; **succinate 0.70 → 0.37** on observed, 16 of 18 cells down, which is the
