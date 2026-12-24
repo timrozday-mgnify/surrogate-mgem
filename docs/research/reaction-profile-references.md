@@ -3292,3 +3292,30 @@ venv has no numpyro.
 **Usefulness**: a secretion claim for this panel can now be quoted against a null with a measured spread, and it says
 where to trust the posterior's cross-feeding calls: butyrate on evidence; for every other product
 the evidence's contribution is not separately established (H2 is +0.09, untested on its own).
+
+### 2026-12-24 -- The butyrate gap is not the hand-added BUTCT credit: removing it leaves both nulls beaten
+
+The previous entry left open how much of the butyrate gap is `reference_evidence.py`'s `BUTCT` credit, which the nulls
+do not get. The credit touches two scored genomes, `ABYJ02` and `GCA_000209935.1` (`P` 0.21 / 0.18 -> 0.99), both listed
+producers. Tested in both directions, 23 jobs, 0 failures; every other genome's prior is unchanged and its shard reused.
+The control (live prior re-run on one genome) reproduces the shipped row exactly.
+
+| comparison (ten draws, genomes and draws resampled) | all products | butyrate alone (5 pairs) |
+| --- | --- | --- |
+| as shipped, minus null A | +0.052 [+0.021, +0.087] | +0.419 [+0.265, +0.578] |
+| **credit removed from real**, minus null A | **+0.041 [+0.008, +0.078]** | +0.245 [+0.028, +0.502] |
+| credit removed from real, minus null B | +0.048 [+0.010, +0.087] | +0.283 [+0.070, +0.561] |
+| credit given to null A too | +0.049 [+0.017, +0.083] | +0.390 [+0.245, +0.537] |
+
+1. **The block's standing does not rest on the credit.** It is worth about 0.011 of the 0.052 overall and about 0.17 of
+   the 0.42 on butyrate. Without it both gaps still exclude zero and no draw reaches the real arm, on either column.
+2. **The credit works only with the rest of the route in place.** `P(butyrate)` on the two genomes is 1.00 / 0.90 live,
+   0.37 / 0.33 with the credit removed, and 0.37 / 0.27 when null A is given the credit but keeps shuffled evidence
+   (null A alone: 0.24 / 0.20). Neither half makes butyrate by itself, so the skill is the whole pathway's evidence.
+3. **Limits.** Five observed pairs, seed 0, and the other three producers (0.80-0.83) carry the credit-free gap. The
+   previous entry's caveat is unchanged: outside butyrate the evidence's contribution is not established.
+
+**On disk**: `butct_arms.py`, `run_butct_arms.sh`, `butct_report.py`, `prior22_{noBUTCT,nAc1..10}.tsv.gz`, `log/butct/`.
+
+**Usefulness**: the butyrate cross-feeding call can be described as annotation-supported rather than hand-credited, and a
+single-step credit is shown to need the rest of its route before it moves a phenotype.

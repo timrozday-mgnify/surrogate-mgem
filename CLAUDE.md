@@ -19,7 +19,7 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry (the ten-draw nulls), then the 2026-12-24 handover above it** ("both decisions are promoted and guarded,
+> — **start at its last two entries (the ten-draw nulls, the BUTCT ablation), then the 2026-12-24 handover above it** ("both decisions are promoted and guarded,
 > succinate is closed, and there is no open decision"), then the three entries above it (the promotion,
 > the succinate diagnosis, the FeFe arm), then the handover before those ("the twin patch is reverted,
 > block a beats its null, and the FeFe credit is measured and awaiting a decision") and the null
@@ -38,7 +38,8 @@
 > null p 0.0088 → 0.0008 at seed 0). **Both nulls are re-scored on the promoted prior at ten draws
 > each**: real minus null A **+0.052 [+0.019, +0.087]**, minus null B **+0.059 [+0.019, +0.101]** (genomes and draws
 > resampled), 0 of 10 draws reach the real arm. **About half of it is butyrate**: without its 5 pairs the gaps are
-> +0.025 [-0.001, +0.057] and +0.030 [-0.003, +0.068], so do not claim secretion skill in general. The monoderm twin patch stays reverted; re-opening it needs the *paired* move, never
+> +0.025 [-0.001, +0.057] and +0.030 [-0.003, +0.068], so do not claim secretion skill in general. **It is not the hand-added `BUTCT`
+> credit**: removed from the real arm, the gap to null A is still +0.041 [+0.008, +0.078] (butyrate +0.245). The monoderm twin patch stays reverted; re-opening it needs the *paired* move, never
 > another upward clip.
 >
 > **Succinate is closed as a gene question.** Production is never the limit — `P(can make succ_c)` = **1.000** in
