@@ -2232,3 +2232,89 @@ generator. Both unchanged from the handover.
 
 **Usefulness**: the reopening is confirmed harmless and inert on everything we can score, and the null tables are current for the
 present universe, so the next prior patch can be compared with them directly.
+
+### 2026-12-24 -- The transport name route: validated on two functions, blind to PTS, and inert in the prior
+
+Handover item 3. The route reaches transport reactions by matching the transported metabolite's name against KO
+definitions; it had never been validated, only priced. Three results, and the second is the one to carry.
+
+**1. Only 18 of its 582 KOs are already searched, so the validation is 11 functions, not 48.** Validating the rest means
+hmmsearching ~560 profiles over the 2761 phenotyped genomes; nothing new was searched here. `compare/transport_pheno.py`
+(`--check` plants a system that decides use among enzyme carriers and a scrambled one, and separates them at p = 0.01 /
+0.18) scores each function two ways on `tier2_matched.py`'s folds: the transporter **alone** against the shrunk clade
+baseline, and what it **adds** to clade + the committed enzyme (`coloc_pheno.one`, whose null permutes within family and
+carrier state). Features are fixed in advance, not chosen: `sys` = min over a transport system's subunits, `any` = max
+over all its KOs. -> `reference/bacdive/transport_pheno.tsv`.
+
+| function | carriers | carrier pos-rate / base | alone add [CI] | p | adds over clade+enzyme | p |
+| --- | --- | --- | --- | --- | --- | --- |
+| **trehalose** | 165 | 0.76 / 0.39 | **+0.048 [0.011, 0.087]** | 0.010 | **+0.017** | 0.010 |
+| **lactose** | 69 | 0.51 / 0.25 | **+0.024 [0.003, 0.055]** | 0.010 | **+0.022** | 0.010 |
+| melibiose | 125 | 0.25 / 0.22 | +0.027 [-0.014, 0.075] | 0.010 | - | - |
+| cellobiose | 161 | 0.55 / 0.34 | +0.018 [-0.013, 0.056] | 0.010 | -0.001 | 0.851 |
+| D-xylose | 114 | 0.56 / 0.32 | +0.018 [-0.003, 0.043] | 0.010 | -0.001 | 0.564 |
+| L-arabinose | 55 | 0.82 / 0.29 | +0.006 [-0.016, 0.030] | 0.020 | +0.002 | 0.109 |
+| raffinose, L-rhamnose | 124, 53 | 0.23, 0.70 | +0.003, +0.012, CI spans 0 | 0.010, 0.040 | ~0 | 0.30, 0.65 |
+| **D-arabinose** (L-ara KOs) | 47 | **0.13 / 0.12** | -0.011 | 0.554 | -0.005 | 0.584 |
+| **L-xylose** (D-xyl KOs) | 108 | **0.05 / 0.04** | -0.045 | 0.564 | -0.006 | 0.673 |
+| arabinose / growth | 2 | n = 39 | -0.031 | 0.337 | -0.013 | 0.465 |
+
+**Two adopt** on the standing gate (BH 0.05 on the permutation null *and* a family-bootstrap CI above 0), on both fold
+schemes. **The last two rows are free negative controls**: the substring match crosses stereochemistry, pairing D-arabinose
+with the L-arabinose transporter and L-xylose with the D-xylose one, and the phenotype says both are empty -- the carrier
+positive rate equals the base rate to two decimals. The base-rate precheck predicted that before any scoring, which is the
+dextrin lesson applied. **The conjunction hypothesis is not supported**: `sys` and `any` agree to 0.002 wherever anything
+is found, so requiring every subunit buys nothing here, unlike SusC/D.
+
+**Lactose is the new thing.** Its *enzyme* route adds **0.002 (p = 0.149, CI spans 0)** and was never adopted; its
+*transporter* adds 0.022 over clade plus that enzyme. First function in this thread where the transporter is the
+informative gene and the enzyme is not. Trehalose was already adopted on its enzyme (+0.057), and the transporter adds a
+further +0.017 on top, so the two are not redundant.
+
+**2. The route could not see a PTS, and that is where both validated answers live.** `transported()` returned base ids
+appearing in two compartments, so a system that **modifies its substrate in transit** (`tre_e + pep_c -> tre6p_c + pyr_c`)
+has nothing spanning the membrane: **all 48 PTS and all 216 modified-in-transit transport reactions read as unreachable**,
+`LACpts` and `TREpts` among them -- the correct targets for the only two functions the route has validated, and the
+mechanism these Firmicutes actually use. The route's own answers for lactose and trehalose were the non-PTS symporters.
+Fixed by also taking a substrate consumed from outside the cytosol when the reaction puts something into it: reach
+**29.2% -> 31.5%** (625 of 1987), **28 of 48 PTS reached**, +44 reactions **all from that class** with the other 581
+unchanged, median KOs per reaction still 4. Asserted in `--check` on a planted PTS and on a cytosolic reaction touching a
+periplasmic proton.
+
+Two traps it cost. **The `compartment` attribute in these SBML files is `C_c`/`C_e`/`C_p`, not `c`** -- the first fix
+tested `== "c"`, never fired, and reported an unchanged 29.2% that looked like a real negative; the rest of the file reads
+the compartment off the id suffix, which is why it was immune, and the planted cases now use the SBML spelling so this
+cannot regress. And **a reaction id need not contain its substrate's id**: grepping the universe for `lcts` misses
+`LACpts` entirely, which is how "lactose has no PTS reaction" was briefly believed this session.
+
+**3. Both rules are unactionable in the prior, for the opposite reason to the earlier failures** (`prior22.tsv.gz`, read
+only -- **nothing was patched**):
+
+| reaction | KO fires in | their current prior | a 0.865 floor would |
+| --- | --- | --- | --- |
+| `TREpts` | 6 of 22 | **0.964-0.986** | raise 0 cells |
+| `LACpts` | 3 of 22 | 0.742-0.803 (non-carriers median 0.120) | raise 3, cross the 0.5 threshold on 0 |
+| `TREptspp` | 6 | 0.029-0.486 | raise 6, cross on 6 -- but it is the periplasmic leg, wrong for a Gram-positive |
+| `LCTSt` | 1 | 0.442 | raise 1, cross on 1 -- one genome, at 1.03x threshold |
+
+**The prior already knows.** Mannitol, nitrate and malEFG failed because a correctly identified KO fires in 0 of these 22
+genomes; these fail because it fires and homology has already put the reaction at 0.96-0.99. Both make a rule inert, from
+opposite directions. **So read the prior's existing value at the cells a rule would touch before adopting it** -- free, no
+search, and it would have priced this in a minute. It is the same shape as reading a feature's base rate first.
+
+**And the floor cannot be calibrated either** (4 profiles x the 8 curated genomes, `hmmsearch`, seconds): `LACpts`'s KOs
+fire in **0 of 8**, so there is nothing to fit; `TREpts` is 2 of 2 present (Wilson [0.342, 1.000]) and both are genomes
+where the prior's own homology already calls it, which is the cell `kofam_prior.py` says carries the KO's entire
+contribution. So a patch here would have needed an assumed floor, exactly the weakest link already flagged for Sus.
+
+**On disk**: `reference/bacdive/transport_pheno.tsv`, `compare/transport_pheno.py`, the rebuilt
+`reference/mapping/transport_name_route.tsv` (31.5%), and the two scratch searches (4 profiles x 22 panel genomes, x 8
+curated) which are seconds to repeat and were not kept.
+
+**Next**: the Sus floor still needs curated genomes that carry the genes -- and this entry makes that harder, since the
+curated 8 cannot calibrate transporters either. The 560-profile search would extend this validation from 11 functions to
+48, and the honest expectation after today is that most of what it validates will already be in the prior.
+
+**Usefulness**: the route is validated as a candidate generator on two functions with two clean negative controls, and
+fixed where it was structurally blind to the mechanism those two use. The thread gains a precheck -- read the prior at the
+cells the rule touches -- that would have closed this, and two earlier items, before any search.

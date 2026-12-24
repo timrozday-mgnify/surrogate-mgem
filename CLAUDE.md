@@ -20,7 +20,7 @@
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
 > — **start at its last entry (2026-12-24, "the charge chain is finished, and the reopened bounds
-> move no scored cell"), then the handover directly above it** and the three entries before that. **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
+> move no scored cell") and the transport-route entry beside it, then the handover above them** and the three entries before that. **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
 > refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
 > route calibrates to 0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**, so only the KEGG route is
 > credited in the wider patch and EC is trustworthy only where the adoption test picked the KO; **a correctly
@@ -44,7 +44,12 @@
 > **The dextrin importer is closed without a patch**: mdxEFG fires as a 3-gene cluster in *C. perfringens*, but the dextrin
 > block is 120 of 134 positive so 13 of 13 carriers positive is p = 0.44 with **no carrier in any informative family** --
 > **price a block's base rate before scoring a sparse rule on it** -- and *E. ramosum* needs an extracellular dextrin
-> hydrolase that is not in BiGG at all. Still open: the Sus floor and the transport name route; and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
+> hydrolase that is not in BiGG at all. **The transport name route is validated and inert**: 2 of 11 scorable
+> functions adopt (lactose, whose *enzyme* route never did, and trehalose, on top of its enzyme), with D-arabinose/L-xylose as
+> free negative controls -- but the prior already has their reactions at 0.74-0.99 from homology, so **read the prior's value at
+> the cells a rule would touch before adopting it**. The route was **blind to all 48 PTS and 216 modified-in-transit reactions**
+> (a PTS phosphorylates in transit, so nothing spans the membrane), which is where both validated answers live; fixed, 29.2% ->
+> 31.5%. Still open: the Sus floor; and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
 > floor was ~2x pessimistic). Stage B is validated as a method and adopted nothing: a recruited profile beat
 > its own KOfam for the first time (+0.080 global AUC) but **within-family only +0.010**, i.e. mostly clade. It lists what is on disk (all outside the repo, under
 > `~/Documents/surrogate-mgems_runs/`), the scripts, and the next three steps.
