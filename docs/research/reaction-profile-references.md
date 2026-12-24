@@ -3349,9 +3349,47 @@ Only **12** are in any draft, and only **three** change anything.
 one of the inert reactions. `FUMt1pp` was found in sampled networks, so this check is weaker than the one that found it.
 
 **Seen in passing, not followed up**: both `NMNP`-dependent drafts make NAD by running `NADDPp_1`, an NAD
-pyrophosphatase, backwards (AMP + NMN -> NAD, no ATP). That direction looks wrong and may hide a real cofactor need.
+pyrophosphatase, backwards (AMP + NMN -> NAD, no ATP). Checked in the next entry: it
+hides nothing.
 
 **On disk**: `uniport_{class,alt,ko,why}.py`, `uniport_class.tsv`, `log/uniport/`. The live prior is untouched.
 
 **Usefulness**: closes the class without a patch, and shows the ammonium route is right for a checkable reason in all
 22 genomes.
+
+### 2026-12-24 -- `NADDPp_1` is harmless, and the same scan finds `PEPA`: a protease hit that lets *E. lenta* grow on maltose
+
+**`NADDPp_1` hides nothing.** It is in 15 of 22 drafts, reversible. Closing the synthesis direction leaves growth and
+all nine scored exports unchanged in all 15 (`naddp_check.py`), because each also has `NMNAT`, which makes NAD from NMN
+at the cost of an ATP. The suspicion in the previous entry is withdrawn.
+
+**`PEPA` is wrong.** `naddp_class.py` lists hydrolyses the universe allows to run towards phosphate-bond synthesis with
+no energy carrier: 9 in bacteria, 4 in archaea, most at P <= 0.16. `PEPA` (median P 0.60) can run **only** that way:
+`malt_c + pi_c --> h2o_c + malt6p_c`, a maltose phosphorylation with no ATP or PEP.
+
+1. **The evidence belongs to another protein.** Its only reference gene is `Rv0125` in one model (iEK1008), a serine
+   protease. 19 of 22 genomes hit it at **26-35% identity**, with no Pfam support, and read P = 0.51-0.67. The one
+   bacterium with no hit reads 0.08, and both nulls have a median of 0.10.
+2. **Two drafts use it** (`freephos_check.py`; the other 17 that carry it are unchanged):
+
+| draft | growth, medium | growth with maltose raised to 10 |
+| --- | --- | --- |
+| *E. lenta* `CP001726.1` | 0.522 -> 0.469 without `PEPA` | **0.999 -> 0.469** |
+| *B. uniformis* `FNPN01` | 0.233 -> 0.221 | 0.729 -> 0.612 |
+
+   Without `PEPA` the *E. lenta* draft gets nothing from the added maltose.
+3. **It reaches a scored cell.** *E. lenta* on maltose is an observed **negative** and currently reads capability
+   **0.733**, benefit 0.67-0.73. *B. uniformis* on maltose is an observed positive at 0.87-0.93 and keeps another route.
+
+**Proposed, not applied**: clip `PEPA` to 0.02 in the live prior and in both nulls (a reaction-level fact, the same in
+every genome), together with the five phosphate/CoA uniport fictions, so one guard pays for all six. Expected before
+running: the *E. lenta* maltose cell falls, *B. uniformis* stays positive, growth 22/22. `PTHRP` (P 0.91, reversible)
+changes nothing in the 14 drafts that have it and is left alone.
+
+**Limits.** Draft-level effects. How far 0.733 falls in sampled networks is not measured, and *E. lenta* may have a
+second maltose route there.
+
+**On disk**: `naddp_{check,class}.py`, `freephos_check.py`, `log/naddp/`. The live prior is untouched.
+
+**Usefulness**: a false carbon-use call traced to one mis-assigned gene, and a scan that finds reactions which
+phosphorylate for free.
