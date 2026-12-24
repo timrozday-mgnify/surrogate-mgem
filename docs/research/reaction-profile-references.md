@@ -2735,3 +2735,64 @@ the reference models or the prior's own `no_gpr_anywhere` column.
 **Usefulness**: the thread's standing lead is closed on a measurement that cost one 17 s search; an architecture fix is
 applied, measured and found to be the wrong *shape* of edit, with the condition for re-opening it stated; and the
 panel's outer-membrane status is now a measured fact rather than a Gram-stain assumption.
+
+### 2026-12-24 -- Block a beats its shuffled-annotation null after all: one null draw was not a null
+
+The live prior is **reverted from `prior22_pre_twin.tsv.gz`** (md5 `9884371e...`), as the previous entry
+recommended; the patched file is kept as `prior22_twin.tsv.gz` and `run_twin_score.sh` repointed at it, so that
+measurement stays reproducible. Four handovers have then listed secretion as the weakest block, on the strength of
+"+0.054 over null B, CI [-0.069, 0.177]". **That number is the AUC, which this file retired for block a on
+2026-12-20**, and on the metric that replaced it the block reads differently.
+
+**1. On the adopted metric the block beats null A, and the CI excludes zero** (`secretion_metric.py`, live prior and
+its current nulls, no solves -- the stored tables are byte-identical to the current-universe re-score):
+
+| arm | mean `P` on observed pairs | perm null | skill | p |
+| --- | --- | --- | --- | --- |
+| real | 0.884 | 0.818 | **+0.066** | 0.0000 |
+| null A (evidence permuted) | 0.739 | 0.729 | +0.011 | 0.2002 |
+| null B (all permuted) | 0.732 | 0.680 | **+0.052** | 0.0036 |
+
+real minus null A is **+0.056 [+0.020, +0.095]** over a genome bootstrap. The AUC on the same bootstrap gives
++0.153 [+0.055, +0.250], also above zero -- so the retired statistic agrees once it is resampled over genomes
+rather than over cells within item, and the standing "beats neither null" line is specifically *the AUC against
+null B*.
+
+**2. And null B's own apparent skill is one unlucky permutation.** The obvious objection to the table above is the
+third row: an arm with no evidence-to-reaction link at all reports p = 0.0036, which would mean the test is
+miscalibrated for this statistic. Ten independent null B draws decide it (`null_draws.py`, `run_null_draws.sh`,
+`null_draw_report.py`; 180 jobs, 44 min, 0 failures, 19 LP timeouts). A draw re-permutes the fitted `p_cur` within
+each genome -- never a refit, since importing `prior22.py` would rewrite the live prior -- then takes the same
+genome-invariant diffusion credit the shipped nulls carry.
+
+| | skill | p |
+| --- | --- | --- |
+| ten null B draws | median **+0.004**, range -0.018 to +0.019, sd 0.013 | **0 of 10 below 0.05**, 0 of 10 below 0.01 |
+| null B as shipped | +0.052 | 0.0036 -- **above all ten draws**, quantile 1.00 |
+| real | **+0.066** | 0 of 10 draws exceed it; **5.0 sd** above the draws' mean, 3.5x their p95 |
+
+So the permutation test is calibrated (a calibrated test would put 0.5 of 10 draws below 0.05, and this puts none),
+the statistic is sound, and **the shipped null B is an outlier draw** rather than evidence of a floor with skill.
+Read against the ten-draw distribution instead of against that single permutation, the real arm clears null B too
+(p <= 0.091 by count, which is the floor at ten draws).
+
+**The transferable part: one null draw is not a null.** Null A and null B are each a single permutation, and every
+"real minus null" number in this thread is a difference against an n=1 reference. This file already records that
+two runs at one seed are the same computation rather than a replicate; the same holds one level up for a shuffled
+arm, and the cost of finding out was 180 jobs of an existing scorer and no new code. The draw-to-draw sd of 0.013
+is now the floor that a null-arm difference has to clear, and it is nearly as large as several published gaps in
+this thread's tables.
+
+**Not done, and it bounds the claim.** Null A was not re-drawn: `null_draws.py` reproduces null B's construction
+(permute the whole row) and null A needs the evidence features permuted and the fitted model re-applied, which is
+`shuffle_null.py`'s path and refits. So real minus null A rests on one null A draw, and its CI prices the sampling
+of genomes, not of the permutation. If null A's single draw sits low the way null B's sits high, +0.056 is
+overstated by up to the same ~0.013.
+
+**On disk**: `null_draws.py`, `run_null_draws.sh`, `null_draw_report.py`, `prior22_nullBd{1..10}.tsv.gz` (2.3 MB
+each), `vfa_posterior_nBd{1..10}.tsv` plus their 180 shards, `log/null_draws/`. The live prior, both shipped nulls
+and every draft are untouched.
+
+**Usefulness**: the weakest block's standing improves on the metric it is supposed to be read on, and the
+instrument that decides it -- the draw-to-draw spread of a shuffled arm -- is now measured, so the next credit can
+be judged against a null with a known floor instead of against one permutation.
