@@ -3079,3 +3079,85 @@ which is a second reason the rule is not adopted.
 **Usefulness**: the last unexplained product in the secretion block is explained without a patch -- every succinate
 miss is one missing efflux step, not a missing pathway -- and the audit turns up a leak in the live prior's own
 diffusion argument, which is the kind of error that inflates a capability without ever looking like a credit.
+
+### 2026-12-24 -- Both promoted: the FeFe credit and the fumarate suppression, and the leak was holding up succinate's apparent skill
+
+Both edits from the entries above are in the live prior (md5 **`6f9e49cc...`**; the pre-both file is
+`prior22_pre_fefe.tsv.gz`, md5 `9884371e...`). Applied in that order, then one draft rebuild and one carbon guard
+over the combined change -- attribution is only needed if the guard moves, and it does not.
+
+**What changed.** The FeFe credit is 3 rows, all upward, all `R_FNRR3`, in *V. parvula* / *C. aerofaciens* /
+*D. formicigenerans* (0.091-0.118 -> 0.667). The suppression is 64 rows over 22 genomes and 3 reactions --
+`FUMt1pp`, `FUMtr`, `FUMt3` (`FUMt3pp` does not exist in either universe) -- clipped to 0.02, median 0.054 ->
+0.020. The suppression went into **both shuffled nulls** as `diffusion_evidence.py` requires, being one
+reaction-level chemical fact and genome-invariant; the FeFe credit stays **out** of them. The live prior now
+carries four gene patches (kofam, kofam2, Sus, FeFe) plus the charge/electron/diffusion universe work.
+
+**Growth: 22/22**, every genome above its 10% threshold at every prior cut (`log/growth_fefefum_{bacteria,archaea}.txt`).
+Drafts rebuilt, 66 jobs, 0 failures, 22/22 in each of the three arms (`prob_{cur,with,no}_0.5_fefefum/`).
+
+**The carbon guard passes, and it had to be run** -- all three FeFe genomes carry block b/d probes, and the
+fumarate clip touches all 22, so the guard is over **every one of the 15 probe-carrying genomes**, not the twin
+run's 8 monoderms. 90 jobs, 42 min, 0 failures, paired per (genome, metabolite, direction, seed) at seeds 0/1/2:
+
+| | cells | up | down | unmoved | mean delta | sign p |
+| --- | --- | --- | --- | --- | --- | --- |
+| capability | 519 | 3 | **0** | 516 | +0.0002 | 0.25 |
+| benefit | 468 | 4 | 12 | 452 | -0.0013 | 0.077 |
+
+Every moved cell is 0.033-0.100, i.e. at or below the recorded per-genome seed floor (p90 ~0.10), and mean `P` by
+observed is unchanged to 3 dp in both probes (capability 0.7495 -> 0.7498 observed, 0.4359 -> 0.4360 unlisted). The
+benefit tilt is mostly nitrate in the two FeFe genomes (`D. formicigenerans` -0.100, *V. parvula* -0.078), which is
+the ferredoxin route the guard exists to catch, and it is **not a discrimination change**: observed -0.047 against
+unlisted -0.033. Block b+d stands.
+
+**Block a, promoted arm against the matched control** (18 genomes, 73 observed pairs, seeds 0/1, control =
+`prior22_pre_fefe` at the same seeds and sampler state):
+
+| | seed 0 ctl -> ff | seed 1 ctl -> ff |
+| --- | --- | --- |
+| H2 recall at `P>=0.5` | **6/10 -> 9/10** | **5/10 -> 8/10** |
+| H2 median `P` on observed | 0.53 -> 0.65 | 0.55 -> 0.68 |
+| **succinate median on observed** | **0.70 -> 0.37** | **0.60 -> 0.30** |
+| succinate cells moved | **16 down / 0 up** of 18 | 13 down / 0 up |
+| overall block a recall | 0.918 -> 0.918 | 0.904 -> 0.890 |
+| rate on unlisted | 0.775 -> **0.719** | 0.764 -> 0.753 |
+| p against the permutation null | 0.0088 -> **0.0008** | 0.0217 -> 0.0437 |
+| every other product's observed median | unchanged to 2 dp | unchanged to 2 dp |
+
+The FeFe half reproduces its arm exactly (+0.300 to +0.533 on the three moved genomes). Acetate, propionate,
+butyrate, both lactates, formate and ethanol do not move at all, so the suppression is confined to succinate as the
+mechanism predicted.
+
+**The result worth carrying: the leak was holding up succinate's apparent discrimination, not just its level.**
+Before, succinate read observed 0.70 against unlisted 0.50, a +0.20 separation; after, **0.37 against 0.43, which
+is inverted**. The four *Bacteroides* plus *P. merdae* fall hardest (0.80 -> 0.37, 0.73 -> 0.37, 0.70 -> 0.47) --
+precisely the genomes that carry the succinate/fumarate antiporter and were therefore the ones using `FUMt1pp` as
+its return leg. So the block's skill on this product was partly **the right genomes being right for the wrong
+reason**: a dianion crossing the inner membrane unaided, which the project's own 2026-12-20 argument forbids. A
+model correction can lower a validation statistic, and this one does; the alternative was to keep a credit the
+chemistry does not support because it flattered the number.
+
+Overall block a survives it (recall 0.918 / 0.890, and p against the null *improves* at seed 0 because the unlisted
+rate falls further than the observed one), so the promotion is not paid for in the block's standing -- only in
+succinate's, and only because that standing was partly unearned.
+
+**No real-minus-null number is quoted for the promoted prior.** Both nulls carry the fumarate clip but were not
+re-scored, and after
+[[one-null-draw-is-not-a-null]] a single re-scored permutation would not be worth much anyway; the standing
+`+0.056 [+0.020, +0.095]` against null A belongs to the pre-promotion prior. Re-stating it needs the null
+posteriors re-run -- 44 jobs for the shipped pair, or the 10-draw treatment.
+
+**On disk** (new): `prior22_pre_fefe.tsv.gz` and `prior22{,_nullA,_nullB}_pre_fum.tsv.gz` (backups),
+`prob_{cur,with,no}_0.5_fefefum/` (530 MB), `run_fefefum_score.sh` + `ff_report.py` + `ff_score_runs/` + 90
+`carbon_score_ffrun_*.tsv`, `run_ff_arm.sh` + `ff_arm_report.py` + 36 `vfa_posterior_ff_s*` shards,
+`log/{growth_fefefum_*,ff,ff_score.log,rebuild_fefefum.log}`. `vfa_posterior.tsv` is **refreshed** to the promoted
+prior at seed 0 (all 22 genomes; the previous table is `vfa_posterior_pre_fefefum.tsv`), moving `P_succ` -0.127 and
+`P_h2` +0.059 on average. `diffusion_evidence.py`'s `CHARGED` list gained the three fumarate reactions with the
+reason in a comment. **Disk is at 20 GiB free**; `prob_cur_0.5_twin/` (176 MB) is still the regenerable one, and
+`prob_*_0.5_fefefum/` is now the second-largest removable set.
+
+**Usefulness**: the live prior answers "who can dispose of H2" for 10 of 10 observed producers instead of 7, and it
+no longer exports succinate through a channel that cannot exist -- so both halves of the cross-feeding question
+this panel is for are now answered on evidence the chemistry supports, with the cost of the second half measured
+rather than hidden.
