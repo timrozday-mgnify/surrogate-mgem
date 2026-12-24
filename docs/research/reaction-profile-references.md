@@ -1563,3 +1563,59 @@ calibration with its interval.
 
 **Usefulness**: the carbon block now has a resolution threshold expressed in moved cells (~7) rather than a
 vague AUC floor, so a future prior edit can be priced against it before 90 minutes of sampling are spent.
+
+### 2026-12-24 -- Stage B on maltose: the recruited profile doubles the added AUC, and the gain is mostly clade
+
+Work-order item 3, built and scored. **Target chosen against the work order's own three.** Trehalose is one
+of the adopted 14; of the rest, maltose has the most power among the functions where KOfam adds nothing
+(n = 714, 368 positives, 6 thresholded KOs, stored `rand_add` -0.001 at p = 0.36) and, decisively,
+**`EX_malt_e` is already an exchange in the carbon block** -- item 2 having just shown that a function whose
+metabolite has no scorable observable cannot pay off downstream however good the profile is.
+
+**One structural change from `gh1_profile.py`, and it is the reason this needed a new script.** GH1 is a
+single CAZy family, so every recruited protein aligns to one seed. Maltose's six KOs are unrelated folds --
+maltose phosphorylase (GH65), 4-alpha-glucanotransferase (GH77), maltose-6'-P glucosidase (GH4), trehalose
+synthase (GH13) -- so recruitment runs **per KO against its own KOfam seed** and the genome score is the max
+over KOs, mirroring how the baseline takes its max. `--check` asserts the six seeds are distinct, which is
+the one way this design can silently revert to the wrong one.
+
+Build: 2 864 family proteins (any of the 6 KOs above threshold) over 1 687 genomes, fetched from NCBI in
+~4 min, mmseqs all-vs-all in 89 s, then 5 held-out-order folds x 6 KOs of hmmalign/hmmbuild/hmmsearch.
+Family sizes K00705:1427, K05343:842, K00691:310, K01232:246, K22451:39, **K01196:0** -- and K22451
+recruited no positives in any fold, so 2 of the 6 KOs contribute nothing.
+
+| scored as the GH1/GH29 pilots score | global AUC | within-family AUC |
+| --- | --- | --- |
+| KOfam, max over the 6 | 0.617 | 0.591 |
+| **recruited profile** | **0.697** | **0.601** |
+
+| on the matched ruler (`tier2_matched.one`, same strains and pairs) | `rand_gene` | `rand_add` | `rand_add_lo` | `rand_p` |
+| --- | --- | --- | --- | --- |
+| KOfam only | 0.617 | 0.006 | **-0.012** | 0.010 |
+| **recruited only** | 0.638 | **0.013** | **-0.011** | 0.040 |
+| KOfam + recruited | 0.636 | 0.009 | -0.010 | 0.030 |
+
+**The method works and the function does not adopt.** Recruiting on the phenotype roughly doubles what the
+gene evidence adds to the clade baseline (0.006 -> 0.013) and lifts the raw global AUC by **+0.080**, so a
+recruited profile is a better instrument than the generic KOfam here -- the first time in this thread that a
+recruited profile has beaten the KO it was built against rather than tying it (GH1 and GH29 both tied).
+But **`rand_add_lo` is negative in all three arms**, so by the adoption criterion already in code
+(BH step-up on `rand_p` *and* a family-bootstrap CI above zero) none of them passes. Two to carry:
+
+1. **Most of the +0.080 is phylogeny.** The within-family AUC moves only **+0.010** against the global
+   +0.080, and once the matched ruler strips the clade structure the gain is +0.007 of added AUC. A recruited
+   profile recruits on the phenotype, and the phenotype is clade-structured, so it learns some of the clade --
+   which is exactly what `tier2_matched.py` was built to see through, and it sees through most of this.
+2. **The `kofam only` arm here reads +0.006, not the stored -0.001, and the two are different features.**
+   The stored table gives `one()` six separate KO columns; this file max-pools them into one, to be
+   comparable with the recruited score, which is also a max. So the recruited-vs-KOfam comparison in the
+   table above is like-for-like, and neither row should be read against the stored -0.001.
+
+So Stage B's premise is supported -- a purpose-built profile can beat a generic KO on a function where the
+generic KO adds nothing -- and the effect on maltose is ~0.013 of AUC with an interval spanning zero, which
+is not a rule anyone should put in a prior. Scaling it would need either functions with more positives per
+family or a recruitment that is explicitly decorrelated from clade.
+
+**Usefulness**: the first measured win for a recruited profile over its own KOfam, with the size of the win
+honestly split into its clade and within-clade parts; and a per-KO recruitment design that generalises to any
+function whose KOs span unrelated folds, which most multi-step functions do.
