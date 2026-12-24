@@ -19,13 +19,20 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-23 item-1 result** ("crediting every committed reaction splits the
-> KO routes"), then the handover above it ("the prior and the drafts now carry the gene evidence") and the two
-> entries above that (the prior patch, and the carbon block that scored it). **Two results from item 1:** the
-> `ec-code` annotation route calibrates to **0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**, so only
-> the KEGG route is credited in the wider patch and the EC route is trustworthy only where the adoption test
-> picked the KO; and **widening does not rescue mannitol or nitrate** — `M1PD`'s K00009 and `NITR`'s K10534 fire
-> in none of the 22 either, so those two are a profile gap, not a one-winner-per-function artefact. It lists what is on disk (all outside the repo, under
+> — **start at its last entry, the 2026-12-24 handover** ("the work order is closed, and the starch blocker
+> turned out to be the universe"), then the five entries above it in order (item 1, item 2, the carbon block,
+> Stage B on maltose, the transport routes). **The 2026-12-23 work order's three items are all closed, two by
+> refuting their own premise, for a net gain of one reaction.** Results to carry: the **`ec-code` annotation
+> route calibrates to 0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**, so only the KEGG route is
+> credited in the wider patch and EC is trustworthy only where the adoption test picked the KO; **a correctly
+> identified KO is routinely empty in these 22 genomes** (mannitol's K00009, nitrate's K10534, `DEXTRINt2`'s
+> malEFG at 0 of 22 — check a candidate fires before building on it, one hmmsearch against the 28 039 local
+> KOfam profiles); **the starch blocker is a representation mismatch, not an annotation gap** — the three
+> Bacteroides carry the whole Sus system (K21571/2/3) and BiGG gives it no reaction to attach to, so the
+> **SusC import universe patch is the only route left to a model consequence** and needs the user's go-ahead;
+> and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
+> floor was ~2x pessimistic). Stage B is validated as a method and adopted nothing: a recruited profile beat
+> its own KOfam for the first time (+0.080 global AUC) but **within-family only +0.010**, i.e. mostly clade. It lists what is on disk (all outside the repo, under
 > `~/Documents/surrogate-mgems_runs/`), the scripts, and the next three steps.
 > Results to carry: a candidate rule is judged by what it **adds** to the clade baseline
 > out-of-fold on the same strains and pairs (`compare/tier2_matched.py`), not by a bare AUC
