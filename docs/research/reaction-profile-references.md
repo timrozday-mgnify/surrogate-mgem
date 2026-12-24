@@ -3246,3 +3246,49 @@ follow-up question in 15 s instead of resampling.
 chemistry supports -- H2 disposal for 10 of 10 observed producers, and succinate export without a channel that
 cannot exist -- and the one remaining instrument question (what the block's standing is against a null that shares
 its corrections) is a 44-job re-run rather than new research.
+
+### 2026-12-24 -- The nulls are re-scored on the promoted prior: block a beats both at ten draws each, and half the gap is butyrate
+
+Item 1 of the handover above, done at ten draws per null rather than one. `null_draws_a.py` permutes the evidence
+features within each genome and re-applies the fitted model, which is what `shuffle_null.py` does, but executes only
+the data-prep half of `prior22.py`, so the live prior cannot be rewritten (md5 `6f9e49cc...` before and after).
+Replaying the shipped null A's seed reproduces it to **1e-16** over 128 266 rows. The null B draws are the earlier ten
+with the fumarate clip applied. 396 jobs (22 arms x 18 genomes, seed 0, 30 samples), 0 failures.
+
+| | skill (mean `P` on observed minus permuted) | real minus it |
+| --- | --- | --- |
+| real, promoted prior | **+0.064** (p < 0.0001; was +0.066 before promotion) | |
+| null A, ten draws | mean +0.012, sd 0.010, range 0.000 to +0.032 | **+0.052 [+0.019, +0.087]** |
+| null B, ten draws | mean +0.005, sd 0.012, range -0.015 to +0.020 | **+0.059 [+0.019, +0.101]** |
+| null A, shipped draw | +0.011 | +0.053 [+0.018, +0.093], genomes only |
+| null B, shipped draw | +0.048 | +0.016 [-0.027, +0.059], genomes only |
+
+The ten-draw intervals resample genomes **and** draws. No draw of either null reaches the real arm (0 of 10, so
+p <= 0.091 by count, the floor at ten draws).
+
+1. **The open caveat on null A is closed.** Its shipped draw is mid-pack (above 5 of 10), so the published +0.056 was
+   not inflated by a lucky permutation. Null B's shipped draw is above **all ten** again and should not be used alone.
+2. **About half the gap is butyrate.** Dropping its 5 observed pairs of 73 leaves **+0.025 [-0.001, +0.057]** against
+   null A and **+0.030 [-0.003, +0.068]** against null B: still above all ten draws, but both intervals touch zero.
+   Butyrate alone is +0.42 / +0.46. Dropping any other single product, or any single genome (+0.043 to +0.060 against
+   null A), changes nothing. So the supported claim is "the evidence identifies the butyrate producers, and probably
+   helps slightly elsewhere", not "it helps on secretion generally". The real arm's `BUTCT` evidence comes from
+   `reference_evidence.py`, which the nulls do not get; how much of the butyrate gap is that one credit was not measured.
+3. **Succinate now sits below both nulls** (-0.10 / -0.06), consistent with the inversion the promotion entry recorded.
+4. **Null A's own skill is slightly positive** (+0.012, 2 of 10 draws at p < 0.05), so permuting evidence within a
+   genome leaves a little genome-level signal. Compare against its draws, not against zero.
+
+**Found on the way: the live prior could not have been rebuilt.** `prior22.py` and eight other scripts read
+`/tmp/gpr3.tsv`, which had been cleaned up. It is three columns of `all_databases_gpr.csv.gz`; the rebuilt table
+matches the stored provenance features on **all 6354** reference reactions (the 6355th, `MVHHDR`, was added by hand).
+Now `pfam_evidence/gpr3.tsv.gz`, with all nine scripts repointed. The fit needs `~/miniforge3/bin/python`; the repo
+venv has no numpyro.
+
+**On disk**: `null_draws_a.py`, `run_null_draws_f.sh` (resumable), `null_draw_report_f.py`, `null_draw_loo.py`,
+`prior22_n{A,B}f{1..10}.tsv.gz`, `vfa_posterior_F*` and `log/null_draws_f/`.
+
+**Next**: the evidence-free uniport class (item 2 of the handover above), starting with `NH4tpp`.
+
+**Usefulness**: a secretion claim for this panel can now be quoted against a null with a measured spread, and it says
+where to trust the posterior's cross-feeding calls: butyrate on evidence; for every other product
+the evidence's contribution is not separately established (H2 is +0.09, untested on its own).

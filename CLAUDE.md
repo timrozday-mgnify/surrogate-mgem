@@ -19,7 +19,7 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-24 handover** ("both decisions are promoted and guarded,
+> — **start at its last entry (the ten-draw nulls), then the 2026-12-24 handover above it** ("both decisions are promoted and guarded,
 > succinate is closed, and there is no open decision"), then the three entries above it (the promotion,
 > the succinate diagnosis, the FeFe arm), then the handover before those ("the twin patch is reverted,
 > block a beats its null, and the FeFe credit is measured and awaiting a decision") and the null
@@ -35,9 +35,10 @@
 > suppression working. **The leak was holding up succinate's apparent discrimination**: observed-minus-unlisted
 > goes +0.20 → **−0.06**, because the antiporter-carrying *Bacteroides* were the ones using `FUMt1pp` as its
 > return leg — a model correction can lower a validation statistic. Overall block a holds (recall 0.918 / 0.890,
-> null p 0.0088 → 0.0008 at seed 0). **No real-minus-null number applies to the promoted prior**: both nulls carry
-> the fumarate clip but were not re-scored, so `+0.056 [+0.020, +0.095]` against null A belongs to the
-> pre-promotion prior. The monoderm twin patch stays reverted; re-opening it needs the *paired* move, never
+> null p 0.0088 → 0.0008 at seed 0). **Both nulls are re-scored on the promoted prior at ten draws
+> each**: real minus null A **+0.052 [+0.019, +0.087]**, minus null B **+0.059 [+0.019, +0.101]** (genomes and draws
+> resampled), 0 of 10 draws reach the real arm. **About half of it is butyrate**: without its 5 pairs the gaps are
+> +0.025 [-0.001, +0.057] and +0.030 [-0.003, +0.068], so do not claim secretion skill in general. The monoderm twin patch stays reverted; re-opening it needs the *paired* move, never
 > another upward clip.
 >
 > **Succinate is closed as a gene question.** Production is never the limit — `P(can make succ_c)` = **1.000** in
@@ -50,7 +51,7 @@
 > Three results from that session: **one null draw is not a null** (the draw-to-draw sd of a shuffled arm is
 > 0.013, larger than several gaps published in these documents, and every "real minus null" here is a difference
 > against an n=1 reference); **block a does beat null A on the metric it was re-based onto**, +0.056
-> [+0.020, +0.095], the "beats neither null" line having been the retired AUC; and **two incomplete evidence
+> [+0.020, +0.095] (pre-promotion; superseded above), the "beats neither null" line having been the retired AUC; and **two incomplete evidence
 > routes for one reaction should be unioned, not ranked** (DIAMOND 7/10 and profile 5/10 observed H2 producers,
 > neither significant; union 10/10 vs 3/8, p = 0.0065). **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
 > refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
