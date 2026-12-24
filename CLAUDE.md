@@ -19,7 +19,7 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-24 handover** ("the work order is closed, and the starch blocker
+> — **start at the 2026-12-24 handover, then the entry after it** ("the work order is closed, and the starch blocker
 > turned out to be the universe"), then the five entries above it in order (item 1, item 2, the carbon block,
 > Stage B on maltose, the transport routes). **The 2026-12-23 work order's three items are all closed, two by
 > refuting their own premise, for a net gain of one reaction.** Results to carry: the **`ec-code` annotation
@@ -29,7 +29,8 @@
 > malEFG at 0 of 22 — check a candidate fires before building on it, one hmmsearch against the 28 039 local
 > KOfam profiles); **the starch blocker is a representation mismatch, not an annotation gap** — the three
 > Bacteroides carry the whole Sus system (K21571/2/3) and BiGG gives it no reaction to attach to, so the
-> **SusC import universe patch is the only route left to a model consequence** and needs the user's go-ahead;
+> universe patch turned out unnecessary: crediting the existing `DEXTRINt2` + `MLTG6` from SusB/SusA/SusE (not the
+> generic SusC/D) enables starch in memory; **applying it to the live prior needs the user's go-ahead** (last log entry);
 > and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
 > floor was ~2x pessimistic). Stage B is validated as a method and adopted nothing: a recruited profile beat
 > its own KOfam for the first time (+0.080 global AUC) but **within-family only +0.010**, i.e. mostly clade. It lists what is on disk (all outside the repo, under

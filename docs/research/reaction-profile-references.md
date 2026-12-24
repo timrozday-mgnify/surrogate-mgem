@@ -1761,3 +1761,102 @@ And `ko_list.gz` has rows whose threshold is `-`, which crashes a naive float pa
 **Usefulness**: a successor inherits a closed work order with two premises refuted rather than carried
 forward, a carbon block priced in moved cells, and one clearly-scoped piece of work -- the Sus universe patch
 -- that is the only route left to a model consequence for starch.
+
+### 2026-12-24 -- The Sus patch needs no universe change: two existing reactions, and SusC/D is the wrong evidence
+
+Premise check for the handover's item 1. Nothing live was changed (prior, universe and drafts untouched).
+
+**The reactions already exist.** `DEXTRINt2` (`dextrin_e + h_e -> dextrin_c + h_c`) is a proton-coupled dextrin
+import, and SusC is TonB-dependent, i.e. driven by the proton gradient, so it is an acceptable lumped SusC. The
+degrader `MLTG6` is in the universe and in 10 of 22 drafts. "No reaction to attach to" is therefore **retracted**:
+the gap is a missing gene link on both reactions, not a missing reaction.
+
+**In-memory knock-in, all 22 `prob_cur_0.5_kofam2/` drafts** (`compare/starch_knockin.py`, 12 s; supplemented
+medium, starch at -10, dextrin export closed):
+
+| arm | drafts whose growth rises on starch |
+| --- | --- |
+| as is | 0 |
+| + `DEXTRINt2` | 2 (*B. thetaiotaomicron*, *E. rectale*: the two that hold both `AAMYL_1` and `MLTG6`) |
+| + `MLTG6` | 0 |
+| + both | **7 of 7** carrying `AAMYL_1`; 0 of the other 15 |
+| + both + `AAMYL_1` | 18 of 22 |
+
+So it is a two-reaction patch, as the handover suspected. The last row says the FBA does not discriminate: whichever
+genomes are credited will mostly use starch, so all the specificity has to come from the evidence.
+
+**K21572/K21573 must not be the evidence.** They fire **57-93 (SusD) and 50-77 (SusC) times per genome** in the five
+Bacteroidales, so they mark the SusC/D family, not starch. The handover's "5 of 22" counted that. The specific genes are:
+
+| KO | fires in |
+| --- | --- |
+| K21574 SusB, K21575 SusA, K21571 SusE/F | *B. fragilis*, *B. vulgatus*, *B. thetaiotaomicron*, *B. uniformis* (1-4 copies) |
+| none of the three | *P. merdae* (57 SusD, 50 SusC), and all 17 others |
+
+**Proposed rule: SusB + SusA + SusE/F all present credits `DEXTRINt2` and `MLTG6`.** At the 0.5 build threshold that
+adds 6 reactions: `DEXTRINt2` in the four, `MLTG6` in *B. fragilis* and *B. vulgatus* (the other two have it).
+Starch use follows in the three that have `AAMYL_1`; *B. uniformis* gets the dextrin route only.
+
+**Support, and its limit.** Dextrin uptake is observed positive for *B. fragilis*, *B. vulgatus* and *B. thetaiotaomicron*
+(block a), so three known misses would be addressed; *B. uniformis* has no row. There are **no dextrin negatives**, so
+specificity cannot be scored. **The rule cannot be calibrated on the curated genomes**: it fires only in *B. theta*,
+whose reference lacks `DEXTRINt2`, `MLTG6` and even `AAMYL_1` -- 0 of 1, against an observed positive phenotype. The
+assigned P would be a judgement, not a measurement.
+
+**Not covered**: *C. perfringens* and *E. ramosum* are also dextrin-positive but have no Sus genes, so they need a
+different importer.
+
+**Usefulness**: replaces a universe-wide patch with 8 prior cells, and removes an evidence choice that would have
+credited *P. merdae* from a generic family.
+
+### 2026-12-24 -- Stage B is closed: both legs refuted, and a recruited profile cannot beat a good KO
+
+The handover left Stage B with two ways forward -- "either pick functions with more positives per family, or make
+the recruitment explicitly decorrelated from clade". Both ran. **Both fail, and the second is the informative one.**
+
+**Leg 2, decorrelation** (`compare/stageb_decorr.py`, 38 s, 5 workers). `mixed` recruits only from training strains
+in families holding **both** outcomes, so a profile cannot separate on family identity alone; `orig` is
+`maltose_profile.py` unchanged. Three fold seeds each, pass condition set before running (beat `orig` on
+within-family AUC **and** `rand_add_lo > 0`):
+
+| arm | global AUC | within | `rand_gene` | `rand_add` | `rand_add_lo` | `rand_p` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `orig` | 0.699 | **0.603** | 0.614 | **0.013** | -0.009 | 0.036 |
+| `mixed` | 0.691 | 0.596 | 0.584 | 0.006 | -0.014 | 0.089 |
+
+**Worse on every axis.** Restricting to mixed families cuts the recruited positives (K00705 129 -> 84, K05343
+32 -> 13) and the profile degrades faster than the clade confound it removes. `orig` seed 0 reproduces the logged
+Stage B cell exactly (0.697 / 0.601 / 0.013 / -0.011 / 0.040), so the two runs are the same instrument.
+
+**Leg 1, a better-powered function, at no data cost.** Salicin is the best near-miss among the 64 unadopted
+functions -- KOfam `rand_add` **0.051** with `rand_add_lo` -0.005, `max_within` 0.820, 1 703 within-family pairs --
+and its family is **already on disk** (3 752 GH1 proteins, `reference/gh1/`), so this needed no NCBI fetch.
+The GH1 pilot had scored it on its own AUC and called it a tie; nothing had put it through the matched ruler.
+`compare/gh1_matched.py`, 3 fold seeds, 67 s:
+
+| arm | pilot global | pilot within | `rand_gene` | `rand_add` | `rand_add_lo` |
+| --- | --- | --- | --- | --- | --- |
+| KOfam | 0.765 | 0.820 | **0.765** | **0.051** | **-0.005** |
+| recruited | 0.763 | **0.823** | 0.680 | 0.025 | -0.021 |
+| KOfam + recruited | - | - | 0.755 | 0.048 | -0.013 |
+
+**The recruited profile halves the added AUC while tying on the pilot's own within-family number** (0.823 vs
+0.820), and combining the two is no better than KOfam alone. So the pilot's "tie" verdict was an artefact of the
+ruler: an in-sample within-family AUC cannot see the out-of-fold variance a phenotype-fitted feature carries, and
+`one()` fits clade + gene out of fold, where a noisier gene feature adds less at equal in-sample separation.
+
+**The synthesis across all three Stage B targets, which is the result to carry.** A recruited profile **rescues a
+weak KO partway and degrades a strong one**: maltose's KOfam is 0.617 global and recruitment lifts it to 0.697;
+salicin's is 0.765 and recruitment leaves it at 0.763 while losing 0.026 of added AUC. GH29 tied. **Nothing
+recruited has ever cleared the clade baseline's CI**, on any function, by any variant. The ceiling is the
+phenotype's own within-clade determinacy, not the profile's sharpness -- which is what three functions, two
+recruitment designs and two rulers now agree on.
+
+**Decision: stop Stage B.** The method is validated (a purpose-built profile can beat a generic KO where the
+generic KO is poor) and it is not a route to an adopted rule. `stageb_decorr.py` and `gh1_matched.py` stay on
+disk with the negative results. Three small edits to `gh1_profile.py`: a stale hard-coded scratch path is now
+`$SCRATCH`, the driver loop is under `__main__` so `run()` is importable, and it saves `<metabolite>_scores.tsv`.
+
+**Usefulness**: closes the thread's longest-running open method question with a stated pass condition and a
+mechanism, at ~2 minutes of compute and no new data, and prices future profile work -- a recruited profile is
+worth building only where the generic KO is measurably poor, and even then not as a prior rule.
