@@ -19,9 +19,8 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-24 handover** ("the audit's lead was our own bug,
-> the dextrin importer is closed, and one block cannot test anything"), then the three entries above it in order
-> (the xylan diagnosis, the applied reopening, the dextrin closure). **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
+> — **start at its last entry (2026-12-24, "the charge chain is finished, and the reopened bounds
+> move no scored cell"), then the handover directly above it** and the three entries before that. **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
 > refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
 > route calibrates to 0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**, so only the KEGG route is
 > credited in the wider patch and EC is trustworthy only where the adoption test picked the KO; **a correctly
@@ -40,12 +39,12 @@
 > products can only leave, and it has now paid off twice -- the second time by finding **our own bug**: `XYLe`'s route was
 > cut by the 2026-12-20 electron fix, which closed `GLCURS1` (with `2DDARAA`, `HOPNTAL2`) on a metabolite published at an
 > impossible charge. **Reopened 2026-12-24** (leak-free, drafts `prob_cur_0.5_recharge/`, detector `charge_recharge.py`);
-> the charge chain continues into `dxylnt`/`2hchd`/`hmccms`, so **do not re-run `charge_l1.py` before finishing it**.
+> the charge chain is finished (12 charges in all; parity cannot see a dicarboxylate at 0), and the re-score moved **0 cells** in
+> every arm. **Keep the frozen `charge_residual_bacteria.tsv`**: a re-fit wrongly blames `FADE30`.
 > **The dextrin importer is closed without a patch**: mdxEFG fires as a 3-gene cluster in *C. perfringens*, but the dextrin
 > block is 120 of 134 positive so 13 of 13 carriers positive is p = 0.44 with **no carrier in any informative family** --
 > **price a block's base rate before scoring a sparse rule on it** -- and *E. ramosum* needs an extracellular dextrin
-> hydrolase that is not in BiGG at all. Still open: the Sus floor, the transport name route, re-scoring the nulls on the
-> rebuilt drafts; and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
+> hydrolase that is not in BiGG at all. Still open: the Sus floor and the transport name route; and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
 > floor was ~2x pessimistic). Stage B is validated as a method and adopted nothing: a recruited profile beat
 > its own KOfam for the first time (+0.080 global AUC) but **within-family only +0.010**, i.e. mostly clade. It lists what is on disk (all outside the repo, under
 > `~/Documents/surrogate-mgems_runs/`), the scripts, and the next three steps.

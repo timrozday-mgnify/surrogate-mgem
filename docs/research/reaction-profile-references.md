@@ -2178,3 +2178,57 @@ already had that fix for the `annotations` path and the one-off script needed it
 **Usefulness**: the models are unchanged, and two candidate explanations are permanently off the list -- one because it was
 our own bug, one because the only ruler for it cannot resolve anything. The thread gains a base-rate precheck, a detector for
 mischarge-driven closures, and a second confirmation that the severed-route audit is where this failure class surfaces.
+
+### 2026-12-24 -- The charge chain is finished, and the reopened bounds move no scored cell
+
+Items 1 and 2 of the handover above. **No bound, prior or draft changed**; seven metabolite charges did.
+
+**1. The chain needed seven corrections, not three.** `dxylnt` (c, p, e), `2hchd` and `hmccms` go to -1, as listed. Doing only
+those would have left `HMSD2` and `4OD2` unbalanced: `hmccm` and `2omcm` are dicarboxylates written at 0 and need -2. **The parity
+test in `charge_recharge.py` cannot see a dicarboxylate**, because two missing charges leave the electron count even; it is found
+by following the residual to the neighbour. With all seven, every non-exchange reaction touching a corrected metabolite balances
+in charge and mass. `electron_guard.recharge` now asserts that for the whole chain rather than for the three reopened reactions,
+and `recharge_patch.py` is re-runnable (it rebuilds from `universe_patched_pre_recharge/` and replaces its ledger row).
+
+Checks: the bacterial universe is LP-identical to this morning's (all bounds and stoichiometry), ledger still 17 rows with the
+other 16 untouched, donor-free leak 0, energy-cycle results as before, rich growth 2.1503. `severed_audit.py` gives the same three
+hits on `prob_cur_0.5_sus` and `prob_cur_0.5_recharge` (`FE3DCITexs` 13, `AAMYL_1` 4, `XYLe` 3). The archaeal universe still
+carries the old charges; it was left alone because nothing there was closed over them.
+
+**2. Re-running `charge_l1.py` is now safe for this chain, but do not adopt its output.** Refitted in scratch from the pre-guard
+universe with the corrected charges: 77 residual reactions become 74. `GLCURS1`, `2DDARAA`, `HOPNTAL2` and `4MCAT23DOX` leave, no
+shared residual changes, and `FADE30` enters although it balances as published. That looks like a tie in the fit (it shares
+FAD/FADH2 with many mis-set reactions), not a fault in the reaction. The frozen `charge_residual_bacteria.tsv` is kept.
+
+**3. The re-score: zero cells moved** (`run_recharge_score.sh`, `recharge_report.py`; 148 jobs, seed 0, 30 samples, no failures,
+no LP timeouts).
+
+| comparison | carbon use (173 cells x 2 probes) | secretion (22 genomes x 9 products) |
+| --- | --- | --- |
+| live prior, universe before vs after reopening | 0 moved | 0 moved |
+| null A, stored vs now | 0 moved | 0 moved |
+| null B, stored vs now | 0 moved | 0 moved |
+| live prior 2026-12-21 vs now (all gene patches) | **7 up, 0 down**, max +0.167 | 0 moved |
+
+This is not only because the reactions are rarely sampled: the nulls put them at P 0.5-0.98 in many genomes and still nothing
+moved. The seven cells in the last row are the KOfam patches, in the same count and direction as measured on 2026-12-23.
+
+| block | real 12-21 | real now | null A | null B | now minus A [95% CI] | now minus B [95% CI] |
+| --- | --- | --- | --- | --- | --- | --- |
+| c enzyme | 0.897 | 0.897 | 0.582 | 0.453 | +0.315 [0.180, 0.456] | +0.447 [0.309, 0.584] |
+| b+d carbon use | 0.780 | 0.784 | 0.609 | 0.516 | +0.177 [0.020, 0.342] | +0.268 [0.131, 0.400] |
+| a secretion | 0.695 | 0.695 | 0.542 | 0.640 | +0.150 [0.033, 0.264] | +0.054 [-0.069, 0.177] |
+
+Read 0.780 -> 0.784 as no change: the seed sd on that block is 0.0085 and this is one seed. The dextrin gain from the Sus patch is
+not in this table, since dextrin and starch are not probes in `carbon_score.py`. **Secretion still does not beat null B**, and
+none of the gene patches touched it; it remains the weakest block.
+
+**On disk**: `carbon_score_r{G,A,B,P}.tsv`, `vfa_posterior_r{G,A,B,P}.tsv`, `enzyme_score_r{G,A,B}.tsv` (G live, A/B nulls, P live
+prior on the pre-reopening universe) and `log/recharge_score/`. `vfa_posterior.py` now takes `PATCH_DIR` and `null_ci.py` takes
+`TAGS`. The untagged tables are still the 2026-12-21 ones.
+
+**Next**: the Sus 0.865 floor (needs more curated genomes that carry the genes), then the transport name route as a candidate
+generator. Both unchanged from the handover.
+
+**Usefulness**: the reopening is confirmed harmless and inert on everything we can score, and the null tables are current for the
+present universe, so the next prior patch can be compared with them directly.
