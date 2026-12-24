@@ -1991,3 +1991,69 @@ take its own -- `sus_prior.py` asserts its backup is absent rather than trusting
 **Usefulness**: the models gain starch use and three fixed dextrin misses; the thread loses its longest-running
 open method question; and it gains a 24-second audit for the one failure class that has actually paid off twice
 now -- evidence that exists with no route in the model to carry it.
+
+### 2026-12-24 -- Xylan: the importer exists, and the route is cut by our own electron fix
+
+The handover's first next step, run as its two free checks. **Nothing was applied**: no universe, prior or draft changed.
+Correction to the handover: the three `XYLe` drafts are *R. intestinalis* (`ABYJ02`), *B. vulgatus* (`CP000139.1`) and
+*E. rectale* (`GCA_000209935.1`), not *P. distasonis*.
+
+**1. An importer exists.** `XYLANabc` takes `xylan4_e` into the cell, then `GLCURS1` (`xylan4_c + h2o_c -> glcur_c +
+xyl4_c`) and `XYLOS1` (`-> 4 xylose`). So no new reaction is needed.
+
+**2. `GLCURS1` can only run in the synthesis direction in the bacterial universe, and the 2026-12-20 electron fix did it.**
+The published universe has it reversible. `electron_guard.py` closes any reaction still charge-unbalanced after the L1
+charge correction. `GLCURS1` balances in every element; the residual of -1 is `xylan4` written as C26H41O23 at charge 0,
+which has an odd electron count and cannot exist. At -1 (its glucuronate side chain) the reaction balances exactly. L1
+blames the reaction because recharging `xylan4` and `xylan8` together costs more.
+
+**3. Three of the fix's closures are this error** (`charge_recharge.py`): `GLCURS1`, `2DDARAA` and `HOPNTAL2`, each one
+carboxylate at 0 instead of -1. An odd species alone is not the test: 29 closures contain one, mostly FAD/FADH2, which
+cancel. The script also prints `ACOAD30f` and `PALDO2`; both are rejected by hand (an acyl-CoA should be near -4; `PALDO2`
+was closed by the separate O2 rule). **Reopening the three is safe** (`guard_reopen_leak.py`): donor-free NADH leak 0,
+every product from CO2 without a donor 0, all 15 energy-cycle tests unchanged, rich growth 2.1503 in both.
+
+**4. Knock-in on the 22 drafts** (`xylan_knockin.py`, in memory; benefit = growth with xylan8 minus without):
+
+| genome | as is | importer | GLCURS1 | both | both + XYLOS1 |
+| --- | --- | --- | --- | --- | --- |
+| *R. intestinalis* | 0 | 0 | 0 | **+1.836** | +1.836 |
+| *B. vulgatus* | 0 | 0 | 0 | 0 | **+3.608** |
+| *E. rectale* | 0 | 0 | 0 | 0 | 0 |
+
+The other 19 gain nothing without `XYLe` being added too. *E. rectale* gains nothing because its glucuronate has no outlet
+(+1.206 once given one).
+
+**5. The gene evidence for the first step is good, for the importer absent.** Endo-xylanase K01181 is at threshold in
+exactly the three `XYLe` genomes. NJC19 has three xylan observations here: *R. intestinalis* and *B. vulgatus* positive,
+*B. theta* negative, and K01181 agrees with all three (n = 3). Alpha-glucuronidase K01235 fires in *B. vulgatus* and
+*B. theta* only; beta-xylosidase K01198 fires in *B. vulgatus* (1.81x threshold) though its prior on `XYLOS1` is 0.103.
+The xylobiose importer K17326-8 fires in none. Current priors on `XYLANabc` are 0.315 (*R. intestinalis*) and 0.018
+(*B. vulgatus*), so **reopening the bound alone will not make either genome grow on xylan**; the importer would need an
+assumed credit, as `DEXTRINt2` did.
+
+**Usefulness**: a false-positive class in the electron fix, with a test for it. Reopening is worth doing for correctness
+whatever happens to xylan. Two caveats: the three closures touch almost nothing today (only `GLCURS1` is in any draft, in
+two), and xylan has three observations to score against, so a prior patch here could not be validated the way Sus was.
+
+### 2026-12-24 -- The three closures are reopened (user: yes), and the drafts barely change
+
+Applied to the bacterial universe only: `GLCURS1` and `2DDARAA` reversible again, `HOPNTAL2` forward again, and the charges of
+`xylan4`, `xylan8`, `2ddara` and `4hoxoh` corrected. The correction lives in `electron_guard.py` (`RECHARGE`, `REOPEN`), ahead of
+the closures, so a full `universe_mods.py` rebuild keeps it. `recharge_patch.py` applied it in place and asserts that exactly three
+bounds and five charges moved, and that re-applying the guard does not close them again. Ledger row `__RECHARGED_REOPENED__`.
+Backup, including the scripts and ledger: `universe_patched_pre_recharge/`.
+
+**Checks on the written file:** donor-free leak 0, nothing made from CO2 without a donor, all 15 energy-cycle tests as before,
+rich growth 2.1503. **Drafts:** `prob_cur_0.5_recharge/`, 22 of 22 grow, reaction sets identical to `prob_cur_0.5_sus/`; the only
+difference is `GLCURS1`'s bounds in *B. vulgatus* and *B. theta*. Xylan benefit is still 0 in every draft, as predicted: the
+importer is missing. The shuffled-annotation nulls and phenotype blocks were not re-run.
+
+**Left alone:** the same mischarge continues upstream (`dxylnt`, `2hchd`, `hmccms`, all at 0 with an odd electron count), so
+`DXYLTD` and `OP4ENH2`, which balanced only because both sides were wrong, now show a charge residual of -1. Charges do not enter
+the LP and the guard reads a frozen list, so nothing runs differently; but **do not re-run `charge_l1.py` before finishing that
+chain**, or it may blame these reactions instead.
+
+**Next**: the dextrin importer for *C. perfringens* and *E. ramosum*.
+
+**Usefulness**: a correctness fix with a guard against its return; no capability gained yet.
