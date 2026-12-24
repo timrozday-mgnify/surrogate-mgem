@@ -1619,3 +1619,66 @@ family or a recruitment that is explicitly decorrelated from clade.
 **Usefulness**: the first measured win for a recruited profile over its own KOfam, with the size of the win
 honestly split into its clade and within-clade parts; and a per-KO recruitment design that generalises to any
 function whose KOs span unrelated folds, which most multi-step functions do.
+
+### 2026-12-24 -- A gene-evidence route for transporters: reachable at 29%, and empty on the one that mattered
+
+Item 2 left the starch route severed at `DEXTRINt2`, with no `ec-code` and no `kegg.reaction`, so this prices
+the alternatives (`compare/transport_route.py`, `--check`). First the size of the gap, measured on the
+bacteria universe:
+
+| | reactions | `ec-code` | `kegg.reaction` |
+| --- | --- | --- | --- |
+| metabolic | 3338 | 50% | 37% |
+| **transport** | **1987 (33% of the universe)** | **5.4%** | **1 reaction (0.1%)** |
+
+So a third of the universe is near-invisible to both routes `tier2_ko.py` uses. The other xrefs transport
+reactions do carry are `metanetx.reaction` 74%, `seed.reaction` 56%, `rhea` 23%, `biocyc` 23% -- but
+**`DEXTRINt2`'s own MetaNetX id is cross-referenced only back to BiGG**, so for the reaction that motivated
+this, every structured route is a dead end. (Its id in `reac_xref.tsv` is MNXR153320 against the universe's
+own MNXR97260 -- two MetaNetX versions, worth knowing before trusting either.)
+
+**The route that needs no download is the substrate name**, since KEGG KO definitions say what a transporter
+carries. Matching each transport reaction's transported metabolite (riders -- H+, water, ATP/ADP/Pi, Na+, K+
+-- excluded, which is the whole trick) against the 2003 transporter-shaped KO definitions reaches **581 of
+1987 (29.2%)**, 5.4x the EC route, **and it reaches `DEXTRINt2`: K10108/K10109/K10110, the malEFG
+maltose/maltodextrin ABC transporter**, which is the correct textbook answer.
+
+**A trap that made the first run of this wrong, and would have passed any reach-only check.** BiGG metabolite
+names carry the molecular formula -- `Dextrin C12H20O10` -- so the substring test can essentially never fire.
+The first run read **26.3%** and matched *nothing* for dextrin or maltose, i.e. it was both an underestimate
+and silently empty on the motivating case. Stripping the formula gives 29.2% and the correct malEFG hit; the
+self-check now asserts it on `Dextrin C12H20O10` both with and without the `formula` attribute.
+
+**Then the route fails where it counts, and the reason is the model, not the annotation.** Prediction stated
+before searching: malEFG in the streptococci and clostridium, SusC/SusD in the three Bacteroides. Searching
+the full KOfam profiles (28 039 on disk, no download) over the 22 panel genomes:
+
+| | malEFG K10108/9/10 | ABC ATPase K10111 | Sus K21571/2/3 |
+| --- | --- | --- | --- |
+| *B. thetaiotaomicron*, *B. fragilis*, *B. vulgatus* | - | - | **all three fire** |
+| *S. salivarius*, *S. parasanguinis* | - | - | - |
+| *C. perfringens* | - | fires | - |
+| all 22 panel genomes | **0 / 0 / 0** | 3 | 4 / 5 / 5 |
+
+**malEFG fires in 0 of 22.** So the name route's answer for `DEXTRINt2` is reachable-but-empty -- the same
+shape as item 1's mannitol and nitrate KOs, and the third time in two days that a correctly-identified KO
+turns out not to be the route these genomes use. The evidence that *is* there is the starch utilisation
+system, in all three Bacteroides, and **it has no reaction to attach to**: `starch_e` participates in exactly
+`AAMYL_1` and `EX_starch_e`, so BiGG represents starch use as extracellular hydrolysis followed by dextrin
+import, while *Bacteroides* bind starch at the surface and import oligosaccharides through SusC. The Sus
+definitions do contain "starch", so the name route would find them -- from a starch *transport* reaction the
+universe does not have.
+
+**So the blocker is a representation mismatch, not a missing annotation channel.** Crediting Bacteroides
+starch use needs a SusC-type oligosaccharide import reaction in the universe first; until then the gene
+evidence is unattachable however it is reached. For the streptococci there is no evidence at either link, and
+their one starch row in the panel is observed negative, so nothing is owed there.
+
+**What the name route is good for, stated honestly.** 29.2% reach, but a median of **4 KOs per reaction** and
+a matched KO claimed by a median of **8 reactions** (worst: K09477 at 40), so it is a candidate generator
+needing the same within-family validation as any other rule, not a credit. `MALTt2` pulls 12 KOs across four
+different transport systems. Table on disk: `reference/mapping/transport_name_route.tsv`.
+
+**Usefulness**: prices the transport gap (33% of the universe, 5% reachable), supplies a route that reaches
+29% of it with no new data, and -- more valuable -- shows that the specific blocker from item 2 is a universe
+representation problem, so no annotation work would have moved it.
