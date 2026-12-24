@@ -27,9 +27,9 @@
 > credited in the wider patch and EC is trustworthy only where the adoption test picked the KO; **a correctly
 > identified KO is routinely empty in these 22 genomes** (mannitol's K00009, nitrate's K10534, `DEXTRINt2`'s
 > malEFG at 0 of 22 — check a candidate fires before building on it, one hmmsearch against the 28 039 local
-> KOfam profiles); **the starch blocker is a representation mismatch, not an annotation gap** — the three
-> Bacteroides carry the whole Sus system (K21571/2/3) and BiGG gives it no reaction to attach to, so the
-> **the Sus patch is applied and needed no universe change** -- SusB/SusA/SusE (not the generic SusC/D) credits the
+> KOfam profiles); and **the Sus patch is applied, and needed no universe change** (so "BiGG gives starch no
+> reaction to attach to" is retracted -- `DEXTRINt2` and `MLTG6` were there all along, missing only a gene link):
+> SusB/SusA/SusE (not the generic SusC/D, which fires 50-93x per genome and marks the family) credits the
 > existing `DEXTRINt2` + `MLTG6` in the four Bacteroidales, +6 reactions, growth 22/22, dextrin capability
 > **<= 0.233 -> 0.567-0.900 with no overlap, 12 of 12 cells up, p = 0.0001**, and starch benefit +0.50-0.70 while
 > starch *capability* is unchanged (it was already a futile cycle, as item 2 measured); the 0.865 floor is **assumed**,
