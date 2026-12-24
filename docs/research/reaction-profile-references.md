@@ -2546,3 +2546,59 @@ be asked of it; the answer is in the reference models (iML1515) and in the prior
 search; the adopted precheck is corrected at the grain where it was giving the wrong sign on real cells; and a
 shared gap in outer-membrane transport is identified with its mechanism and with the one measurement that
 decides whether it is actionable.
+
+### 2026-12-24 -- The outer-membrane lead is closed: no OmpF porin in any genome, and three quarters of the gap has no outer membrane
+
+Handover item 1, the base-rate precheck, plus the pricing of item 3. **Nothing was patched.** One 17 s hmmsearch,
+no solves: the whole Pfam 39 beta-barrel clan plus SusD/Plug/OEP/SLH (240 profiles, `--cut_ga`) x the 22 genomes.
+Searching the clan rather than a chosen list means an absent porin is not an artefact of the choice.
+
+**1. The credit does not fire.** `PF00267` (OmpF/OmpC/PhoE, the GPR on 240 of iML1515's 325 `tex` reactions) hits
+**0 proteins in 22 genomes**. The outer membrane itself separates perfectly: Omp85/BamA (`PF01103`) is in **7 of 7**
+diderms and 0 of 15 others.
+
+| family | diderm genomes | note |
+| --- | --- | --- |
+| OmpF/OmpC/PhoE `PF00267` | **0 of 7** | the family BiGG's generic GPR names |
+| Porin_O_P `PF07396` | 5 of 7 | all five Bacteroidales, 3-6 copies; annotated phosphate-selective |
+| TonB-dependent barrel `PF00593` / SusD `PF07980` | 7 of 7 / 5 of 7 | 282 / 322 proteins: specific uptake, not general diffusion |
+| Porin_5 `PF16930` | 1 of 7 | *V. parvula*, 4 copies |
+
+**2. Even an unconditional credit has nothing to move.** Opening *every* `tex` reaction completes a path at the 0.5
+threshold in **0 of 90** scored uptake cells and 1 of 8 secretion cells of the diderms (*F. nucleatum* indole, an
+observed positive at capability 0.133). The threshold is not the sampler, so it was also priced as an
+independent-draw path probability: making the outer leg certain gains **+0.039 on observed positives against +0.035
+on negatives**. No discrimination, as expected of a genome-invariant credit, and below the ~7 cells the block needs.
+
+**3. Two retractions of the previous two entries.**
+- **"23 per Gram-negative" is wrong.** The diderms are the five Bacteroidales (23 each) **plus *F. nucleatum* (44)
+  and *V. parvula* (35)**. `ABFX02`, also at 23, is *T. ramosa*, a monoderm. The equal 23s are equal counts, not one
+  shared list: *P. merdae* shares 15 of its 23 substrates with each of the other four. Only **194 of the 734** pairs
+  are in a genome with an outer membrane.
+- **`ABFX02`'s `MELIBt2pp` is not stranded behind an outer leg; it has no outer leg.** All **10 of 10** openable
+  melibiose pairs are in monoderms. (The 4 L-rhamnose pairs are all Bacteroidales.) The path grain is still right;
+  the architecture has to be read before the path.
+
+**4. What the monoderm 540 are: evidence on the periplasmic copy of a reaction.** In a monoderm `MELIBt2pp` is
+`MELIBt2`. **295 of 760** `pp` reactions have an exact direct twin (same stoichiometry with `_p` read as `_e`), and
+**257 monoderm cells** have the `pp` copy >= 0.5 with its twin below; 113 of the 540 blocked pairs are reached by one.
+Moving the evidence across would be correct cell biology, but the scored block would not reward it: letting the
+periplasm stand for the outside gains +0.016 on observed uptake positives against **+0.036 on negatives**.
+
+**Caveats.** The scored block covers sugars, nitrate and a few products, so "nothing to move" is about what can be
+*measured*, not proof that the 194 crossings are right as they stand. The path probability ignores the
+within-network correlation of the sampled networks. Pfam gathering thresholds can miss a diverged porin
+(*F. nucleatum*'s major porin matched no porin family here), so point 1 is about the OmpF family, not all porins.
+
+**On disk** (outside the repo): `compare/porin_precheck.py` (`--check`), `compare/porin_ceiling.tsv`,
+`compare/monoderm_twin.py` (`--check`), `compare/monoderm_twin.tsv` (the 257 cells),
+`reference/porin22/{want.txt,porin.hmm,all22.domtbl}`.
+
+**Next.** (1) **Decision for the user:** move `pp` evidence onto the direct twin in monoderms? It is an architecture
+fix that current scores cannot confirm and may slightly penalise; the 257 cells are listed. (2) The Sus 0.865 floor.
+(3) Secretion, still the weakest block.
+
+**Do not re-chase.** A porin credit on `tex`, gene-gated or unconditional, on the strength of the carbon block.
+
+**Usefulness**: the lead is closed for the cost of one 17 s search; the panel's outer-membrane status is now
+measured rather than assumed; and 257 misplaced cells are identified by name.

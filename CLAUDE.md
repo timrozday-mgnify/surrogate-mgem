@@ -19,8 +19,8 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-24 handover** ("the search is declined on a measurement, and the
-> outer membrane is the new lead"), then the entry above it (the three-grain pricing), then the handover before
+> — **start at its last entry** ("the outer-membrane lead is closed"), then the 2026-12-24 handover above it ("the search
+> is declined on a measurement"), then the three-grain pricing, then the handover before
 > those ("the universe is consistent and re-scored") and its own two entries. **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
 > refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
 > route calibrates to 0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**, so only the KEGG route is
@@ -52,16 +52,13 @@
 > 560-profile search is declined on a measurement (2026-12-24)**: priced three ways, the honest headroom is 14 of 43 firing
 > (genome, substrate) pairs, and all 14 are melibiose and L-rhamnose -- precisely the two functions the phenotype test does
 > *not* support, while every validated substrate is already open on every pair, so **the route's validated rules and its
-> actionable ones are disjoint**. The path grain is what the single-cell precheck got backwards: `ABFX02` has `MELIBt2pp` at
-> **0.866** and `MELIBtex` at 0.240, an inner transporter stranded with no way into the periplasm. That generalises --
-> **734 (genome, substrate) pairs across all 22 genomes have the inner leg open, no direct route, and the outer leg shut**,
-> `tex` reactions reading frac >= 0.5 of **0.086** against 0.19-0.24 and homology in **4.7%** of cells, because BiGG writes
-> outer-membrane crossing as porin diffusion with a *generic* GPR -- **240 of iML1515's 325 `tex` reactions share
-> `phoE or ompF or ompN or ompC`** -- so it is the weak-acid diffusion case one compartment out, a genome-level credit.
-> Not a patch yet: the counts are a uniform **23 per Gram-negative against 35-51 per Gram-positive**, the opposite of what a
-> porin story predicts (a Gram-positive has no outer membrane, so `tex`/`pp` is not its architecture and it carries most of
-> the 734), and Bacteroidetes use SusC-type TonB-dependent uptake rather than OmpF-type porins, so **whether a porin credit
-> fires in the genomes it would help is the next thing to measure, not assume**. The route was **blind to all 48 PTS and 216 modified-in-transit reactions**
+> actionable ones are disjoint**. **The outer-membrane
+> lead is closed without a patch (2026-12-24)**: `tex` reactions are scored low (frac >= 0.5 of **0.086**) because BiGG writes
+> them as porin diffusion with a generic OmpF/OmpC/PhoE GPR, and that family hits **0 proteins in all 22 genomes**. Only **7
+> genomes have an outer membrane** (Omp85: five Bacteroidales, *F. nucleatum*, *V. parvula*), holding 194 of the 734 blocked
+> pairs, and opening *every* `tex` completes **0 of 90** scored uptake cells there. **Read the genome's architecture before the
+> path**: `ABFX02`'s "stranded" `MELIBt2pp` is in a monoderm, where it is just `MELIBt2`; **257 monoderm cells** hold evidence
+> on such a periplasmic copy (`monoderm_twin.tsv`). Moving it is an open decision the scored block cannot confirm. The route was **blind to all 48 PTS and 216 modified-in-transit reactions**
 > (a PTS phosphorylates in transit, so nothing spans the membrane), which is where both validated answers live; fixed, 29.2% ->
 > 31.5%. Still open: the Sus floor; and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
 > floor was ~2x pessimistic). Stage B is validated as a method and adopted nothing: a recruited profile beat
