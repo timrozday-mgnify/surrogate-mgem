@@ -3446,3 +3446,43 @@ The user chose to apply it after seeing the two failed checks above. **Live prio
 **Standing caveats.** The guard's two failures stand as recorded. The ten-draw null comparison (+0.052 / +0.059) was
 scored before the clip: the real arm's skill is unchanged at seed 0, but the null draws have not been re-scored. *E. lenta*
 on maltose is still a false positive at about 0.72, carried by the importer and the ungrounded `AMALT*`/`MTI`/`MLTG1` routes.
+
+### 2026-12-24 -- *E. lenta* on maltose: many weak routes in parallel, one of them a single enzyme drawn four times
+
+Tested in sampled networks this time (`malt_arms.py`, ten arms x seeds 0/1/2, 30 networks each, 30 jobs, 0 failures). The control
+equals the guard run in all 9 shared cells. The live prior was not written. *E. lenta* has a gene for the importer
+(`MALTabc`, P 0.89) and **no gene hit for any enzyme that breaks maltose down**.
+
+| closed in *E. lenta* | maltose capability | benefit |
+| --- | --- | --- |
+| nothing (control) | 0.72 | 0.70 |
+| `MLTG1/2`; `MAK`+`MPL`+`MLTP1`; `MTI`; `MALTpts`; `MALT` (one group at a time) | 0.63-0.72 | 0.61-0.70 |
+| **`AMALT1-4`** | **0.51** | 0.49 |
+| all of the above except `MTI` | 0.23 | 0.21 |
+| **all of the above** | **0.09** | 0.08 |
+| the importer `MALTabc` alone | 0.21 | 0.20 |
+
+1. **The call is a union of guesses.** Each route is at P 0.11-0.53 and none is decisive. Closing all of them removes the
+   false positive, which is why closing `PEPA` alone did not.
+2. **The largest part is one enzyme counted four times.** `AMALT1-4` are one amylomaltase acting on four chain lengths. At
+   0.31-0.36 each, drawn independently, at least one is present in **0.80** of networks where a single draw would give
+   about 0.33. In the 8 curated genomes the four are always present or absent together. Drawing them as one would put
+   maltose at roughly 0.60 (arithmetic from the arms above, not measured), so this alone does not fix the cell.
+3. **The individual values are not badly wrong, so clipping them is not supported.** For reactions with no gene hit and
+   the family absent, the curated genomes contain them at 0.33 / 0.41 / 0.46 (200-300 / 300-400 / >400 reference models)
+   against a mean P of 0.44 / 0.52 / 0.54 in ours: somewhat high, not fictional.
+4. **Reach.** Gene-less `AMALT1-4` occurs only in *E. lenta*, *V. parvula* and the two archaea, so this maltose error is
+   local. The mechanism is wider: phospholipid reactions (`PGPP*`, `PAPA*`, `CLPNS*`) share one gene set in the same way.
+
+**How this fits the earlier "correlated sampling would not help".** That was a route needing several steps **in series**,
+where independence makes a pathway too rare. Here the routes are **in parallel**, where independence makes a capability
+too common. The earlier result does not cover this case.
+
+**Recommendation: no prior edit.** Clipping seven routes in one genome because its answer is known would be fitting the
+validation set. The candidate general fix is to draw reactions with an identical gene set as one enzyme, which changes
+the sampler and every score, so it needs a pilot and a decision first.
+
+**On disk**: `malt_arms.py`, `log/malt/`, `carbon_score_malt_CP001726.1_*.tsv`.
+
+**Usefulness**: explains a class of false positives (importer present, breakdown guessed) and separates calibrated
+single-reaction uncertainty from the over-confidence that comes from drawing one enzyme several times.
