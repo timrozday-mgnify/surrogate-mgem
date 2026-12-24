@@ -2392,3 +2392,83 @@ not contain its substrate's id -- grepping the universe for `lcts` misses `LACpt
 **Usefulness**: the universe is internally consistent and its null tables are current, so the next prior patch can be compared
 against them directly; the transport route is validated as a candidate generator and fixed where it was blind; and the thread
 gains a precheck that would have closed this item, and two earlier ones, before any search was run.
+
+### 2026-12-24 -- The 560-profile search, priced: the route's validated rules and its actionable ones are disjoint -- and the outer membrane is a shared gap
+
+Handover item 1's cheap version, which was to look the prior up before spending ~560 hmmsearch profiles over
+2761 genomes. It is answered, and on the way it found something bigger than the item.
+
+**The grain is the whole result.** `compare/transport_prior.py` prices the same question three ways (18
+searched route KOs x the 22 panel genomes, `reference/troute22/`, 2.5 s of hmmsearch):
+
+| grain | headroom | why it is wrong |
+| --- | --- | --- |
+| reaction | **175 of 230** firing cells below the 0.5 threshold | a metabolite has ~6 parallel transport reactions here; a second door buys no capability once one is open |
+| substrate | **35 of 43** firing pairs already have some route >= 0.5 | the handover's expectation, 22x less headroom -- and still wrong |
+| **complete e->c path** | **14 of 43** shut, all openable | `>= 0.5 on a reaction` is not `the substrate can cross` |
+
+**The path grain is the correct one and it moves the answer the other way.** A Gram-negative route is two
+legs -- `*tex` (e->p) then `*t2pp`/`*abcpp` (p->c) -- and the prior scores each independently. `ABFX02` has
+`MELIBt2pp` at **0.866** and `MELIBtex` at **0.240**: the inner transporter is above threshold, included in
+the draft, and **stranded**, because melibiose never reaches the periplasm. Six of the ten melibiose pairs
+look settled at the reaction grain (0.77-0.87 on a firing reaction) and are shut at the path grain. So the
+precheck adopted last session -- read the prior at the cells a rule would touch -- **reads single cells and
+would have called melibiose inert at 0.866, exactly backwards**. Price a transport credit on whether a
+complete path to the cytosol is open, never on one reaction's value.
+
+**The item's own answer: the search is not worth it for the reason expected, and the reason is sharper.** All
+14 openable pairs are **melibiose (10) and L-rhamnose (4)** -- and those are precisely the two functions whose
+phenotype test does *not* support the rule (melibiose +0.027 [-0.014, 0.075]; L-rhamnose +0.012, CI spans 0;
+neither adopted). Every substrate that *did* validate is already open on all its pairs: trehalose 6 of 6,
+lactose 3 of 3, cellobiose 8 of 8, D-xylose 2 of 2, raffinose 9 of 9. **On the 11 functions already searched,
+the validated set and the actionable set are disjoint** -- so the 560-profile search would have to find a
+function that both clears the phenotype gate and has a shut door, and the 11 give no example of one. That is a
+stronger argument against the spend than "most of it is already in the prior", and it cost one 2.5 s search.
+
+**The shared gap, which is the larger finding.** Asked over every substrate rather than the route's eight:
+**734 (genome, substrate) pairs across all 22 genomes have the inner transporter open at >= 0.5, no direct
+e->c route, and the outer leg shut** (`compare/tex_blocked.tsv`). It is systematic, not incidental:
+
+| leg | cells | median `p_cur` | frac >= 0.5 | frac with homology |
+| --- | --- | --- | --- | --- |
+| direct e<->c | 15 860 | 0.146 | 0.238 | 0.211 |
+| `pp` (p->c, inner) | 16 292 | 0.145 | 0.191 | 0.166 |
+| **`tex` (e<->p, outer)** | **10 386** | 0.147 | **0.086** | **0.047** |
+
+**And the outer leg needs no substrate-specific gene.** In iML1515, **240 of 325 `tex` reactions carry the
+same GPR** -- `b0241 or b0929 or b1377 or b2215` = **`phoE or ompF or ompN or ompC`**, the general-diffusion
+porins; 21 distinct genes cover all 325, nearly all of them porins (`ompA/C/F/G/L/N`, `phoE`, `lamB`, `tsx`,
+`fadL`, `tolC`) plus the Lpt machinery. So BiGG writes outer-membrane crossing as **porin diffusion with a
+generic GPR**, and the prior scores it as if it needed specific homology -- which is why only 4.7% of `tex`
+cells have a homology hit. **This is the same class as the weak-acid result** (`BUTt2r` is HBut crossing
+unaided, so no gene is implied), one compartment out: a genome-level porin credit, not a per-reaction one.
+695 of the 734 blocked substrates are under 600 Da, inside the porin exclusion limit.
+
+**Two things that stop this being a patch yet.** The per-genome counts run **23 for every Bacteroidales and
+*Parabacteroides*** against **35-51 for the Firmicutes and Actinobacteria** -- the opposite of what a porin
+story predicts, because a Gram-positive has no outer membrane and the `tex`/`pp` branch is not its
+architecture at all. For those genomes "the outer leg is shut" is correct and the real question is why the
+*direct* route is also below threshold; that is a different problem and it carries most of the 734. The
+uniform 23 across the five Gram-negatives is the part that looks like a shared ceiling. And Bacteroidetes do
+not use OmpF-type porins -- their outer-membrane uptake is SusC-type TonB-dependent transport, the family
+already patched for starch -- so whether a porin credit even *fires* in the genomes it would help is
+unmeasured and is the next thing to check, not assume.
+
+**On disk** (outside the repo): `compare/transport_prior.py` (the three-grain precheck, with the path test
+asserted in `--check`), `compare/tex_blocked.tsv`, `reference/troute22/{want.txt,troute.hmm,all22.domtbl}`,
+`reference/bacdive/transport_prior.tsv`. Nothing was patched; `prior22.tsv.gz` is untouched.
+
+**Next.** (1) Does a porin credit fire? One search for the OmpF/OmpC/PhoE families and the Bacteroidetes
+equivalents across the 5 Gram-negative panel genomes -- the base-rate precheck, before any credit. (2) If it
+fires, `tex` is a genome-invariant credit like diffusion, which the already-measured lesson says cannot create
+discrimination but can unmask what a shared bottleneck was hiding -- so it goes in both nulls and is scored on
+the carbon block. (3) The Gram-positive half of the 734 is a separate question about direct routes.
+
+**Do not re-chase.** The 560-profile search on the strength of the two adoptions: on the 11 searched functions
+nothing that validates has a shut door. Melibiose and L-rhamnose as rules: they have the headroom and fail the
+phenotype gate, which is the combination this thread has already refused twice.
+
+**Usefulness**: the thread's largest remaining compute item is priced and declined on a measurement rather than
+an expectation; the adopted precheck is corrected at the grain where it was giving the wrong sign; and a
+shared, genome-invariant gap in outer-membrane transport is identified with its mechanism (a generic porin
+GPR) and its open question (whether that family is the right one for Bacteroidetes).
