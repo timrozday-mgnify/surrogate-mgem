@@ -3393,3 +3393,56 @@ second maltose route there.
 
 **Usefulness**: a false carbon-use call traced to one mis-assigned gene, and a scan that finds reactions which
 phosphorylate for free.
+
+### 2026-12-24 -- The six-reaction clip fails two of its own checks and is reverted; what it did move is false mannitol uptake
+
+`PEPA` and the five phosphate/CoA uniports were clipped to 0.02 in the live prior and both nulls, then guarded. The
+criteria were written into `pepa_report.py` before the run. **Two failed, so the previous prior is restored**
+(`6f9e49cc...`, both nulls, and `diffusion_evidence.py`). The edited set is kept as `prior22{,_nullA,_nullB}_pepa.tsv.gz`
+(live arm `73d1cb40...`) and `diffusion_evidence_pepa.py`. 87 jobs, 0 failures; both controls reproduce exactly.
+
+| check | result | |
+| --- | --- | --- |
+| growth 22/22 | unchanged at every prior cut | pass |
+| *B. uniformis* maltose stays >= 0.5 | 0.933 / 0.900 / 0.867, unmoved | pass |
+| *E. lenta* maltose falls | 0.733 / 0.733 / 0.733 -> 0.733 / 0.733 / **0.700** | **fail** (one network in 90) |
+| nothing else moves > 0.10 | six genomes' mannitol capability falls 0.11-0.26 | **fail**, in the right direction |
+
+| | cells | up | down | observed positives | observed negatives |
+| --- | --- | --- | --- | --- | --- |
+| carbon capability | 519 | 0 | 28 | 0.7498 -> 0.7496 | 0.4360 -> **0.4240** |
+| carbon benefit | 468 | 0 | 4 | 0.7111 -> 0.7109 | 0.3849 -> 0.3845 |
+| secretion | 324 | 1 cell moved, by 0.10 | | recall 0.918 / 0.890, unchanged | |
+
+1. **The *E. lenta* prediction was wrong because a draft is one network.** `PEPA` was that draft's only maltose route.
+   Across sampled networks others replace it: the importer `MALTabc` is at 0.89 (43% identity), and `MTI`, `MLTG1`,
+   `AMALT1-4`, `MALTpts` and `MALT` sit at 0.26-0.45 **with no gene hit**. The false positive is an importer plus many
+   weak routes, not one bad reaction. The previous entry's headline, that `PEPA` lets *E. lenta* use maltose, holds for
+   the draft only.
+2. **`MNL1P_Et` was not inert.** The uniport entry called it so because no draft contains it. In sampled networks
+   mannitol enters by its PTS (`MNLpts`, 0.97 in *C. perfringens*) and leaves again as mannitol-1-phosphate through this
+   uniport, which the capability probe counts as uptake. All eight scored mannitol cells are observed negatives and all
+   eight fall (e.g. *C. perfringens* 0.445 -> 0.189). Benefit does not move, as expected for a futile route. No scored
+   genome is an observed mannitol user, so a cost to true positives is untested.
+3. **A draft knockout cannot show that a reaction is inert.** Both errors come from reading one network as 30. The
+   other "inert" verdicts in the uniport entry carry the same doubt.
+
+**Open decision.** On its merits the clip still looks right: 32 carbon cells down, 0 up, and the only observed positive
+to move does so by one network. But that is a judgement made after seeing the result, so it is not applied.
+
+**On disk**: `run_pepa_guard.sh`, `pepa_report.py`, `log/pepa/`, `carbon_score_pepa_*`, `vfa_posterior_pepa_*`,
+`prob_{cur,with,no}_0.5_pepa/` (about 530 MB, unpromoted, removable if the clip is declined).
+
+**Usefulness**: names a false mannitol route in all eight scored genomes, and shows that a prediction about sampled networks has to
+be tested on sampled networks.
+
+### 2026-12-24 -- The six-reaction clip is promoted on the user's decision
+
+The user chose to apply it after seeing the two failed checks above. **Live prior `73d1cb40...`**, both nulls and
+`diffusion_evidence.py` updated; the previous set is `prior22{,_nullA,_nullB}_pre_pepa.tsv.gz` (`6f9e49cc...`). Drafts are
+`prob_{cur,with,no}_0.5_pepa/`; `vfa_posterior.tsv` is refreshed at seed 0 (previous: `vfa_posterior_pre_pepa.tsv`).
+`run_fefefum_score.sh`, `run_ff_arm.sh` and `butct_arms.py` now read the pre-clip prior, so those results stay reproducible.
+
+**Standing caveats.** The guard's two failures stand as recorded. The ten-draw null comparison (+0.052 / +0.059) was
+scored before the clip: the real arm's skill is unchanged at seed 0, but the null draws have not been re-scored. *E. lenta*
+on maltose is still a false positive at about 0.72, carried by the importer and the ungrounded `AMALT*`/`MTI`/`MLTG1` routes.
