@@ -24,7 +24,6 @@
 > the succinate diagnosis, the FeFe arm), then the handover before those ("the twin patch is reverted,
 > block a beats its null, and the FeFe credit is measured and awaiting a decision") and the null
 > calibration above it, then the 2026-12-24 handover before those ("the outer-membrane lead is closed, and the
-> the null calibration), then the 2026-12-24 handover before those ("the outer-membrane lead is closed, and the
 > twin patch is applied, measured and awaiting a revert"), then the one before that ("the search
 > is declined on a measurement"), then the three-grain pricing, then the handover before
 > those ("the universe is consistent and re-scored") and its own two entries.
