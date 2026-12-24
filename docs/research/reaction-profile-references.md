@@ -2602,3 +2602,61 @@ fix that current scores cannot confirm and may slightly penalise; the 257 cells 
 
 **Usefulness**: the lead is closed for the cost of one 17 s search; the panel's outer-membrane status is now
 measured rather than assumed; and 257 misplaced cells are identified by name.
+
+### 2026-12-24 -- The monoderm twin patch: a copy, not a move, and the only cells it touches get worse
+
+Applied the architecture fix the previous entry left as an open decision, and measured it the way the Sus patch was
+measured. **The measurement says revert**, and the reason is an error in how the edit was framed rather than in the
+biology.
+
+**The patch** (`twin_prior.py`, backup `prior22_pre_twin.tsv.gz`): in the 15 genomes with no outer membrane, clip each
+direct e<->c transport reaction up to the probability of its periplasmic twin -- same stoichiometry with `_p` read as
+`_e`, so in a monoderm they are the same physical step and the same gene. **241 cells over 15 genomes, every one
+upward and every one crossing 0.5.** Reactions `diffusion_evidence.py` decides on chemistry are skipped, because it
+clips some of these same twins *down* as uncompensated anions (`FORt`) and chemistry outranks this argument.
+
+**Drafts rebuilt** (`prob_cur_0.5_twin/`, 22 of 22 grow, +240 reactions, +11 to +30 per monoderm). The fix costs no
+growth, so it is safe in that sense.
+
+**And the carbon block moves the wrong way.** 8 monoderm genomes with probes x {pre, post} x seeds 0/1/2
+(`run_twin_score.sh`, `twin_report.py`), sign test against the seed churn's own up-rate:
+
+| | moved cell-seeds | on observed positives | on observed negatives | sign test |
+| --- | --- | --- | --- | --- |
+| `P_capability` | 10 | **0** | 10 (7 up, mean **+0.207**) | p = 0.294 |
+| `P_benefit` | 35 | 10 (4 up, mean -0.010) | 25 (17 up, mean +0.088) | p = 0.124 |
+
+Neither test is significant, and that is not the finding. **Every capability cell the patch moves is an observed
+negative**, and the large reproducible move is *Eggerthella lenta* -- **glycerol +0.56 and glucose +0.145 on all three
+seeds** -- taking both to `P_capability` **0.967** in an organism the validation table records as **asaccharolytic**.
+The mechanism is exact: `GLYCt` 0.239 -> 0.896 and `GLCabc` 0.240 -> 0.827, the two twins of periplasmic reactions
+whose homology evidence was already high. The patch does what it says; what it says is wrong here.
+
+**The error, and it is the transferable part: I credited a copy where the argument licensed a move.** The claim is that
+a monoderm has *one* door, written twice. Raising the twin without suppressing the `pp` copy leaves **both** open, so
+the genome ends up strictly more permissive than before -- which is exactly how a capability probe turns into a false
+positive. The `pp` suppression was deliberately left out as the risky half (the periplasm carries flux in these
+universes), but the halves are not separable: **a re-attribution done as an upward clip alone is an addition.** The
+same shape as the retracted `--gm-repair-local` result -- a local correction paid for by a global one.
+
+**What it also shows:** the twin move propagates whatever the periplasmic evidence says, errors included. *E. lenta*'s
+sugar-transport evidence is itself suspect (CarveMe calls glucose too); the patch amplified it rather than creating it.
+So the 257 cells are not uniformly wrong -- they are uniformly *unexamined*.
+
+**Recommendation: revert the live prior from `prior22_pre_twin.tsv.gz`** and keep the patch, the drafts and this entry
+as the measured negative result. Re-opening it needs the paired version (raise the twin, suppress the `pp` copy, growth
+checked 22/22) scored on the same 6 runs, not another upward clip.
+
+**On disk:** `compare/twin_prior.py` (`--dry`), `compare/twin_report.py`, `compare/run_twin_score.sh`,
+`compare/prior22_pre_twin.tsv.gz`, `compare/prob_cur_0.5_twin/` (22 drafts, 176 MB),
+`compare/carbon_score_twinrun_*.tsv` (48 runs).
+
+**Trap paid for twice in one session:** `nohup cmd &` reported success while its job ran on, and a second copy of the
+same scoring run was then started while the first was still alive -- two runs writing the same files. Both were killed
+and all nine partial outputs deleted rather than reused. Also `pgrep -c` and `find -newermt` do not exist on macOS, and
+the failure of the wrapper holding them killed the run it was watching. **Run a job in the foreground of a background
+task, never `nohup &` inside one.**
+
+**Usefulness**: an architecture fix is measured rather than assumed, and the measurement names the condition under
+which it would be correct (paired move, not a copy); the instrument that caught it is the same cheap sign test, and the
+cost of getting the framing wrong was one rebuild and 48 scoring runs.
