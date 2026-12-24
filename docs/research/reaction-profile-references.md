@@ -2104,3 +2104,77 @@ anyone scores another dextrin rule on it.
 
 **Usefulness**: one candidate priced out and one proven unreachable, so neither is re-chased; and a base-rate check that
 belongs before any rule is scored on a lopsided block.
+
+### 2026-12-24 -- Handover: the audit's lead was our own bug, the dextrin importer is closed, and one block cannot test anything
+
+Read this, then the three entries above it in order (the xylan diagnosis, the applied reopening, the dextrin closure).
+Everything below the 2026-12-23 handover is history. Gene co-location and Stage B stay retired -- do not reopen either
+without a new argument.
+
+**Where the thread stands.** Both items the previous handover put first are resolved, and neither ended where it looked
+like it would. No prior cell changed this session; one universe correction was applied with the user's approval.
+
+| item | outcome |
+| --- | --- |
+| 1 -- `XYLe` (xylan), the audit's new lead | **not a gene problem: the route was cut by our own 2026-12-20 electron fix.** `GLCURS1` was closed on a metabolite published at charge 0 that cannot exist; three such closures **reopened** (user-approved), leak-free, drafts rebuilt. Xylan use still needs an importer no gene supports |
+| 2 -- the dextrin importer | **closed without a patch.** mdxEFG fires as a 3-gene cluster in *C. perfringens* but the dextrin block cannot test it; *E. ramosum* needs a reaction absent from all of BiGG |
+| 3 -- the transport name route | **untouched**, unchanged from yesterday: `reference/mapping/transport_name_route.tsv`, 29.2% reach, needs within-family validation like any other rule |
+
+**The three results worth carrying, in order of how much they should change what happens next.**
+
+1. **A lopsided block cannot test a sparse rule, and the AUC will not say so.** The dextrin phenotype is 120 of 134
+   positive; mdxEFG fires 13 times, all 13 positive, which is expected **44%** of the time by chance, and **not one of the
+   7 families carrying both labels contains a carrier**. The matched ruler returned add = **-0.065** -- read as a
+   refutation, that is wrong twice over: there is no within-family contrast to measure, and the pair AUC was computed from
+   sub-threshold score noise among non-carriers. **Price the base rate and the carriers-per-informative-family before
+   scoring, not after**; one line of hypergeometric arithmetic would have saved the whole search.
+2. **A closure derived from a residual can be wrong about the chemistry, and the audit found it as a severed route.**
+   `electron_guard.py` closes reactions still charge-unbalanced after the L1 fit; for three of them the fault was a
+   carboxylate written at charge 0, not the reaction. `compare/charge_recharge.py` finds that class in seconds (an odd
+   electron count alone is **not** the test -- 29 of the closures contain one, mostly FAD/FADH2, which cancel). The
+   correction now lives in `electron_guard.py` ahead of the closures, so a rebuild keeps it.
+3. **The severed-route audit has now paid off twice and found a bug the second time.** Starch was a missing gene link;
+   xylan was our own edit. Both presented identically -- an included reaction whose product can only leave. Run
+   `severed_audit.py` (24 s) after any universe or prior change, and treat a hit as "where does this route stop", not
+   "which gene is missing".
+
+**State on disk** (all under `~/Documents/surrogate-mgems_runs/`, outside the repo). New this session:
+`compare/universe_patched_pre_recharge/` (22 MB backup of the universes **plus** `electron_guard.py`, `universe_mods.py`
+and both ledger files as they were), `compare/recharge_patch.py` (the one-off application, with its own assertions),
+`compare/prob_cur_0.5_recharge/` (176 MB, 22 drafts, growth 22/22, content-identical to `prob_cur_0.5_sus/` bar
+`GLCURS1`'s bounds in two), `compare/charge_recharge.py`, `compare/guard_reopen_leak.py`, `compare/xylan_knockin.py`,
+`compare/mdx_rule.py`, and `reference/mdxsearch/` (14 MB, 10 KOs x 288 phenotyped genomes, with `acc.txt` and `mdx.hmm`).
+Ledger row `__RECHARGED_REOPENED__`. **Disk is at 21 GiB free.**
+
+**Next, in the order I would take it.**
+
+1. **Finish the charge chain, then and only then re-run `charge_l1.py`.** `dxylnt`, `2hchd` and `hmccms` are still at
+   charge 0 with odd electron counts, so `DXYLTD` and `OP4ENH2` -- which balanced only because both sides were wrong --
+   now carry a residual of -1. Nothing runs differently (charges do not enter the LP and the guard reads a frozen list),
+   but a re-fit before the chain is finished may blame those reactions instead. Free, and it is correctness.
+2. **Re-score the two nulls and both phenotype blocks on `prob_cur_0.5_recharge`.** Not done. The drafts' reaction sets
+   are identical, so no movement is expected -- which is exactly why it is cheap and worth having measured rather than
+   assumed. Re-run `severed_audit.py` in the same pass.
+3. **Calibrate the Sus 0.865 floor or keep saying it is assumed**, unchanged from yesterday: the rule fires in one curated
+   genome, whose reference lacks both reactions against an observed-positive dextrin phenotype, so 0 of 1. Widening the
+   curated set is the only honest fix, and it is now the weakest link in the only patch that changed a capability.
+4. **The transport name route as a candidate generator**, unchanged.
+5. **The glycogen lead, if a better panel appears.** 15 of 15 mdxEFG carriers are glycogen-positive against a base rate of
+   0.807 (p = 0.031), but with no clade control, a clade baseline *below* chance on that block, a matched add whose CI
+   spans zero, and the wrong substrate for `DEXTRINt2`. It needs informative families, not more genomes.
+
+**Do not re-chase.** `FE3DCITexs`, the audit's third hit -- siderophore assembly, where the dead end is probably correct.
+Xylan via a credited `XYLANabc`: there are three xylan observations in this panel, so it could not be validated the way Sus
+was, and the prior is 0.02-0.32. An extracellular dextrin hydrolase for *E. ramosum*: `dextrin_e` has exactly two reactions
+in all of BiGG, so there is nothing to add.
+
+**Traps paid for this session.** `zsh` does not word-split an unquoted variable, so a KO list passed to a loop searched one
+profile and the result read as a clean negative -- the second table looked plausible and was wrong; **run multi-token shell
+loops under `bash`, and sanity-check the profile count against the list length**. Re-charging a metabolite can unbalance its
+neighbours, so check the whole chain before editing, not just the reaction in hand. And `universe_modifications.json` stores
+bounds as JSON lists, so a ledger rewrite must re-tuple them or every row's bounds change formatting -- `universe_mods.py`
+already had that fix for the `annotations` path and the one-off script needed its own.
+
+**Usefulness**: the models are unchanged, and two candidate explanations are permanently off the list -- one because it was
+our own bug, one because the only ruler for it cannot resolve anything. The thread gains a base-rate precheck, a detector for
+mischarge-driven closures, and a second confirmation that the severed-route audit is where this failure class surfaces.
