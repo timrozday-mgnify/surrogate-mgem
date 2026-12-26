@@ -16,6 +16,167 @@
 > The existing **`src/surrogate_mgem/`** package (PyTorch + MICOM growth
 > surrogate, documented below) is **legacy/reference** — kept, not deleted.
 >
+> **Active thread (from 2026-12-21): purpose-built gene references for metabolic
+> reactions, scored against a phylogeny baseline.** Plan and dated log:
+> [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
+> — **start at its last entry** (2026-12-26: the ten-draw nulls hold on the live prior, no open decision; the three entries above it clip `ASPtpp` and close the uniport class), **then the 2026-12-24 handover above it** ("the prior carries a six-reaction
+> clip, grouping is retired, and the nulls are one re-run behind"), then read up to the ten-draw
+> nulls, then the 2026-12-24 handover above those ("both decisions are promoted and guarded,
+> succinate is closed, and there is no open decision"), then the three entries above it (the promotion,
+> the succinate diagnosis, the FeFe arm), then the handover before those ("the twin patch is reverted,
+> block a beats its null, and the FeFe credit is measured and awaiting a decision") and the null
+> calibration above it, then the 2026-12-24 handover before those ("the outer-membrane lead is closed, and the
+> twin patch is applied, measured and awaiting a revert"), then the one before that ("the search
+> is declined on a measurement"), then the three-grain pricing, then the handover before
+> those ("the universe is consistent and re-scored") and its own two entries.
+> **Live prior md5 `64527ace…`** (`prior22_pre_asp.tsv.gz` = `73d1cb40…`, `prior22_pre_pepa.tsv.gz` = `6f9e49cc…`), drafts
+> **`prob_*_0.5_asp/`**, both nulls carrying the six-reaction and `ASPtpp` clips. **Earlier decisions, all closed: the FeFe `FNRR3` credit
+> and the fumarate suppression are promoted** (pre-both: `prior22_pre_fefe.tsv.gz`, `9884371e…`). Growth 22/22,
+> drafts rebuilt in `prob_*_0.5_fefefum/`, and the carbon guard over all 15 probe-carrying genomes is inert
+> (capability 3 up / 0 down of 519 cells, benefit 4/12 of 468, every move ≤ the 0.10 seed floor). H2 recall
+> **6/10 → 9/10** and 5/10 → 8/10; **succinate 0.70 → 0.37** on observed, 16 of 18 cells down, which is the
+> suppression working. **The leak was holding up succinate's apparent discrimination**: observed-minus-unlisted
+> goes +0.20 → **−0.06**, because the antiporter-carrying *Bacteroides* were the ones using `FUMt1pp` as its
+> return leg — a model correction can lower a validation statistic. Overall block a holds (recall 0.918 / 0.890,
+> null p 0.0088 → 0.0008 at seed 0). **Both nulls are re-scored on the live prior (`64527ace…`, 2026-12-26) at ten draws
+> each**: real minus null A **+0.052 [+0.018, +0.087]**, minus null B **+0.059 [+0.018, +0.100]** (genomes and draws
+> resampled), 0 of 10 draws reach the real arm. **About half of it is butyrate**: without its 5 pairs the gaps are
+> +0.024 [-0.002, +0.057] and +0.030 [-0.004, +0.069], so do not claim secretion skill in general. **It is not the hand-added `BUTCT`
+> credit**: removed from the real arm, the gap to null A is still +0.041 [+0.008, +0.078] (butyrate +0.245; measured on `6f9e49cc…`, not re-run). The monoderm twin patch stays reverted; re-opening it needs the *paired* move, never
+> another upward clip.
+>
+> **Succinate is closed as a gene question.** Production is never the limit — `P(can make succ_c)` = **1.000** in
+> all 1080 networks — so every miss is one missing efflux step, and `SUCCt`/`SUCCt1pp`/`SUCCt3pp` rescue 489 of
+> 489 failures. The DcuA/DcuB/SucE signal is real (5/7 observed vs 1/11 unlisted, p = 0.0128) and **useless**: its
+> five genomes already read 0.48-0.75, the two actual misses score 0.00 on every exporter KO, and it is identical
+> in coverage to the `SUCFUMtpp` prior already there. **`CHARGED` was six hand-written names and the class is ~14
+> inner-membrane reactions wide** (`NH4tpp` 0.89 … `ARBT6Pt` 0.51, all evidence-free); only fumarate's three were
+> adjudicated then. **The rest are now adjudicated with no patch (2026-12-24)**: 19 reactions, only `NH4tpp`, `NMNP` and `BZt`
+> are load-bearing in the drafts and each has a real mechanism (`NH4tpp` matters in exactly the 7 Amt-free genomes).
+> In sampled networks `NH4tpp` is needed nowhere (the panel cannot see a growth-rate cost), `NMNP` and `BZt` in one genome each. **"Inert in the drafts" does not transfer to sampled networks**:
+> a six-reaction clip (`PEPA` + five phosphate/CoA uniports) failed two pre-stated checks, was reverted, and was then **promoted by the user**; it only
+> lowered carbon cells (28 capability down / 0 up, mostly false mannitol uptake through `MNL1P_Et`). `ASPtpp`, the one other
+> member that moved in sampled networks, followed on 2026-12-26 (succinate only, recall 0.918 -> 0.904).
+> Three results from that session: **one null draw is not a null** (the draw-to-draw sd of a shuffled arm is
+> 0.013, larger than several gaps published in these documents, and every "real minus null" here is a difference
+> against an n=1 reference); **block a does beat null A on the metric it was re-based onto**, +0.056
+> [+0.020, +0.095] (pre-promotion; superseded above), the "beats neither null" line having been the retired AUC; and **two incomplete evidence
+> routes for one reaction should be unioned, not ranked** (DIAMOND 7/10 and profile 5/10 observed H2 producers,
+> neither significant; union 10/10 vs 3/8, p = 0.0065). **The 2026-12-23 work order is closed and so is Stage B. (Items were all closed, two by
+> refuting their own premise, for a net gain of one reaction.)** Results to carry: the **`ec-code` annotation
+> route calibrates to 0.500** [0.326, 0.674] against `kegg.reaction`'s **0.903**, so only the KEGG route is
+> credited in the wider patch and EC is trustworthy only where the adoption test picked the KO; **a correctly
+> identified KO is routinely empty in these 22 genomes** (mannitol's K00009, nitrate's K10534, `DEXTRINt2`'s
+> malEFG at 0 of 22 — check a candidate fires before building on it, one hmmsearch against the 28 039 local
+> KOfam profiles); and **the Sus patch is applied, and needed no universe change** (so "BiGG gives starch no
+> reaction to attach to" is retracted -- `DEXTRINt2` and `MLTG6` were there all along, missing only a gene link):
+> SusB/SusA/SusE (not the generic SusC/D, which fires 50-93x per genome and marks the family) credits the
+> existing `DEXTRINt2` + `MLTG6` in the four Bacteroidales, +6 reactions, growth 22/22, dextrin capability
+> **<= 0.233 -> 0.567-0.900 with no overlap, 12 of 12 cells up, p = 0.0001**, and starch benefit +0.50-0.70 while
+> starch *capability* is unchanged (it was already a futile cycle, as item 2 measured); the 0.865 floor is **assumed**,
+> since the rule fires in one curated genome whose reference lacks both reactions. **Stage B is closed**: decorrelated
+> recruitment is worse on every axis and the GH1 profile halves salicin's added AUC on the matched ruler, so across
+> three functions nothing recruited has cleared the clade baseline's CI -- a recruited profile rescues a weak KO
+> partway and degrades a strong one. **`severed_audit.py` finds this failure class in 24 s** -- included extracellular-processing reactions whose
+> products can only leave, and it has now paid off twice -- the second time by finding **our own bug**: `XYLe`'s route was
+> cut by the 2026-12-20 electron fix, which closed `GLCURS1` (with `2DDARAA`, `HOPNTAL2`) on a metabolite published at an
+> impossible charge. **Reopened 2026-12-24** (leak-free, drafts `prob_cur_0.5_recharge/`, detector `charge_recharge.py`);
+> the charge chain is finished (12 charges in all; parity cannot see a dicarboxylate at 0), and the re-score moved **0 cells** in
+> every arm. **Keep the frozen `charge_residual_bacteria.tsv`**: a re-fit wrongly blames `FADE30`.
+> **The dextrin importer is closed without a patch**: mdxEFG fires as a 3-gene cluster in *C. perfringens*, but the dextrin
+> block is 120 of 134 positive so 13 of 13 carriers positive is p = 0.44 with **no carrier in any informative family** --
+> **price a block's base rate before scoring a sparse rule on it** -- and *E. ramosum* needs an extracellular dextrin
+> hydrolase that is not in BiGG at all. **The transport name route is validated and inert**: 2 of 11 scorable
+> functions adopt (lactose, whose *enzyme* route never did, and trehalose, on top of its enzyme), with D-arabinose/L-xylose as
+> free negative controls -- but the prior already has their reactions at 0.74-0.99 from homology, so **read the prior's value at
+> the cells a rule would touch before adopting it -- at the grain of a complete e->c path, never one reaction**. **The
+> 560-profile search is declined on a measurement (2026-12-24)**: priced three ways, the honest headroom is 14 of 43 firing
+> (genome, substrate) pairs, and all 14 are melibiose and L-rhamnose -- precisely the two functions the phenotype test does
+> *not* support, while every validated substrate is already open on every pair, so **the route's validated rules and its
+> actionable ones are disjoint**. **The outer-membrane
+> lead is closed without a patch (2026-12-24)**: `tex` reactions are scored low (frac >= 0.5 of **0.086**) because BiGG writes
+> them as porin diffusion with a generic OmpF/OmpC/PhoE GPR, and that family hits **0 proteins in all 22 genomes**. Only **7
+> genomes have an outer membrane** (Omp85: five Bacteroidales, *F. nucleatum*, *V. parvula*), holding 194 of the 734 blocked
+> pairs, and opening *every* `tex` completes **0 of 90** scored uptake cells there. **Read the genome's architecture before the
+> path**: `ABFX02`'s "stranded" `MELIBt2pp` is in a monoderm, where it is just `MELIBt2`; **257 monoderm cells** hold evidence
+> on such a periplasmic copy (`monoderm_twin.tsv`). **That move was then made, and the measurement says revert it**: 241 upward cells over the 15 monoderm genomes,
+> drafts 22/22 grow (+240 reactions), and **every capability cell it moves is an observed negative** -- *E. lenta* reads
+> **0.967** on glycerol and glucose, an asaccharolytic organism. The error is the shape of the edit, not the biology:
+> **a re-attribution done as an upward clip alone is an addition**, since raising the direct twin without suppressing the
+> `pp` copy leaves the genome two doors where the argument says one. **The live `prior22.tsv.gz` still carries it**
+> (revert: `cp prior22_pre_twin.tsv.gz prior22.tsv.gz`). The route was **blind to all 48 PTS and 216 modified-in-transit reactions**
+> (a PTS phosphorylates in transit, so nothing spans the membrane), which is where both validated answers live; fixed, 29.2% ->
+> 31.5%. Still open: the Sus floor; and **the carbon block needs ~7 moved cells** to resolve a sign (3-seed AUC sd 0.0085, so the old ±0.02
+> floor was ~2x pessimistic). Stage B is validated as a method and adopted nothing: a recruited profile beat
+> its own KOfam for the first time (+0.080 global AUC) but **within-family only +0.010**, i.e. mostly clade. It lists what is on disk (all outside the repo, under
+> `~/Documents/surrogate-mgems_runs/`), the scripts, and the next three steps.
+> Results to carry: a candidate rule is judged by what it **adds** to the clade baseline
+> out-of-fold on the same strains and pairs (`compare/tier2_matched.py`), not by a bare AUC
+> — clade wins where relatives are phenotyped (0.683 vs 0.592) and loses on unseen families
+> (0.557 vs 0.595), so **14 of 78 functions adopt** their KOfam and 53 are build candidates.
+> **The 14 are now in the live prior and in a rebuilt draft set** (`compare/kofam_prior.py`,
+> an upward clip to P = 0.865 on the committed step; backup `prior22_pre_kofam.tsv.gz`,
+> drafts in `prob_cur_0.5_kofam/`): +15 reactions, nothing lost, growth 22/22, and the
+> `6PHBG_2` EC patch reaching a model for the first time. Two rules came out of it —
+> **calibrate a score→probability map on the target's own truth** (fitting it on the
+> phenotype labels the rules were adopted on *lowered* 148 of 215 cells, penetrance not being
+> presence), and **the carbon block has a ±0.02 AUC seed floor**, so a 29-cell prior edit is
+> visible only in its sign (7 of 7 cells up, p = 0.0095) and never in the AUC.
+> **Independent reaction sampling is priced and the obvious fix is a wash (2026-12-24)**: `gibbs_networks(..., groups=)`
+> draws reactions sharing a gene set as one enzyme (`gene_groups.py`; 1677 groups, a third of uncertain cells). The pilot
+> **fails all three pre-stated criteria** -- 10 observed positives cross below 0.5, separation flat, and *E. lenta* maltose
+> goes up on two of three seeds. Strict identity also missed `AMALT1` over one gene in one of 374 reference models, so the
+> motivating case was never grouped. Off by default, kept with the negative result.
+>
+> **Gene co-location is retired (user's instruction, 2026-12-23)** — the survey and
+> `colocation2_supported.tsv` stay on disk, nothing reads them, and a neighbouring
+> transporter was measured to add nothing to clade plus the enzyme.
+>
+> **Previous thread (from 2026-12-20): FBA methodology for the 20HM's known metabolic
+> behaviours.** Plan: [`docs/research/fba-methodology-20hm.md`](docs/research/fba-methodology-20hm.md).
+> Opened because annotation suitability is now established — reference GPR is **89.3% Pfam-consistent
+> over 817 reactions**, and the shuffled-annotation null shows the sequence evidence load-bearing for
+> enzyme capability (+0.32/+0.45 AUC) and **inert for secretion** — the working hypothesis is
+> that the loss is in composing it (presence 0.90, uptake 0.755, secretion 0.598, on different truth sets).
+> **D4 is answered: the export routes are missing from the sampled networks, and it is weak links, not
+> the sampler.** Butyrate-failing networks lack mostly 1-2 reactions (`BUTCT`, transporters); methane lacks
+> a median of 5-6, nearly always `CH4t` and `F4NH`. The chain already mixes, and correlated sampling would not help: do not build
+> a route move. With product transporters on, mean `P` beats its null (0.904 vs 0.855, p = 0.0003), though
+> the pre-stated yardstick did not (p = 0.06). **Both universes are now leak-free** (bacteria 65 directions, archaea 57 with the
+> CO2-fixing ferredoxin directions protected, 2026-12-20), `MVHHDR` added for cytochrome-free methanogenesis, and
+> methanogenesis given marker-family evidence: **methane goes from 0 to 77-82 of 90 sampled networks**. Capability
+> scores survived the energy fix; growth rates did not, so older drafts' rates are void. **Most remaining annotation
+> gaps are a mapping gap, not a missing family** — the route is EC -> Pfam, so transport reactions get none
+> (`docs/research/hmm-targets-20hm.md`).
+> > **The missing butyrate/propionate transporters need no gene (2026-12-20): BiGG writes weak-acid diffusion as a reversible
+> > 1-H+ symport, so `BUTt2r` is HBut crossing unaided** — the same class `transport_evidence.py` already credits for ethanol and
+> > H2. Crediting it for all 22 genomes (`diffusion_evidence.py`, live prior untouched) **doubles the but+ppa margin over the
+> > genome-permutation null, +0.112 -> +0.237**, takes recall at `P>=0.5` past its null for the first time (1.000 vs 0.781,
+> > p = 0.0025), and discriminates rather than inflating: listed butyrate producers 0.34 -> 0.91 against unlisted 0.11 -> 0.23.
+> > Robust to leaving out any genome. **Promoted into the live prior and both nulls (2026-12-20)**: butyrate reads **1.000** and
+> > **0.933** on the two producers against 0.033-0.100 on non-producers, propionate 1.000 on *V. parvula*, secretion-block AUC
+> > 0.574 -> 0.624 with its null nearly still. **The carbon-use block is neutral — none of its 173 cells is a credited metabolite**
+> > (sugars and nitrate), so the free weak-acid uptake has nothing scored to distort; block c is unchanged to 4 dp.
+> > **So the planned butyrate-transporter HMM is retired**; `BUTCT` is now the only
+> > genome-specific step left in that route. `vfa_posterior.tsv` refreshed: *Roseburia* butyrate is 8 of 30, *E. rectale* 11 of 30.
+> > The universes are electron-balanced, with drafts, nulls and both phenotype blocks re-run. Targets: *Roseburia* butyrate in 2 of 30
+> networks, *M. smithii* methane in 0 of 30, *V. parvula* methanol in 7 of 30. **Score recall-at-threshold on observed secretions beside its
+> base-rate null, never an AUC: NJC19 is presence-only for these products** (73 pairs: 38% at P>=0.5
+> against a null of 37%, 64% at P>=0.25 against 63%, so the baseline shows no genome-specific skill). The validation record behind all
+> of it is [`docs/research/20hm-validation-knowledge.md`](docs/research/20hm-validation-knowledge.md).
+>
+> **Earlier thread (from 2026-12-18): the reaction-parameterised model, `mu(u, z)`
+> with internal reactions as inputs.** It is run from a research plan, not
+> milestones: [`docs/research/reaction-parameterised-model.md`](docs/research/reaction-parameterised-model.md)
+> (motivations, directions, a dated log of results and decisions). Gates and M-numbers
+> are not used for this thread. **Start from the plan's *End goal* and *Usefulness ledger*:** the aim is more robust
+> and useful GCMM construction and analysis (annotation uncertainty, interaction potential across media,
+> simulation across conditions); `mu(u, z)` is a means, and by-products that serve the aim are kept even
+> when a direction fails. End every log entry with a **Usefulness** line. **2026-12-18 retraction:** M19 attempt 3's "all lethal rows are
+> synthetic lethality" is wrong: 2479 of 2487 lethal mask rows contain an individually
+> essential reaction (see the plan's log). Read that file before working on it, append to its log
+> rather than to the design spec, and treat spec §14–§17 as the archive.
+>
 > ### Progress — M0–M2 and §4 done on the real roster; M3 at 0.952 (plain FBA) / 0.959 (inhibited) of a 0.99 gate
 >
 > | Milestone | State | Code |
@@ -64,7 +225,13 @@
 > | **§17.10-§17.12 guide evaluation and rethink** | **2026-10-30.** Within one state (the quantity a sampler uses) C is near chance (0.54-0.57): its pooled skill was between-state. The state's own LP ranks removals at 0.92 (zero flux = no-op is a theorem); on planted gaps, reduced cost + reachability finds single-addition rescues at ~45x random, and only structure (reachability, C's gate) helps multi-edit gaps. **Rethink: the proposal's power is exact, unlearned structure; the surrogate-of-`mu` thread (M20/M21) is re-scoped, not pushed.** |
 
 > | **§17.13-§17.15 V13 sampler benchmark** | **2026-10-30.** Posterior over pool reactions given one phenotype, exact (certified) reference by a decision tree over the monotone growth oracle. `r1` (locally balanced proposal from exact structure, HiGHS + scipy-sparse, 1.1-1.4x uniform's cost per LP) reaches marginal error 0.03 **3x faster than uniform at n = 24 and 100, and converges at n = 400 where uniform does not** within 20k LPs; multi-edit completion 9x fewer LPs at n = 24. The reach arm (C's gate) adds nothing per LP at 10-30x the cost: dropped. §17.13's first run was contaminated by `Growth` in the pools. Limits: one organism; n = 400 rests on 2 certified tasks. Next steps: §17.16. |
+> | **§17.17 cut-set move** | **2026-10-31.** Fixed family of minimal cut sets (size <= 3, full-pool and draft states) proposed as one MH move. Valid for any fixed family, with set-move weight 0.1 / 0.03 by agreement with the observation. Family by **support branching** (branch only on reactions carrying flux in an L1-shrunk growing vector): identical to brute force on 20 tasks at **4-264 LPs instead of 170-16 000**. Top-down no-growth k=2: first consistent state **2-5x sooner than r1 with the family charged** (9-34x net); k=1 ~1.4x at n=400; marginal error at 20k LPs ~20% lower; wall-clock to 0.03 ~20% slower (per-step Python). The swap move adds nothing: dropped. Compare arms only within one run (RNG noise is large). | `20hm_masks/{v13c_cutset.py,v13c_analyse.py,v13e.json}` |
+> | **§17.18 completion-set move** | **2026-11-02.** Dual branching on reduced-cost violators of the mu = 0 certificate enumerates every minimal completion (size <= 3): identical to brute force on 16 tasks, **10-129 LPs instead of 3 300-9 800** on growth tasks (median 1-5 violators per node). As an MH move (`r1comp`) it gives **no gain** over r1cut: the violators are r1's own "hot" reactions, and growth k=2 time looks set by the prior, not by search. Move dropped, enumerator kept as exact R2 (gap-fill sets for experiment design). | `20hm_masks/{v13c_cutset.py,v13f.json}` |
 
+> **`20hm_bands/` and `~/Documents/20hm_carveme_models` are no longer on disk (found 2026-12-20; the user probably deleted
+> them as old).** Labels, trained heads, `diagnostics.json` and every `20hm_bands/` script cited in this file went with them, so
+> those numbers now rest on this file and the design spec alone. Re-running any of it starts from new GEMs and new labels.
+>
 > **The label set** (M3/M4 train on this): `~/Documents/surrogate-mgems_runs/20hm_bands/`
 > from `~/Documents/20hm_carveme_models` (21 CarveMe GEMs). 4000 media/organism —
 > 1/5 of the D10 budget, laptop-sized; `SamplingConfig.n_media` still defaults to

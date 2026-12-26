@@ -1,0 +1,297 @@
+{
+ "modifications": [
+  {
+   "kind": "BOUNDS",
+   "reaction": "FNRR3",
+   "universes": [
+    "bacteria",
+    "archaea"
+   ],
+   "old_bounds": [
+    0.0,
+    1000.0
+   ],
+   "new_bounds": [
+    -1000.0,
+    1000.0
+   ],
+   "equation": "fdxo_2_2_c + h2_c --> fdxrd_c + 2 h_c",
+   "overrides_curation": true,
+   "curation_note": "IMPORTANT for upstream: this OVERRIDES a deliberate curation decision, it does not fill an unset default. bigg_universe.xml (the source, 25,348 reactions) is 100% (-1000, 1000); the domain universes assign directionality, 63% of universe_bacteria being irreversible. So (0, 1000) on FNRR3 was chosen by the build. The question for the authors is why ferredoxin hydrogenase is H2-consuming only, given that its reversibility is what makes interspecies hydrogen transfer possible.",
+   "rationale": "Ferredoxin hydrogenase. The enzyme is reversible in vivo and its reversibility is the mechanism of interspecies hydrogen transfer: at the low H2 partial pressure maintained by a hydrogenotrophic partner it runs toward H2 production. Locked at (0, 1000) the universe can only consume H2, so syntrophic H2 production is unrepresentable by construction, for every genome, regardless of annotation.",
+   "evidence": "PF02906 (FeFe hydrogenase H-cluster) in 16/21 bacterial genomes of the panel; PF02773 (pyruvate:ferredoxin oxidoreductase) in 20/21; PF00037 (4Fe-4S ferredoxin) in 19/21. FNRR3 itself scores P = 0.77-0.81 with DIAMOND support in the drafts. Equation similarity 1.000 to BiGG R_HYDA (ferredoxin hydrogenase, EC 1.12.7.2) at MetaNetX metabolite level.",
+   "effect": "With FNRR3 reversible AND H2tex present, ABCC02 and CP002109.1 reach max EX_h2_e = 1000; with either alone, 0.",
+   "authorised_by": "user, 2026-12-19: established fact",
+   "universe": "bacteria",
+   "applied": true,
+   "n_applied": 1,
+   "n_absent": 0,
+   "detail": "FNRR3 (0.0, 1000.0) -> (-1000.0, 1000.0)"
+  },
+  {
+   "kind": "BOUNDS",
+   "reaction": "FNRR3",
+   "universes": [
+    "bacteria",
+    "archaea"
+   ],
+   "old_bounds": [
+    0.0,
+    1000.0
+   ],
+   "new_bounds": [
+    -1000.0,
+    1000.0
+   ],
+   "equation": "fdxo_2_2_c + h2_c --> fdxrd_c + 2 h_c",
+   "overrides_curation": true,
+   "curation_note": "IMPORTANT for upstream: this OVERRIDES a deliberate curation decision, it does not fill an unset default. bigg_universe.xml (the source, 25,348 reactions) is 100% (-1000, 1000); the domain universes assign directionality, 63% of universe_bacteria being irreversible. So (0, 1000) on FNRR3 was chosen by the build. The question for the authors is why ferredoxin hydrogenase is H2-consuming only, given that its reversibility is what makes interspecies hydrogen transfer possible.",
+   "rationale": "Ferredoxin hydrogenase. The enzyme is reversible in vivo and its reversibility is the mechanism of interspecies hydrogen transfer: at the low H2 partial pressure maintained by a hydrogenotrophic partner it runs toward H2 production. Locked at (0, 1000) the universe can only consume H2, so syntrophic H2 production is unrepresentable by construction, for every genome, regardless of annotation.",
+   "evidence": "PF02906 (FeFe hydrogenase H-cluster) in 16/21 bacterial genomes of the panel; PF02773 (pyruvate:ferredoxin oxidoreductase) in 20/21; PF00037 (4Fe-4S ferredoxin) in 19/21. FNRR3 itself scores P = 0.77-0.81 with DIAMOND support in the drafts. Equation similarity 1.000 to BiGG R_HYDA (ferredoxin hydrogenase, EC 1.12.7.2) at MetaNetX metabolite level.",
+   "effect": "With FNRR3 reversible AND H2tex present, ABCC02 and CP002109.1 reach max EX_h2_e = 1000; with either alone, 0.",
+   "authorised_by": "user, 2026-12-19: established fact",
+   "universe": "archaea",
+   "applied": false,
+   "n_applied": 0,
+   "n_absent": 1,
+   "detail": ""
+  },
+  {
+   "kind": "BOUNDS",
+   "reaction": "BUTCT",
+   "universes": [
+    "bacteria",
+    "archaea"
+   ],
+   "old_bounds": [
+    0.0,
+    1000.0
+   ],
+   "new_bounds": [
+    -1000.0,
+    1000.0
+   ],
+   "equation": "accoa_c + but_c --> ac_c + btcoa_c",
+   "rationale": "Butyryl-CoA:acetate CoA-transferase, the dominant butyrate-FORMING route in gut bacteria (Roseburia, Faecalibacterium, Eubacterium rectale). As written, butyrate is a SUBSTRATE and the reaction is irreversible, so the universe can only consume butyrate by this route; the physiological direction is butyryl-CoA + acetate -> butyrate + acetyl-CoA. CoA-transferases are freely reversible, and the alternative butyrate route in the same universe, BUTKr (butyrate kinase), IS reversible -- so the two routes to the same product are treated inconsistently.",
+   "evidence": "R. intestinalis carries the butyryl-CoA pathway at high posterior (ACOAD1fr 0.918, T2ECR 0.760, ACOAD1 0.553) yet exports butyrate in 3% of sampled networks, against 77% for C. bolteae, which has butyrate kinase plus a high-posterior single-step transporter (BUTt2r 0.708 vs 0.186). BUTCT itself is p=0.209 in R. intestinalis. Third instance of this defect class after FNRR3 and the SCFA symporters, and the first in a metabolic enzyme rather than a transporter -- so the problem is not confined to the transport layer.",
+   "effect": "measured below; see the butyrate posterior re-run",
+   "overrides_curation": true,
+   "curation_note": "Not reachable by the name-based rule used for the 129 transport reactions: BUTCT is a CoA-transferase, so its identifier encodes no directionality. Found by following a specific wrong prediction (Roseburia butyrate) rather than by a systematic sweep, which is why a systematic bounds review is the next step.",
+   "authorised_by": "user, 2026-12-19: yes, to see if that fixes it",
+   "universe": "bacteria",
+   "applied": true,
+   "n_applied": 1,
+   "n_absent": 0,
+   "detail": "BUTCT (0.0, 1000.0) -> (-1000.0, 1000.0)"
+  },
+  {
+   "kind": "BOUNDS",
+   "reaction": "BUTCT",
+   "universes": [
+    "bacteria",
+    "archaea"
+   ],
+   "old_bounds": [
+    0.0,
+    1000.0
+   ],
+   "new_bounds": [
+    -1000.0,
+    1000.0
+   ],
+   "equation": "accoa_c + but_c --> ac_c + btcoa_c",
+   "rationale": "Butyryl-CoA:acetate CoA-transferase, the dominant butyrate-FORMING route in gut bacteria (Roseburia, Faecalibacterium, Eubacterium rectale). As written, butyrate is a SUBSTRATE and the reaction is irreversible, so the universe can only consume butyrate by this route; the physiological direction is butyryl-CoA + acetate -> butyrate + acetyl-CoA. CoA-transferases are freely reversible, and the alternative butyrate route in the same universe, BUTKr (butyrate kinase), IS reversible -- so the two routes to the same product are treated inconsistently.",
+   "evidence": "R. intestinalis carries the butyryl-CoA pathway at high posterior (ACOAD1fr 0.918, T2ECR 0.760, ACOAD1 0.553) yet exports butyrate in 3% of sampled networks, against 77% for C. bolteae, which has butyrate kinase plus a high-posterior single-step transporter (BUTt2r 0.708 vs 0.186). BUTCT itself is p=0.209 in R. intestinalis. Third instance of this defect class after FNRR3 and the SCFA symporters, and the first in a metabolic enzyme rather than a transporter -- so the problem is not confined to the transport layer.",
+   "effect": "measured below; see the butyrate posterior re-run",
+   "overrides_curation": true,
+   "curation_note": "Not reachable by the name-based rule used for the 129 transport reactions: BUTCT is a CoA-transferase, so its identifier encodes no directionality. Found by following a specific wrong prediction (Roseburia butyrate) rather than by a systematic sweep, which is why a systematic bounds review is the next step.",
+   "authorised_by": "user, 2026-12-19: yes, to see if that fixes it",
+   "universe": "archaea",
+   "applied": true,
+   "n_applied": 1,
+   "n_absent": 0,
+   "detail": "BUTCT (0.0, 1000.0) -> (-1000.0, 1000.0)"
+  },
+  {
+   "kind": "BOUNDS",
+   "reaction": "__NAME_ENCODED_REVERSIBLE__",
+   "universes": [
+    "bacteria",
+    "archaea"
+   ],
+   "old_bounds": [
+    0.0,
+    1000.0
+   ],
+   "new_bounds": [
+    -1000.0,
+    1000.0
+   ],
+   "reactions": "__PATTERN__:t2r(pp)?$|t2r_|tr(pp)?$",
+   "equation": "e.g. BUTt2rpp: but_p + h_p --> but_c + h_c",
+   "rationale": "In BiGG the trailing 'r' in *t2r / *t2rpp / *tr / *trpp denotes a REVERSIBLE transporter. In universe_bacteria, 129 of the 141 reactions so named are set (0, 1000) -- 91% contradict their own identifier. Ion-coupled symporters are thermodynamically reversible in any case: they follow the combined solute and ion gradient, which is why short-chain fatty acids can leave a cell at all. The consequence measured here is that 250 of 583 exchangeable metabolites are import-only and 0 are export-only -- a universe that can absorb but not excrete.",
+   "evidence": "Transport survey, 583 exchangeable metabolites: 250 import-only, 0 export-only, 67 with no diffusion route. Relaxing all 129 name-mismatched reactions makes 38 of the 250 exportable, including butyrate, propionate, hexanoate, beta-alanine, asparagine, chorismate, glutarate, pimelate and twelve peptides (ala_gln, gly_leu, glyglygln, serglugly...). SAFETY: with every exchange closed, biomass and atp_c, nadh_c, nadph_c, accoa_c, pyr_c, glu__L_c, f6p_c, but_c, ppa_c, ac_c, lac__D_c are all 0 before AND after -- zero probes worsen, so the relaxation introduces no thermodynamically infeasible production.",
+   "effect": "38 of 250 import-only metabolites become exportable; 0 new free production",
+   "overrides_curation": true,
+   "curation_note": "The paper states the universe was curated for directionality (L360-403: 'directionality, elemental balance, removal of energy-generating cycles'), so this overrides a deliberate step. But the published critique of the same paper notes that many GPRs come via a gapseq ModelSEED -> BiGG mapping that is 'lossy (compartments, directionality, lumped reactions)' and that the paper 'does not quantify it'. Transport is 1,618 of 6,001 reactions and is exactly what that mapping produced. The 129/141 figure is a quantification of that lossy step rather than a disagreement with a curation decision.",
+   "authorised_by": "user, 2026-12-19: explore a full relaxation -> approved",
+   "universe": "bacteria",
+   "applied": true,
+   "n_applied": 129,
+   "n_absent": 0,
+   "detail": "25DKGLCNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); 4ABZGLUtr (0.0, 1000.0) -> (-1000.0, 1000.0); 4ABZt2r (0.0, 1000.0) -> (-1000.0, 1000.0); 4HTHRtrpp (0.0, 1000.0) -> (-1000.0, 1000.0); 5DGLCNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ABUTt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ACt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ACt2r_1 (-1000.0, 0.0) -> (-1000.0, 1000.0); ACt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ACtr (0.0, 1000.0) -> (-1000.0, 1000.0); ADEt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ADtr (0.0, 1000.0) -> (-1000.0, 1000.0); AKGt2r (0.0, 1000.0) -> (-1000.0, 1000.0); AKGt2r_1 (-1000.0, 0.0) -> (-1000.0, 1000.0); AKGt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ALAGLNtr (0.0, 1000.0) -> (-1000.0, 1000.0); ALAGLYtr (0.0, 1000.0) -> (-1000.0, 1000.0); ALAHIStr (0.0, 1000.0) -> (-1000.0, 1000.0); ALATHRtr (0.0, 1000.0) -> (-1000.0, 1000.0); ALAt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ALLTNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ALLTNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ARBt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ARBt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ARGt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ASNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ASNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ASO4rt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ASPt2r (0.0, 1000.0) -> (-1000.0, 1000.0); BALAt2r (0.0, 1000.0) -> (-1000.0, 1000.0); BTOHt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); BUTt2r (0.0, 1000.0) -> (-1000.0, 1000.0); BUTt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); CHORt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); CITRt2r (0.0, 1000.0) -> (-1000.0, 1000.0); CITt2r (0.0, 1000.0) -> (-1000.0, 1000.0); CRNDt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); CRNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); CYSt2r (0.0, 1000.0) -> (-1000.0, 1000.0); DALAt2r (0.0, 1000.0) -> (-1000.0, 1000.0); DARBt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); DDGLCNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); DDGLCNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); DPHEt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); DTYRt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ETOHt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ETOHt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); FRUURt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); FUMt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GALCTNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GALCTt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GALURt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GALURt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLCNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLCNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLCRt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLCRt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLCURt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLCURt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLUTARt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLUt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLUt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLYBt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLYCAt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLYCLTt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLYCLTt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLYGLNtr (0.0, 1000.0) -> (-1000.0, 1000.0); GLYGLYGLNtr (0.0, 1000.0) -> (-1000.0, 1000.0); GLYLEUtr (0.0, 1000.0) -> (-1000.0, 1000.0); GLYMETtr (0.0, 1000.0) -> (-1000.0, 1000.0); GLYPHEtr (0.0, 1000.0) -> (-1000.0, 1000.0); GLYt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GUAt2r (0.0, 1000.0) -> (-1000.0, 1000.0); HCINNMt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); HEXt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); HISt2r (0.0, 1000.0) -> (-1000.0, 1000.0); HISt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); HMPPtr (0.0, 1000.0) -> (-1000.0, 1000.0); HPACt2r (0.0, 1000.0) -> (-1000.0, 1000.0); HPPPNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); HXANt2r (0.0, 1000.0) -> (-1000.0, 1000.0); IDONt2r (0.0, 1000.0) -> (-1000.0, 1000.0); IDONt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ILEt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ILEt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); IND3ACt2r (-1000.0, 0.0) -> (-1000.0, 1000.0); INDOLEt2r (0.0, 1000.0) -> (-1000.0, 1000.0); INDOLEt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); Kt2r (0.0, 1000.0) -> (-1000.0, 1000.0); LEUt2r (0.0, 1000.0) -> (-1000.0, 1000.0); LEUt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); LYSGLUGLYtr (0.0, 1000.0) -> (-1000.0, 1000.0); LYSt2r (0.0, 1000.0) -> (-1000.0, 1000.0); L_LACt2r (0.0, 1000.0) -> (-1000.0, 1000.0); L_LACt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); MALt2r (0.0, 1000.0) -> (-1000.0, 1000.0); METt2r (0.0, 1000.0) -> (-1000.0, 1000.0); NAKtr (0.0, 1000.0) -> (-1000.0, 1000.0); NO2t2r (0.0, 1000.0) -> (-1000.0, 1000.0); NO2t2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ORNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PACALDt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); PACt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PHEt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PHEt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); PIMEtr (0.0, 1000.0) -> (-1000.0, 1000.0); PIt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PIt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); PPAtr (0.0, 1000.0) -> (-1000.0, 1000.0); PPPNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PPPNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); PROHISGLUtr (0.0, 1000.0) -> (-1000.0, 1000.0); PROt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PROt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); PYRt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); SERGLUGLNtr (0.0, 1000.0) -> (-1000.0, 1000.0); SERt2r (0.0, 1000.0) -> (-1000.0, 1000.0); SERt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); SUCCt2r (0.0, 1000.0) -> (-1000.0, 1000.0); THRt2r (0.0, 1000.0) -> (-1000.0, 1000.0); THRt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); TRPt2r (0.0, 1000.0) -> (-1000.0, 1000.0); TRPt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); TYRt2r (0.0, 1000.0) -> (-1000.0, 1000.0); TYRt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); VALt2r (0.0, 1000.0) -> (-1000.0, 1000.0); VALt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); XTSNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0)"
+  },
+  {
+   "kind": "BOUNDS",
+   "reaction": "__NAME_ENCODED_REVERSIBLE__",
+   "universes": [
+    "bacteria",
+    "archaea"
+   ],
+   "old_bounds": [
+    0.0,
+    1000.0
+   ],
+   "new_bounds": [
+    -1000.0,
+    1000.0
+   ],
+   "reactions": "__PATTERN__:t2r(pp)?$|t2r_|tr(pp)?$",
+   "equation": "e.g. BUTt2rpp: but_p + h_p --> but_c + h_c",
+   "rationale": "In BiGG the trailing 'r' in *t2r / *t2rpp / *tr / *trpp denotes a REVERSIBLE transporter. In universe_bacteria, 129 of the 141 reactions so named are set (0, 1000) -- 91% contradict their own identifier. Ion-coupled symporters are thermodynamically reversible in any case: they follow the combined solute and ion gradient, which is why short-chain fatty acids can leave a cell at all. The consequence measured here is that 250 of 583 exchangeable metabolites are import-only and 0 are export-only -- a universe that can absorb but not excrete.",
+   "evidence": "Transport survey, 583 exchangeable metabolites: 250 import-only, 0 export-only, 67 with no diffusion route. Relaxing all 129 name-mismatched reactions makes 38 of the 250 exportable, including butyrate, propionate, hexanoate, beta-alanine, asparagine, chorismate, glutarate, pimelate and twelve peptides (ala_gln, gly_leu, glyglygln, serglugly...). SAFETY: with every exchange closed, biomass and atp_c, nadh_c, nadph_c, accoa_c, pyr_c, glu__L_c, f6p_c, but_c, ppa_c, ac_c, lac__D_c are all 0 before AND after -- zero probes worsen, so the relaxation introduces no thermodynamically infeasible production.",
+   "effect": "38 of 250 import-only metabolites become exportable; 0 new free production",
+   "overrides_curation": true,
+   "curation_note": "The paper states the universe was curated for directionality (L360-403: 'directionality, elemental balance, removal of energy-generating cycles'), so this overrides a deliberate step. But the published critique of the same paper notes that many GPRs come via a gapseq ModelSEED -> BiGG mapping that is 'lossy (compartments, directionality, lumped reactions)' and that the paper 'does not quantify it'. Transport is 1,618 of 6,001 reactions and is exactly what that mapping produced. The 129/141 figure is a quantification of that lossy step rather than a disagreement with a curation decision.",
+   "authorised_by": "user, 2026-12-19: explore a full relaxation -> approved",
+   "universe": "archaea",
+   "applied": true,
+   "n_applied": 104,
+   "n_absent": 0,
+   "detail": "4ABZt2r (0.0, 1000.0) -> (-1000.0, 1000.0); 4HTHRtrpp (0.0, 1000.0) -> (-1000.0, 1000.0); 5DGLCNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ABUTt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ACt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ACt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ACtr (0.0, 1000.0) -> (-1000.0, 1000.0); ADEt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ADtr (0.0, 1000.0) -> (-1000.0, 1000.0); AKGt2r (0.0, 1000.0) -> (-1000.0, 1000.0); AKGt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ALAt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ALLTNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ALLTNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ARBt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ARBt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ARGt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ASNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ASNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ASO4rt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ASPt2r (0.0, 1000.0) -> (-1000.0, 1000.0); BALAt2r (0.0, 1000.0) -> (-1000.0, 1000.0); BTOHt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); BUTt2r (0.0, 1000.0) -> (-1000.0, 1000.0); BUTt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); CITRt2r (0.0, 1000.0) -> (-1000.0, 1000.0); CITt2r (0.0, 1000.0) -> (-1000.0, 1000.0); CYSt2r (0.0, 1000.0) -> (-1000.0, 1000.0); DALAt2r (0.0, 1000.0) -> (-1000.0, 1000.0); DARBt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); DDGLCNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); DDGLCNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ETOHt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ETOHt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); FRUURt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); FUMt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GALCTNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GALCTt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GALURt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GALURt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLCNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLCNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLCRt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLCRt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLCURt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLCURt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLUt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLUt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLYCAt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLYCLTt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GLYCLTt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); GLYt2r (0.0, 1000.0) -> (-1000.0, 1000.0); GUAt2r (0.0, 1000.0) -> (-1000.0, 1000.0); HCINNMt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); HEXt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); HISt2r (0.0, 1000.0) -> (-1000.0, 1000.0); HISt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); HPACt2r (0.0, 1000.0) -> (-1000.0, 1000.0); HPPPNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); HXANt2r (0.0, 1000.0) -> (-1000.0, 1000.0); IDONt2r (0.0, 1000.0) -> (-1000.0, 1000.0); IDONt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ILEt2r (0.0, 1000.0) -> (-1000.0, 1000.0); ILEt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); INDOLEt2r (0.0, 1000.0) -> (-1000.0, 1000.0); INDOLEt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); Kt2r (0.0, 1000.0) -> (-1000.0, 1000.0); LEUt2r (0.0, 1000.0) -> (-1000.0, 1000.0); LEUt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); L_LACt2r (0.0, 1000.0) -> (-1000.0, 1000.0); L_LACt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); LYSt2r (0.0, 1000.0) -> (-1000.0, 1000.0); MALt2r (0.0, 1000.0) -> (-1000.0, 1000.0); METt2r (0.0, 1000.0) -> (-1000.0, 1000.0); NAKtr (0.0, 1000.0) -> (-1000.0, 1000.0); NO2t2r (0.0, 1000.0) -> (-1000.0, 1000.0); NO2t2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); ORNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PACALDt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); PACt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PHEt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PHEt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); PIMEtr (0.0, 1000.0) -> (-1000.0, 1000.0); PIt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PIt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); PPAtr (0.0, 1000.0) -> (-1000.0, 1000.0); PPPNt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PPPNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); PROt2r (0.0, 1000.0) -> (-1000.0, 1000.0); PROt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); PYRt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); SERt2r (0.0, 1000.0) -> (-1000.0, 1000.0); SERt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); SUCCt2r (0.0, 1000.0) -> (-1000.0, 1000.0); THRt2r (0.0, 1000.0) -> (-1000.0, 1000.0); THRt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); TRPt2r (0.0, 1000.0) -> (-1000.0, 1000.0); TRPt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); TYRt2r (0.0, 1000.0) -> (-1000.0, 1000.0); TYRt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); VALt2r (0.0, 1000.0) -> (-1000.0, 1000.0); VALt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0); XTSNt2rpp (0.0, 1000.0) -> (-1000.0, 1000.0)"
+  },
+  {
+   "kind": "BOUNDS",
+   "reaction": "__SCFA_SYMPORTERS__",
+   "universes": [
+    "bacteria",
+    "archaea"
+   ],
+   "old_bounds": [
+    0.0,
+    1000.0
+   ],
+   "new_bounds": [
+    -1000.0,
+    1000.0
+   ],
+   "reactions": [
+    "BUTt2r",
+    "BUTt2rpp",
+    "BUTt4pp",
+    "PPAt2pp",
+    "PPAt4pp",
+    "PPAt6",
+    "PPAtr",
+    "D_LACt2",
+    "D_LACt2pp",
+    "HEXt2rpp"
+   ],
+   "equation": "e.g. BUTt2rpp: but_p + h_p --> but_c + h_c",
+   "rationale": "Inner-membrane transport of short-chain fatty acids. Butyrate, propionate and D-lactate cannot be EXPORTED by any model built from this universe: the outer membrane step (*tex) is reversible diffusion, but every inner-membrane step is ion-coupled symport locked inward. SCFAs cross membranes by non-ionic diffusion of the protonated acid, and an ion symporter is thermodynamically reversible in any case -- it follows the combined solute and ion gradient. Butyrate and propionate are two of the three major gut SCFAs, so this makes the dominant cross-feeding currency in a gut community unrepresentable.",
+   "evidence": "Transport survey over 583 exchangeable metabolites: 250 are import-only, 0 are export-only, 67 have no diffusion route at all. butyrate/propionate/D-lactate/hexanoate/octanoate are import-only. Independently, the BiGG identifiers themselves encode reversibility: 129 of 141 reactions named *t2r, *t2rpp, *tr or *trpp (where 'r' means reversible) are set (0, 1000) in this universe -- 91% disagree with their own id. L-lactate can be exported while D-lactate cannot, which is not a defensible asymmetry between enantiomers.",
+   "effect": "measured after patching; see census re-run",
+   "overrides_curation": true,
+   "curation_note": "As with FNRR3 this overrides a deliberate bound, not an unset default. Scope is deliberately the five import-only SCFAs rather than all 129 name-mismatched reactions: the broader change is defensible by the same argument but was not authorised, and a wider relaxation risks futile cycles.",
+   "authorised_by": "user, 2026-12-19: apply the SCFA bounds fix",
+   "universe": "bacteria",
+   "applied": true,
+   "n_applied": 10,
+   "n_absent": 0,
+   "detail": "BUTt2r (-1000.0, 1000.0) -> (-1000.0, 1000.0); BUTt2rpp (-1000.0, 1000.0) -> (-1000.0, 1000.0); BUTt4pp (0.0, 1000.0) -> (-1000.0, 1000.0); PPAt2pp (0.0, 1000.0) -> (-1000.0, 1000.0); PPAt4pp (0.0, 1000.0) -> (-1000.0, 1000.0); PPAt6 (0.0, 1000.0) -> (-1000.0, 1000.0); PPAtr (-1000.0, 1000.0) -> (-1000.0, 1000.0); D_LACt2 (0.0, 1000.0) -> (-1000.0, 1000.0); D_LACt2pp (0.0, 1000.0) -> (-1000.0, 1000.0); HEXt2rpp (-1000.0, 1000.0) -> (-1000.0, 1000.0)"
+  },
+  {
+   "kind": "BOUNDS",
+   "reaction": "__SCFA_SYMPORTERS__",
+   "universes": [
+    "bacteria",
+    "archaea"
+   ],
+   "old_bounds": [
+    0.0,
+    1000.0
+   ],
+   "new_bounds": [
+    -1000.0,
+    1000.0
+   ],
+   "reactions": [
+    "BUTt2r",
+    "BUTt2rpp",
+    "BUTt4pp",
+    "PPAt2pp",
+    "PPAt4pp",
+    "PPAt6",
+    "PPAtr",
+    "D_LACt2",
+    "D_LACt2pp",
+    "HEXt2rpp"
+   ],
+   "equation": "e.g. BUTt2rpp: but_p + h_p --> but_c + h_c",
+   "rationale": "Inner-membrane transport of short-chain fatty acids. Butyrate, propionate and D-lactate cannot be EXPORTED by any model built from this universe: the outer membrane step (*tex) is reversible diffusion, but every inner-membrane step is ion-coupled symport locked inward. SCFAs cross membranes by non-ionic diffusion of the protonated acid, and an ion symporter is thermodynamically reversible in any case -- it follows the combined solute and ion gradient. Butyrate and propionate are two of the three major gut SCFAs, so this makes the dominant cross-feeding currency in a gut community unrepresentable.",
+   "evidence": "Transport survey over 583 exchangeable metabolites: 250 are import-only, 0 are export-only, 67 have no diffusion route at all. butyrate/propionate/D-lactate/hexanoate/octanoate are import-only. Independently, the BiGG identifiers themselves encode reversibility: 129 of 141 reactions named *t2r, *t2rpp, *tr or *trpp (where 'r' means reversible) are set (0, 1000) in this universe -- 91% disagree with their own id. L-lactate can be exported while D-lactate cannot, which is not a defensible asymmetry between enantiomers.",
+   "effect": "measured after patching; see census re-run",
+   "overrides_curation": true,
+   "curation_note": "As with FNRR3 this overrides a deliberate bound, not an unset default. Scope is deliberately the five import-only SCFAs rather than all 129 name-mismatched reactions: the broader change is defensible by the same argument but was not authorised, and a wider relaxation risks futile cycles.",
+   "authorised_by": "user, 2026-12-19: apply the SCFA bounds fix",
+   "universe": "archaea",
+   "applied": true,
+   "n_applied": 10,
+   "n_absent": 0,
+   "detail": "BUTt2r (-1000.0, 1000.0) -> (-1000.0, 1000.0); BUTt2rpp (-1000.0, 1000.0) -> (-1000.0, 1000.0); BUTt4pp (0.0, 1000.0) -> (-1000.0, 1000.0); PPAt2pp (0.0, 1000.0) -> (-1000.0, 1000.0); PPAt4pp (0.0, 1000.0) -> (-1000.0, 1000.0); PPAt6 (0.0, 1000.0) -> (-1000.0, 1000.0); PPAtr (-1000.0, 1000.0) -> (-1000.0, 1000.0); D_LACt2 (0.0, 1000.0) -> (-1000.0, 1000.0); D_LACt2pp (0.0, 1000.0) -> (-1000.0, 1000.0); HEXt2rpp (-1000.0, 1000.0) -> (-1000.0, 1000.0)"
+  }
+ ],
+ "flags": [
+  {
+   "kind": "FLAG",
+   "reaction": "H2tex",
+   "universes": [
+    "bacteria"
+   ],
+   "issue": "not a universe defect",
+   "detail": "H2tex (h2_e <=> h2_p, bounds -1000/1000) is present and correctly bidirectional. It is excluded from our drafts at posterior 0.413, below our own 0.5 inclusion threshold. This is a thresholding artefact in this pipeline, not something for the universe authors.",
+   "evidence": "p_cur = 0.413 (ABCC02 0.413, others 0.33-0.41); reaction present in universe"
+  },
+  {
+   "kind": "FLAG",
+   "reaction": "FMFTSPFT_b",
+   "universes": [
+    "archaea"
+   ],
+   "issue": "not a universe defect",
+   "detail": "Formylmethanofuran:H4SPT formyltransferase, present with DIAMOND support (357 bits) in M. smithii at posterior 0.499 -- it misses our threshold by 0.001. Same class as H2tex.",
+   "evidence": "p_cur = 0.499, dmd_bits = 357"
+  },
+  {
+   "kind": "FLAG",
+   "reaction": "(whole universe)",
+   "universes": [
+    "bacteria"
+   ],
+   "issue": "pre-existing energy-generating cycle",
+   "detail": "CORRECTED: this is the periplasmic PROTON POOL, not free ATP. With every exchange closed, h_p reaches 1000 in the unpatched universe, but atp_c is 0 -- as are biomass, nadh_c, nadph_c, accoa_c, pyr_c, glu__L_c and f6p_c. An earlier note here said the universe 'generates ATP from nothing', which overstated it: the probe that returned 1000 was ATPM, whose flux the proton pool can support without net ATP synthesis from nothing. Present before any modification and unchanged by all of them. The paper claims energy-generating cycles were removed; the published critique notes this is 'mentioned without method or result'. This is a result: ATP is clean, the proton pool is not.",
+   "evidence": "h_p = 1.000e+03 and atp_c = 0 with all exchanges (0,0), original and patched alike"
+  },
+  {
+   "kind": "FLAG",
+   "reaction": "(census)",
+   "universes": [
+    "bacteria",
+    "archaea"
+   ],
+   "issue": "candidate-space contamination, ours not theirs",
+   "detail": "Our Pfam->EC->reaction chain reaches eukaryotic compartment duplicates in the wider BiGG namespace (PGKm, ENO_h, CYTK1n) and human-model reactions (RE2034C, HMR_2457, 6TXAN5MPAML thiopurine metabolism). The universes themselves do not contain these. The filter belongs in our census.",
+   "evidence": "pass 1 census: 885 reactions, top ranks all compartment duplicates"
+  }
+ ]
+}
