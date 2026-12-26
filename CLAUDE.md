@@ -19,7 +19,7 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry** (2026-12-26: `NH4tpp`/`NMNP`/`BZt` stay, the uniport class is closed, no open decision; the two entries above it clip `ASPtpp`), **then the 2026-12-24 handover above it** ("the prior carries a six-reaction
+> — **start at its last entry** (2026-12-26: the ten-draw nulls hold on the live prior, no open decision; the three entries above it clip `ASPtpp` and close the uniport class), **then the 2026-12-24 handover above it** ("the prior carries a six-reaction
 > clip, grouping is retired, and the nulls are one re-run behind"), then read up to the ten-draw
 > nulls, then the 2026-12-24 handover above those ("both decisions are promoted and guarded,
 > succinate is closed, and there is no open decision"), then the three entries above it (the promotion,
@@ -30,7 +30,7 @@
 > is declined on a measurement"), then the three-grain pricing, then the handover before
 > those ("the universe is consistent and re-scored") and its own two entries.
 > **Live prior md5 `64527ace…`** (`prior22_pre_asp.tsv.gz` = `73d1cb40…`, `prior22_pre_pepa.tsv.gz` = `6f9e49cc…`), drafts
-> **`prob_*_0.5_asp/`**, both nulls carrying the six-reaction and `ASPtpp` clips; the ten-draw null numbers below predate it. **Earlier decisions, all closed: the FeFe `FNRR3` credit
+> **`prob_*_0.5_asp/`**, both nulls carrying the six-reaction and `ASPtpp` clips. **Earlier decisions, all closed: the FeFe `FNRR3` credit
 > and the fumarate suppression are promoted** (pre-both: `prior22_pre_fefe.tsv.gz`, `9884371e…`). Growth 22/22,
 > drafts rebuilt in `prob_*_0.5_fefefum/`, and the carbon guard over all 15 probe-carrying genomes is inert
 > (capability 3 up / 0 down of 519 cells, benefit 4/12 of 468, every move ≤ the 0.10 seed floor). H2 recall
@@ -38,11 +38,11 @@
 > suppression working. **The leak was holding up succinate's apparent discrimination**: observed-minus-unlisted
 > goes +0.20 → **−0.06**, because the antiporter-carrying *Bacteroides* were the ones using `FUMt1pp` as its
 > return leg — a model correction can lower a validation statistic. Overall block a holds (recall 0.918 / 0.890,
-> null p 0.0088 → 0.0008 at seed 0). **Both nulls are re-scored on the promoted prior at ten draws
-> each**: real minus null A **+0.052 [+0.019, +0.087]**, minus null B **+0.059 [+0.019, +0.101]** (genomes and draws
+> null p 0.0088 → 0.0008 at seed 0). **Both nulls are re-scored on the live prior (`64527ace…`, 2026-12-26) at ten draws
+> each**: real minus null A **+0.052 [+0.018, +0.087]**, minus null B **+0.059 [+0.018, +0.100]** (genomes and draws
 > resampled), 0 of 10 draws reach the real arm. **About half of it is butyrate**: without its 5 pairs the gaps are
-> +0.025 [-0.001, +0.057] and +0.030 [-0.003, +0.068], so do not claim secretion skill in general. **It is not the hand-added `BUTCT`
-> credit**: removed from the real arm, the gap to null A is still +0.041 [+0.008, +0.078] (butyrate +0.245). The monoderm twin patch stays reverted; re-opening it needs the *paired* move, never
+> +0.024 [-0.002, +0.057] and +0.030 [-0.004, +0.069], so do not claim secretion skill in general. **It is not the hand-added `BUTCT`
+> credit**: removed from the real arm, the gap to null A is still +0.041 [+0.008, +0.078] (butyrate +0.245; measured on `6f9e49cc…`, not re-run). The monoderm twin patch stays reverted; re-opening it needs the *paired* move, never
 > another upward clip.
 >
 > **Succinate is closed as a gene question.** Production is never the limit — `P(can make succ_c)` = **1.000** in

@@ -3676,3 +3676,34 @@ which read as a drift common to both arms until filled.
 **On disk**: `close_arm.py`, `run_keep.sh`, `keep_{report,why}.py`, `log/keep/`, `carbon_score_keep*`, `vfa_posterior_keep*`.
 
 **Usefulness**: closes the uniport class on sampled networks, and states what this panel cannot see: anything that only changes a growth rate.
+
+### 2026-12-26 -- The ten-draw nulls on the live prior: the secretion margin stands, unchanged
+
+Both nulls re-scored under the live rules (`64527ace...`): ten draws each plus the two shipped draws, 18 genomes, seed 0, 30 samples; 396 jobs, 396 outputs,
+0 failures. The draws are the stored permutations with only the seven clipped reactions changed. Criteria first (`log/null_draws_g/criteria.txt`): both
+intervals exclude 0 and 0 of 10 draws reach the real arm. **Both met.** Intervals resample genomes and draws.
+
+| real arm minus | on `6f9e49cc` | on `64527ace` (live) | live, without butyrate |
+| --- | --- | --- | --- |
+| null A, ten draws | +0.052 [+0.019, +0.087] | **+0.052 [+0.018, +0.087]**, 0/10 reach | +0.024 [-0.002, +0.057] |
+| null B, ten draws | +0.059 [+0.019, +0.101] | **+0.059 [+0.018, +0.100]**, 0/10 reach | +0.030 [-0.004, +0.069] |
+| null A, shipped draw (genomes only) | +0.053 [+0.018, +0.093] | +0.053 [+0.017, +0.094] | |
+| null B, shipped draw (genomes only) | +0.016 [-0.027, +0.059] | +0.012 [-0.029, +0.055] | |
+
+Real skill +0.0637 -> +0.0629.
+
+1. **The clips cost recall (0.918 -> 0.904) and no measured skill**: the margin over chance did not move.
+2. **About half the margin is still butyrate**, 5 of 73 pairs (+0.423 and +0.449 alone). Without it neither interval excludes 0, so this is not a claim about
+   secretion in general. No other product, and no single genome, carries it: dropping any other product leaves both intervals above 0, and
+   leave-one-genome-out spans +0.042 to +0.059 (A) and +0.047 to +0.067 (B).
+3. **Succinate is now below both nulls** (-0.10, -0.06), and dropping it raises the margin to +0.068 / +0.071.
+4. The shipped null B draw still sits above all ten of its siblings, so it must not be used alone as the reference.
+
+**Not re-run**: the arm with the hand-added `BUTCT` credit removed (+0.041 [+0.008, +0.078] against null A) still belongs to `6f9e49cc`. Limits: one seed; "0 of 10" bounds p only at 0.091.
+
+**No open decision.** Next, optional: the Sus 0.865 floor.
+
+**On disk**: `null_draws_g.py`, `prior22_n{A,B}g{1..10}.tsv.gz`, `run_null_draws_g.sh`, `log/null_draws_g/`, `vfa_posterior_G*`. Reports: `null_draw_report_f.py`, then
+`null_draw_loo.py` (reads the first one's merged files, so not in parallel); `SET=f` gives the old set.
+
+**Usefulness**: the secretion claim can be quoted with the live prior, with its butyrate caveat.
