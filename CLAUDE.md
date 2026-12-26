@@ -19,7 +19,7 @@
 > **Active thread (from 2026-12-21): purpose-built gene references for metabolic
 > reactions, scored against a phylogeny baseline.** Plan and dated log:
 > [`docs/research/reaction-profile-references.md`](docs/research/reaction-profile-references.md)
-> — **start at its last entry, the 2026-12-24 handover** ("the prior carries a six-reaction
+> — **start at its last entry** (2026-12-26: `NH4tpp`/`NMNP`/`BZt` stay, the uniport class is closed, no open decision; the two entries above it clip `ASPtpp`), **then the 2026-12-24 handover above it** ("the prior carries a six-reaction
 > clip, grouping is retired, and the nulls are one re-run behind"), then read up to the ten-draw
 > nulls, then the 2026-12-24 handover above those ("both decisions are promoted and guarded,
 > succinate is closed, and there is no open decision"), then the three entries above it (the promotion,
@@ -29,8 +29,8 @@
 > twin patch is applied, measured and awaiting a revert"), then the one before that ("the search
 > is declined on a measurement"), then the three-grain pricing, then the handover before
 > those ("the universe is consistent and re-scored") and its own two entries.
-> **Live prior md5 `73d1cb40…`** (`prior22_pre_pepa.tsv.gz` = `6f9e49cc…`), drafts **`prob_*_0.5_pepa/`**, both nulls carrying
-> the six-reaction clip; the ten-draw null numbers below predate it. **Earlier decisions, all closed: the FeFe `FNRR3` credit
+> **Live prior md5 `64527ace…`** (`prior22_pre_asp.tsv.gz` = `73d1cb40…`, `prior22_pre_pepa.tsv.gz` = `6f9e49cc…`), drafts
+> **`prob_*_0.5_asp/`**, both nulls carrying the six-reaction and `ASPtpp` clips; the ten-draw null numbers below predate it. **Earlier decisions, all closed: the FeFe `FNRR3` credit
 > and the fumarate suppression are promoted** (pre-both: `prior22_pre_fefe.tsv.gz`, `9884371e…`). Growth 22/22,
 > drafts rebuilt in `prob_*_0.5_fefefum/`, and the carbon guard over all 15 probe-carrying genomes is inert
 > (capability 3 up / 0 down of 519 cells, benefit 4/12 of 468, every move ≤ the 0.10 seed floor). H2 recall
@@ -52,10 +52,11 @@
 > in coverage to the `SUCFUMtpp` prior already there. **`CHARGED` was six hand-written names and the class is ~14
 > inner-membrane reactions wide** (`NH4tpp` 0.89 … `ARBT6Pt` 0.51, all evidence-free); only fumarate's three were
 > adjudicated then. **The rest are now adjudicated with no patch (2026-12-24)**: 19 reactions, only `NH4tpp`, `NMNP` and `BZt`
-> are load-bearing in the drafts and each has a real mechanism (`NH4tpp` matters in exactly the 7 Amt-free genomes). **"Inert in the drafts" does not transfer to sampled networks**:
+> are load-bearing in the drafts and each has a real mechanism (`NH4tpp` matters in exactly the 7 Amt-free genomes).
+> In sampled networks `NH4tpp` is needed nowhere (the panel cannot see a growth-rate cost), `NMNP` and `BZt` in one genome each. **"Inert in the drafts" does not transfer to sampled networks**:
 > a six-reaction clip (`PEPA` + five phosphate/CoA uniports) failed two pre-stated checks, was reverted, and was then **promoted by the user**; it only
-> lowered carbon cells (28 capability down / 0 up, mostly false mannitol uptake through `MNL1P_Et`). **Live prior is now `73d1cb40…`**
-> (previous `prior22_pre_pepa.tsv.gz`), drafts `prob_*_0.5_pepa/`.
+> lowered carbon cells (28 capability down / 0 up, mostly false mannitol uptake through `MNL1P_Et`). `ASPtpp`, the one other
+> member that moved in sampled networks, followed on 2026-12-26 (succinate only, recall 0.918 -> 0.904).
 > Three results from that session: **one null draw is not a null** (the draw-to-draw sd of a shuffled arm is
 > 0.013, larger than several gaps published in these documents, and every "real minus null" here is a difference
 > against an n=1 reference); **block a does beat null A on the metric it was re-based onto**, +0.056

@@ -3579,3 +3579,100 @@ measurements are logged; `prob_*_0.5_pepa/` is the live one and must stay.
 **Usefulness**: the panel's secretion claim now rests on a null with a measured spread, its one checkable gene credit is shown
 not to carry it, and the prior no longer phosphorylates maltose or imports mannitol phosphate for free -- while the two
 remaining false positives are traced to the sampler's independence assumption rather than to any annotation.
+
+
+### 2026-12-24 -- Ten "inert" uniports are inert in sampled networks; `ASPtpp` is not, and it is succinate's other free return leg
+
+Item 2 of the handover above. The 11 evidence-free uniports called inert from draft knockouts (the class of 19, less `NH4tpp`,
+`NMNP`, `BZt` and the five already clipped) were closed together on the live prior and scored in sampled networks against the
+`_pepa_` runs at the same seeds: 87 jobs, 0 failures, both controls reproduce exactly. Criteria were written first
+(`log/inert/criteria.txt`): inert if no cell's seed-mean moves > 0.10 and the moves are not one-sided.
+
+| all 11 closed | cells | up | down | max seed-mean move | |
+| --- | --- | --- | --- | --- | --- |
+| carbon capability | 519 | 0 | 0 | 0.000 | inert |
+| carbon benefit | 468 | 9 | 10 | 0.023 | inert |
+| secretion | 360 | 2 | **23** | 0.084 | **not inert** (sign p < 0.001) |
+
+Split in the 13 genomes where succinate moved (25 genome-seeds): **`ASPtpp` alone reproduces the full arm on 25 of 25**
+(22 down, 0 up); the other ten together move no secretion cell. So `ASO4t`, `CD2tpp`, `COBALT2tpp`, `MG2tpp`, `PIMEtr`,
+`RHA40tpp`, `SELTt`, `TCYNTtpp`, `THMtrbc` and `TYMte` are inert on this panel.
+
+1. **The likely mechanism is `FUMt1pp`'s, one substrate over.** `SUCASPtpp` exchanges periplasmic aspartate for cytosolic
+   succinate, and `ASPtpp` lets the aspartate back out at no cost. It is the only reaction in the bacterial universe that
+   couples the two. Read from stoichiometry, not confirmed by closing `SUCASPtpp`.
+   `ASPtpp` is an anion uniport with no gene hit in any genome (P 0.28-0.42), and `SUCASPtpp` has a hit in one
+   (`CP001820.1`, 55.5% identity, P 0.87) against 0.19-0.32 by prior alone in the rest.
+2. **Closing it lowers the validation score.** Succinate on listed producers 0.395 -> 0.357 and 0.319 -> 0.276 (seeds 0, 1);
+   on unlisted 0.485 -> 0.452 and 0.442 -> 0.397, so discrimination does not change. One listed cell crosses 0.5 at each
+   seed (`CP040530.1`, `AAXE02`, both from exactly 0.50): overall recall 0.918 -> 0.904 and 0.890 -> 0.877.
+3. **Draft verdicts: ten of eleven held.** The one that failed is in no draft, like `MNL1P_Et`. "Absent from the drafts" is
+   the untested case, not evidence of inertness.
+
+**Open decision, not applied**: clip `ASPtpp` to 0.02 in the live prior and both nulls. For: it is the same chemistry as the
+fumarate and succinate uniports already suppressed. Against: it costs about 0.014 recall and buys no discrimination.
+
+**Limits.** `NH4tpp`, `NMNP` and `BZt` were not re-tested; their "keep" verdicts still rest on drafts. Seeds 0-2 for carbon, 0-1
+for secretion. A clip was tested, not a patched null.
+
+**On disk**: `inert_prep.py`, `run_inert{,_split}.sh`, `inert{,_split}_report.py`, `log/inert/`, `carbon_score_inert_*`,
+`vfa_posterior_inert{,asp,rest}_*`. The live prior is untouched (`73d1cb40...`).
+
+**Usefulness**: clears ten reactions on the right kind of network, and names a second unphysical channel under succinate export.
+
+### 2026-12-26 -- `ASPtpp` is promoted on the user's decision; nothing is awaiting a decision
+
+The user chose to apply the clip proposed above. **Live prior `64527ace...`**, both nulls patched (`c3e23a24...`, `49d46757...`), 20 rows
+each, `ASPtpp` only; it is in `CHARGED` in `diffusion_evidence.py`, so a refit keeps it. Previous set: `prior22{,_nullA,_nullB}_pre_asp.tsv.gz`
+(`73d1cb40...`). Drafts are **`prob_{cur,with,no}_0.5_asp/`**; `vfa_posterior.tsv` is refreshed at seed 0 (previous: `vfa_posterior_pre_asp.tsv`).
+Guard: 126 jobs, 0 failures, criteria first (`log/asp/criteria.txt`), all met. The 25 secretion shards of the `ASPtpp`-only arm are reused, the
+promoted `p_cur` being equal to that arm's.
+
+| check | result |
+| --- | --- |
+| drafts | 22/22 grow in all three arms; reaction sets identical to `_pepa` (no draft held `ASPtpp`) |
+| carbon capability / benefit | 0 of 519 cells move / 9 up, 10 down of 468, max seed-mean move 0.023 |
+| succinate | 0 up / **23 down** of 40, max seed-mean move 0.084 |
+| other products | 2 up / 0 down of 320, max 0.017 |
+| secretion recall, seeds 0 / 1 | 0.918 -> **0.904** / 0.890 -> **0.877**; unlisted rate unchanged at 0.719 / 0.753 |
+
+This is a chemistry correction that costs recall, not a score improvement. **The ten-draw nulls now lag by two clips** (`PEPA` + five uniports, and this
+one), and this one does move the real arm's secretion, so +0.052 / +0.059 must be quoted with prior `6f9e49cc`.
+
+**Next**, in order: the ten-draw nulls if a claim needs the number (360 jobs); `NH4tpp`, `NMNP`, `BZt` in sampled networks; the Sus 0.865 floor.
+
+**On disk**: `run_asp_guard.sh`, `asp_report.py`, `log/asp/`, `carbon_score_asp_*`, `vfa_posterior_asp_*`. 14 GiB free.
+
+**Usefulness**: succinate export no longer rests on any free anion uniport, in the live prior or the nulls.
+
+### 2026-12-26 -- `NH4tpp`, `NMNP`, `BZt` in sampled networks: no patch, and two of the three draft verdicts were too strong
+
+The last three uniport verdicts that rested on drafts. Each reaction was closed to P = 0.02 inside the sampler (`close_arm.py`; no prior written)
+and scored against the `_asp_` runs at the same seeds, with the sampled networks saved. Criteria and predictions first (`log/keep/criteria.txt`). A
+reaction is **needed** in a genome if the growth evidence puts it back in >= 0.10 of networks. With nothing closed the wrapper reproduces both scorers exactly.
+
+| reaction | predicted to be needed in | found | scored effect |
+| --- | --- | --- | --- |
+| `NH4tpp` | the genomes with a weak `NH4t` | **none** (0.00-0.05 everywhere) | capability 1 up / 1 down, benefit 23 / 28, secretion 2 / 1; one cell past 0.10 (`AAXE02` nitrate, an observed negative, 0.40 -> 0.52) |
+| `NMNP` | `CP009913.1`, `GCA_000164675.2` | **`CP009913.1` only** (13 of 60); the other 4 of 60, 1.2 expected, below the cut | benefit 10 up / 0 down, max 0.022 |
+| `BZt` | both archaea | **`GCA_000151225.1` only** (10 of 60); *M. smithii* 1 of 60 | none |
+
+Secretion recall is unchanged in both arms (0.904 / 0.877).
+
+1. **`NH4tpp` is inert on this panel, and the panel could not have shown otherwise.** With it closed, 65-83% of networks in the seven weak-`NH4t` genomes have
+   no direct ammonium importer at all and still pass. The evidence asks only for 10% of the universe's growth, and the scores are thresholds or same-network
+   ratios. The likely nitrogen source is the medium's amino acids (not traced). So the draft result, up to -56% growth *rate*, is not contradicted; the claim that those genomes
+   *need* the route is. Keep it for its chemistry and for any use that reads a growth rate.
+2. **`NMNP` and `BZt` are each needed in one genome, not two**, so both stay, on better evidence than before.
+3. **`NMNP`'s one-sided benefit (sign p 0.002) is not evidence.** It trips criterion 2 and splits cleanly to `NMNP`, but 9 of its 10 cells are one genome at one seed,
+   i.e. one or two sampled networks seen through nine sugars. The sign test counts cells as independent and they are not.
+
+**No open decision; the live prior is untouched (`64527ace...`).** The uniport class is closed: 19 reactions, 6 clipped, 13 kept.
+
+**Trap.** `xargs -L 1` joins a line with a **trailing blank** to the next one, so 44 control jobs collapsed into 1 and the queue reported "failed: none". `run_keep.sh` now
+checks each job's output exists. A failure count is not a completion count. Also match seeds before comparing networks: 4 genomes had one seed in the arms and two in the control,
+which read as a drift common to both arms until filled.
+
+**On disk**: `close_arm.py`, `run_keep.sh`, `keep_{report,why}.py`, `log/keep/`, `carbon_score_keep*`, `vfa_posterior_keep*`.
+
+**Usefulness**: closes the uniport class on sampled networks, and states what this panel cannot see: anything that only changes a growth rate.
